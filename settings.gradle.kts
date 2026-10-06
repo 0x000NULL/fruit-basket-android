@@ -16,3 +16,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "fruit-basket-android"
 include(":app")
+// The InstallerTest's stub APK (androidTest only, never shipped).
+include(":installstub")

@@ -2,6 +2,21 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
+## v0.2.0
+
+In-app updates, so later versions arrive without another trip to the website.
+
+- Settings › About › Check for updates (on by default): once a day, when the app opens and never
+  during a game, Fruit Basket asks projects.ethanaldrich.net whether a newer version is out.
+  Check now asks straight away.
+- A new version shows as a card at the top of the Basket (and a dot on the Basket tab). Update
+  downloads it with progress, checks the site's signature, the size, the checksum, and that it
+  is Fruit Basket signed with the same key, then hands it to Android to install.
+- The first in-app update walks you through Android's "Install unknown apps" for Fruit Basket.
+- Games, battery saves and save states stay exactly as they were across an update.
+- New permissions: Internet (the check and the download, nothing else is sent) and Request
+  install packages (installing its own verified update).
+
 ## v0.1.0
 
 The first release: the Android twin of Fruit Basket for iOS, sideloaded from

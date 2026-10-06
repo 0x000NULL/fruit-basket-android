@@ -1,5 +1,6 @@
 package net.ethanaldrich.fruitbasket.launcher
 
+import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +49,8 @@ import net.ethanaldrich.fruitbasket.ui.ToggleRow
 import net.ethanaldrich.fruitbasket.ui.TokenText
 import net.ethanaldrich.fruitbasket.ui.bottomRule
 import net.ethanaldrich.fruitbasket.ui.tag
+import net.ethanaldrich.fruitbasket.update.UpdateState
+import net.ethanaldrich.fruitbasket.update.Updater
 
 /** Settings (UI-SPEC 3.6): eyebrow group labels over `ui` rows. */
 @Composable
@@ -155,8 +158,27 @@ fun SettingsScreen(launcher: GameLauncher, ui: LauncherUi) {
             Value("Space used", Formatter.formatShortFileSize(context, bytes))
         }
 
-        Group("About") {
+        Group(
+            "About",
+            footer = launcher.updater?.let {
+                "With Check for updates on, Fruit Basket asks ${it.config.origin.substringAfter("://")} once a day, when it opens " +
+                    "and never during a game, whether a newer version is out. That check, and downloading an update you choose, " +
+                    "are why it has Android's Internet permission, the one permission it asks for. Nothing about you or your " +
+                    "games is sent. Updates are signed and checked before Android installs them, and the first one needs " +
+                    "your OK to install apps."
+            },
+        ) {
             Value("Fruit Basket", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            launcher.updater?.let { updater ->
+                Rule()
+                ToggleRow("Check for updates", prefs.checkForUpdates, { prefs.checkForUpdates = it }, Modifier.tag("settings.updates.auto"))
+                Rule()
+                CheckNowRow(updater, prefs.lastUpdateCheck, openBasket = { ui.tab = LauncherTab.BASKET })
+                if (BuildConfig.DEBUG && updater.config.isOverridden) {
+                    Rule()
+                    Value("Update list (debug)", updater.config.manifestUrl)
+                }
+            }
             for (fruit in Fruit.entries) {
                 Rule()
                 Value("${fruit.title} core", fruit.coreVersion)
@@ -173,6 +195,37 @@ fun SettingsScreen(launcher: GameLauncher, ui: LauncherUi) {
                 TokenText("Licences", TypeScale.ui, Ink.ink, Modifier.weight(1f))
                 GlyphIcon(Glyph.CHEVRON, Ink.muted, size = 14.dp)
             }
+        }
+    }
+}
+
+/** Check now, with what the last check found; with an update offered, it opens the Basket. */
+@Composable
+private fun CheckNowRow(updater: Updater, lastCheck: Long, openBasket: () -> Unit) {
+    val state = updater.state
+    val update = state.update
+    val status = when {
+        update != null -> "${update.versionName} ready · Basket"
+        state is UpdateState.Checking -> "checking…"
+        state is UpdateState.UpToDate -> "up to date"
+        state is UpdateState.CheckFailed -> "couldn't check"
+        lastCheck == 0L -> "never checked"
+        else -> "checked ${DateUtils.getRelativeTimeSpanString(lastCheck, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS)}".lowercase()
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Control.c46.dp)
+            .clickable(role = Role.Button, enabled = state !is UpdateState.Checking) { if (update != null) openBasket() else updater.check() }
+            .tag("settings.updates.check"),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(Modifier.heightIn(min = Control.c46.dp), verticalAlignment = Alignment.CenterVertically) {
+            TokenText("Check now", TypeScale.ui, Ink.ink, Modifier.weight(1f))
+            TokenText(status, TypeScale.data, if (update != null) Ink.seed else Ink.muted, Modifier.tag("settings.updates.status"))
+        }
+        if (state is UpdateState.CheckFailed) {
+            TokenText(state.message, TypeScale.dataS, Ink.muted, Modifier.padding(bottom = Spacing.s8.dp).tag("settings.updates.error"))
         }
     }
 }

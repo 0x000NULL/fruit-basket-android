@@ -41,6 +41,16 @@ class Prefs(private val sp: SharedPreferences) {
         /** Comma-separated fruit ids hidden from the Library (Basket › Show in Library). */
         const val HIDDEN_FRUITS = "hiddenFruits"
 
+        const val CHECK_FOR_UPDATES = "checkForUpdates"
+        const val LAST_UPDATE_CHECK = "lastUpdateCheck"
+
+        /** The newest `generated` of a signed manifest; an older one is a replay. */
+        const val NEWEST_MANIFEST = "newestManifestGenerated"
+
+        /** Debug builds only (`--es fb.updateUrl` / `fb.updateKey`); release builds ignore them. */
+        const val DEBUG_UPDATE_URL = "debugUpdateManifestUrl"
+        const val DEBUG_UPDATE_KEY = "debugUpdatePublicKey"
+
         fun scaleModeKey(relativePath: String) = "scaleMode.$relativePath"
         fun cheatsKey(relativePath: String) = "cheats.$relativePath"
         fun paletteKey(relativePath: String) = "dmgPalette.$relativePath"
@@ -160,4 +170,28 @@ class Prefs(private val sp: SharedPreferences) {
     var hiddenFruits: Set<Fruit>
         get() = parseHidden(sp.getString(HIDDEN_FRUITS, "") ?: "")
         set(value) = write { putString(HIDDEN_FRUITS, serializeHidden(value)) }
+
+    // ---- Updates ----
+
+    /** Settings › About › Check for updates: once a day, on launch. On by default. */
+    var checkForUpdates: Boolean
+        get() = sp.getBoolean(CHECK_FOR_UPDATES, true)
+        set(value) = write { putBoolean(CHECK_FOR_UPDATES, value) }
+
+    /** When the last check finished (epoch ms), whatever it found; 0 for never. */
+    var lastUpdateCheck: Long
+        get() = sp.getLong(LAST_UPDATE_CHECK, 0)
+        set(value) = write { putLong(LAST_UPDATE_CHECK, value) }
+
+    var newestManifestGenerated: String?
+        get() = sp.getString(NEWEST_MANIFEST, null)
+        set(value) = write { if (value == null) remove(NEWEST_MANIFEST) else putString(NEWEST_MANIFEST, value) }
+
+    var debugUpdateUrl: String?
+        get() = sp.getString(DEBUG_UPDATE_URL, null)
+        set(value) = write { if (value == null) remove(DEBUG_UPDATE_URL) else putString(DEBUG_UPDATE_URL, value) }
+
+    var debugUpdateKey: String?
+        get() = sp.getString(DEBUG_UPDATE_KEY, null)
+        set(value) = write { if (value == null) remove(DEBUG_UPDATE_KEY) else putString(DEBUG_UPDATE_KEY, value) }
 }

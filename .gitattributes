@@ -9,3 +9,5 @@ gradlew text eol=lf
 *.so binary
 # Byte-identical to fruit-basket-ios/App/Resources/tokens.json (scripts/gen-theme.py --check).
 theme/tokens.json -text
+# Exact bytes the site served; the signature covers them (the .minisig came with CRLF).
+rust/fbandroid/tests/data/** -text

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
@@ -26,6 +28,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -142,7 +147,7 @@ fun RootScreen(launcher: GameLauncher, ui: LauncherUi) {
                     LauncherTab.SETTINGS -> if (ui.showingLicences) LicencesScreen(ui) else SettingsScreen(launcher, ui)
                 }
             }
-            TabBar(ui)
+            TabBar(ui, attention = if (launcher.updater?.state?.update != null) setOf(LauncherTab.BASKET) else emptySet())
         }
 
         val bottomInset = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
@@ -192,9 +197,12 @@ fun RootScreen(launcher: GameLauncher, ui: LauncherUi) {
     }
 }
 
-/** Library · Basket · Settings: 44 dp targets, a 3 dp active underline, a hairline on top. */
+/**
+ * Library · Basket · Settings: 44 dp targets, a 3 dp active underline, a hairline on top, and
+ * the mockups' seed dot on a tab in [attention] (the Basket, while an app update is offered).
+ */
 @Composable
-private fun TabBar(ui: LauncherUi) {
+private fun TabBar(ui: LauncherUi, attention: Set<LauncherTab>) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -226,7 +234,19 @@ private fun TabBar(ui: LauncherUi) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Spacing.s8.dp),
             ) {
-                TokenText(item.title, TypeScale.nav, if (selected) Ink.ink else Ink.muted)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s6.dp)) {
+                    TokenText(item.title, TypeScale.nav, if (selected) Ink.ink else Ink.muted)
+                    if (item in attention) {
+                        Box(
+                            Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(Ink.seed)
+                                .semantics { contentDescription = "Update ready" }
+                                .tag("tab.${item.name.lowercase()}.dot"),
+                        )
+                    }
+                }
                 Box(Modifier.fillMaxWidth().height(Border.heavy.dp).background(if (selected) Ink.ink else Color.Transparent))
             }
         }

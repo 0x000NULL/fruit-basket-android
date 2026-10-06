@@ -18,7 +18,17 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import net.ethanaldrich.fruitbasket.BuildConfig
 import net.ethanaldrich.fruitbasket.MainActivity
+import net.ethanaldrich.fruitbasket.storage.Prefs
+import net.ethanaldrich.fruitbasket.update.TestServer
+import net.ethanaldrich.fruitbasket.update.ThrowawayKey
+import net.ethanaldrich.fruitbasket.update.UpdateConfig
+import net.ethanaldrich.fruitbasket.update.UpdateState
+import net.ethanaldrich.fruitbasket.update.Updater
+import net.ethanaldrich.fruitbasket.update.appApk
+import net.ethanaldrich.fruitbasket.update.manifestJson
+import net.ethanaldrich.fruitbasket.update.sha256
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -261,6 +271,74 @@ class ScreenshotTour {
         node("settings.aspect.tv").performScrollTo()
         settle(500)
         shot("30h-mulberry-settings-aspect")
+    }
+
+    /**
+     * The app's own update (v0.2.0): the Basket card, Settings › About, downloading, verified,
+     * Android's install permission walkthrough, and a dropped download. A local server and a
+     * throwaway key stand in for the site; this build's APK is offered as "0.3.0".
+     */
+    @Test
+    fun updateTour() {
+        launch(seed = true)
+        val key = ThrowawayKey()
+        TestServer().use { server ->
+            val apk = appApk().readBytes()
+            server.serve("app.apk", TestServer.Route({ apk }, slow = true))
+            val json = manifestJson(BuildConfig.VERSION_CODE.toLong(), server.url("app.apk"), apk.size.toLong(), sha256(apk))
+            server.serve("update.json", json)
+            server.serve("update.json.minisig", key.sign(json).toByteArray())
+            val prefs = Prefs(target.getSharedPreferences("settings", Context.MODE_PRIVATE))
+            var updater: Updater? = null
+            scenario!!.onActivity { activity ->
+                updater = Updater(activity, prefs, UpdateConfig(server.url("update.json"), key.publicKey), BuildConfig.VERSION_CODE - 1L).apply {
+                    startActivity = { activity.startActivity(it) }
+                }
+                activity.launcherForTest.updater = updater
+            }
+            instrumentation.runOnMainSync { updater!!.check() }
+
+            tap("tab.basket", expecting = "update.start")
+            shot("60-update-basket")
+            tap("tab.settings", expecting = "settings.appearance")
+            node("settings.updates.check").performScrollTo()
+            settle(400)
+            shot("61-update-settings-about")
+
+            tap("tab.basket", expecting = "update.start")
+            tap("update.start", expecting = "update.progress")
+            compose.waitUntil(20_000) { instrumentation.runOnMainSyncResult { (updater!!.state as? UpdateState.Downloading)?.let { it.bytes > apk.size / 4 } == true } }
+            shot("62-update-downloading")
+            waitFor("update.install", timeoutMs = 120_000)
+            shot("63-update-verified")
+
+            // Without Install unknown apps, Install walks the user through granting it.
+            shell("appops set ${target.packageName} REQUEST_INSTALL_PACKAGES deny")
+            try {
+                tap("update.install", expecting = "update.permission")
+                node("update.permission").performScrollTo()
+                shot("64-update-permission")
+            } finally {
+                shell("appops set ${target.packageName} REQUEST_INSTALL_PACKAGES default")
+            }
+
+            // A dropped connection.
+            tap("update.cancel", expecting = "update.start")
+            server.serve("app.apk", TestServer.Route({ apk }, cutAfter = apk.size * 46 / 100))
+            tap("update.start", expecting = "update.retry")
+            shot("65-update-download-stopped")
+            setAppearance("Night")
+            tap("tab.basket", expecting = "update.retry")
+            shot("66-update-download-stopped-night")
+            instrumentation.runOnMainSync { updater!!.dismiss() }
+        }
+    }
+
+    private fun <T> android.app.Instrumentation.runOnMainSyncResult(block: () -> T): T {
+        var result: T? = null
+        runOnMainSync { result = block() }
+        @Suppress("UNCHECKED_CAST")
+        return result as T
     }
 
     // ---- Helpers ----

@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.BitmapPainter
@@ -585,7 +586,7 @@ object CartridgeShape : Shape {
 }
 
 /** Glyphs drawn in place of an icon font. */
-enum class Glyph { PLAY, FIND, CLOSE, CHEVRON }
+enum class Glyph { PLAY, FIND, CLOSE, CHEVRON, CHECK }
 
 @Composable
 fun GlyphIcon(glyph: Glyph, color: Color, modifier: Modifier = Modifier, size: Dp = 18.dp) {
@@ -609,6 +610,12 @@ fun GlyphIcon(glyph: Glyph, color: Color, modifier: Modifier = Modifier, size: D
                 Path().apply { moveTo(s * 0.35f, s * 0.15f); lineTo(s * 0.7f, s * 0.5f); lineTo(s * 0.35f, s * 0.85f) },
                 color,
                 style = stroke,
+            )
+            // The mockup's tick (Launcher-Updating: M5 12.5l4.5 4.5L19 7.5 on 24).
+            Glyph.CHECK -> drawPath(
+                Path().apply { moveTo(s * 5 / 24, s * 12.5f / 24); lineTo(s * 9.5f / 24, s * 17 / 24); lineTo(s * 19 / 24, s * 7.5f / 24) },
+                color,
+                style = Stroke(s * 2.6f / 24, cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
         }
     }

@@ -12,6 +12,7 @@ use jni::sys::jint;
 
 pub mod bridge;
 pub mod ffi;
+pub mod update;
 
 pub use gba_ffi;
 pub use nes_ffi;

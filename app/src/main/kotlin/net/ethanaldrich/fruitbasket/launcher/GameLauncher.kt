@@ -15,13 +15,25 @@ import net.ethanaldrich.fruitbasket.storage.GameStore
 import net.ethanaldrich.fruitbasket.storage.PickedFile
 import net.ethanaldrich.fruitbasket.storage.Prefs
 import net.ethanaldrich.fruitbasket.storage.StateStore
+import net.ethanaldrich.fruitbasket.update.Updater
 import java.io.File
 
 /**
  * The launcher's model (iOS `GameLauncher` plus the environment objects): the games, their
  * history, the settings, and the game being played. Main thread; Compose reads its state.
  */
-class GameLauncher(val store: GameStore, val index: LibraryIndex, val prefs: Prefs) {
+class GameLauncher(
+    val store: GameStore,
+    val index: LibraryIndex,
+    val prefs: Prefs,
+    updater: Updater? = null,
+) {
+    /**
+     * In-app updates (Basket card, Settings › About); null in tests that don't need them. The
+     * screenshot tour swaps in one pointed at its local server.
+     */
+    var updater by mutableStateOf(updater)
+
     /** The games, refreshed after every scan, import and remove. */
     var games by mutableStateOf(store.games)
         private set

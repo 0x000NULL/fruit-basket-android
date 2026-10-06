@@ -17,8 +17,12 @@ android {
         applicationId = "net.ethanaldrich.fruitbasket"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // The site's update.json names this versionCode; update it with each release.
+        versionCode = 2
+        versionName = "0.2.0"
+        // scripts/update-survival.sh builds a second APK one versionCode higher to install over
+        // the first (-Pfb.versionCodeOffset=1). Never set for a release.
+        providers.gradleProperty("fb.versionCodeOffset").orNull?.let { versionCode = versionCode!! + it.toInt() }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The screenshot tour runs on its own (scripts/screenshot-tour.sh), so its files can be
         // pulled before the connected task uninstalls the app.
@@ -144,10 +148,37 @@ val copyTestRoms = tasks.register<CopyTestRoms>("copyTestRoms") {
     )
 }
 
-// A generated source: AGP wires the task into every consumer (merge, lint) itself.
+// The :installstub APK, as the androidTest asset stub/installstub.apk (InstallerTest).
+abstract class CopyInstallStub : DefaultTask() {
+    @get:InputFiles
+    abstract val apk: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @get:Inject
+    abstract val fs: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        fs.sync {
+            from(apk)
+            into(outputDir.dir("stub"))
+            rename { "installstub.apk" }
+        }
+    }
+}
+
+val copyInstallStub = tasks.register<CopyInstallStub>("copyInstallStub") {
+    dependsOn(":installstub:assembleDebug")
+    apk.from(rootProject.layout.projectDirectory.file("installstub/build/outputs/apk/debug/installstub-debug.apk"))
+}
+
+// Generated sources: AGP wires the tasks into every consumer (merge, lint) itself.
 androidComponents {
     onVariants { variant ->
         variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(copyTestRoms, CopyTestRoms::outputDir)
+        variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(copyInstallStub, CopyInstallStub::outputDir)
     }
 }
 
@@ -167,4 +198,5 @@ dependencies {
     debugImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.bouncycastle)
 }

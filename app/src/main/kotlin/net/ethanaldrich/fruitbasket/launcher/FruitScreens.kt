@@ -147,6 +147,9 @@ fun BasketScreen(launcher: GameLauncher, ui: LauncherUi) {
             TokenText("Basket", TypeScale.titleL, Ink.ink)
             FindField(search, { search = it }, "Fruit, console or .ext", Modifier.tag("basket.search"))
         }
+        launcher.updater?.let { updater ->
+            if (updater.state.update != null) UpdateCard(updater)
+        }
         if (builtIn.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s10.dp)) {
                 TokenText("Built in · ${builtIn.size}", TypeScale.section, Ink.ink)

@@ -31,6 +31,8 @@ import net.ethanaldrich.fruitbasket.storage.PickedFile
 import net.ethanaldrich.fruitbasket.storage.Prefs
 import net.ethanaldrich.fruitbasket.theme.FruitBasketTheme
 import net.ethanaldrich.fruitbasket.theme.LocalNight
+import net.ethanaldrich.fruitbasket.update.UpdateConfig
+import net.ethanaldrich.fruitbasket.update.Updater
 import java.io.File
 
 /**
@@ -40,7 +42,9 @@ import java.io.File
  *
  * Debug builds also take `--es fb.rom <path>` (`adb shell am start ... --es fb.rom
  * /data/local/tmp/x.gba`) to import a game and boot straight into it, like iOS LaunchArguments,
- * and `--es fb.import <dir>` to import every file in a folder.
+ * and `--es fb.import <dir>` to import every file in a folder. `--es fb.updateUrl <url>` and
+ * `--es fb.updateKey <base64>` point the update check at another manifest and key (kept until
+ * set to ""); release builds ignore both.
  */
 class MainActivity : ComponentActivity() {
     private lateinit var controller: ControllerInput
@@ -63,7 +67,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        launcher = GameLauncher(GameStore(filesDir), LibraryIndex(File(filesDir, "Library")), Prefs(this))
+        val prefs = Prefs(this)
+        if (BuildConfig.DEBUG && savedInstanceState == null) {
+            intent.getStringExtra("fb.updateUrl")?.let { prefs.debugUpdateUrl = it.ifEmpty { null } }
+            intent.getStringExtra("fb.updateKey")?.let { prefs.debugUpdateKey = it.ifEmpty { null } }
+        }
+        val updater = Updater(
+            this,
+            prefs,
+            UpdateConfig.forBuild(BuildConfig.DEBUG, prefs.debugUpdateUrl, prefs.debugUpdateKey),
+            installedVersionCode = BuildConfig.VERSION_CODE.toLong(),
+        )
+        // Android's install confirmation and Install unknown apps open over this activity.
+        updater.startActivity = { startActivity(it) }
+        launcher = GameLauncher(GameStore(filesDir), LibraryIndex(File(filesDir, "Library")), prefs, updater)
         ui.requestImport = { picker.launch(arrayOf("*/*")) }
         controller = ControllerInput(this).apply {
             // Pad input is OR'd with touch; while Pause is open the session doesn't forward it.
@@ -89,6 +106,8 @@ class MainActivity : ComponentActivity() {
                 launcher.games.firstOrNull { it.title == file.nameWithoutExtension }?.let(launcher::play)
             }
         }
+        // At most once a day, on launch, and never into a game (a debug fb.rom boots straight in).
+        if (savedInstanceState == null) updater.checkOnLaunch(playing = launcher.playing != null)
         setContent {
             FruitBasketTheme(launcher.prefs.appearance.also { launcher.prefs.version }) {
                 val s = launcher.playing
@@ -118,6 +137,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // The system shows the bars again after Home or the app switcher.
         if (session != null) immersive(true) else launcher.rescan()
+        // Back from Install unknown apps: carry on with the install.
+        launcher.updater?.resumed()
     }
 
     override fun onPause() {
