@@ -14,8 +14,10 @@ In-app updates, so later versions arrive without another trip to the website.
   is Fruit Basket signed with the same key, then hands it to Android to install.
 - The first in-app update walks you through Android's "Install unknown apps" for Fruit Basket.
 - Games, battery saves and save states stay exactly as they were across an update.
-- New permissions: Internet (the check and the download, nothing else is sent) and Request
-  install packages (installing its own verified update).
+- New permissions: Internet (the check and the download, nothing else is sent), Request install
+  packages (installing its own verified update) and Update packages without user action (once
+  Fruit Basket installed the current version, a later update you tap needs no second
+  confirmation, on Android 12 or newer).
 
 ## v0.1.0
 

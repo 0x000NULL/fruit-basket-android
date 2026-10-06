@@ -301,7 +301,8 @@ class ScreenshotTour {
             tap("tab.basket", expecting = "update.start")
             shot("60-update-basket")
             tap("tab.settings", expecting = "settings.appearance")
-            node("settings.updates.check").performScrollTo()
+            // The update rows and the note naming the Internet permission.
+            node("settings.updates.footer").performScrollTo()
             settle(400)
             shot("61-update-settings-about")
 

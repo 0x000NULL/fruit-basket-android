@@ -59,7 +59,8 @@ class ThrowawayKey {
 class TestServer : AutoCloseable {
     class Route(val body: () -> ByteArray, val cutAfter: Int? = null, val slow: Boolean = false)
 
-    private val socket = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
+    // 127.0.0.1 itself: on Android getLoopbackAddress() is ::1, which the http://127.0.0.1 URLs miss.
+    private val socket = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
     private val routes = ConcurrentHashMap<String, Route>()
     val base = "http://127.0.0.1:${socket.localPort}"
 

@@ -18,7 +18,10 @@ rom="$roms/gb/dmg-acid2.gb"
 [ -f "$rom" ] || { echo "no $rom (set FB_TEST_ROMS)" >&2; exit 1; }
 export MSYS_NO_PATHCONV=1
 
-work="$(mktemp -d)"
+# Under build/, relative: adb.exe on Windows can't see Git Bash's /tmp.
+work=build/update-survival
+rm -rf "$work"
+mkdir -p "$work"
 cleanup() {
     "$adb" shell rm -f /data/local/tmp/dmg-acid2.gb || true
     rm -rf "$work"

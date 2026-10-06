@@ -2,7 +2,6 @@ package net.ethanaldrich.fruitbasket.update
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.view.accessibility.AccessibilityNodeInfo
@@ -59,13 +58,7 @@ class InstallerTest {
             assertEquals(Installer.Status.Success, first.last())
             assertTrue("Android asked first", first.any { it is Installer.Status.NeedsUser })
             assertTrue(isInstalled())
-            @Suppress("DEPRECATION")
-            val installer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                context.packageManager.getInstallSourceInfo(STUB_PACKAGE).installingPackageName
-            } else {
-                context.packageManager.getInstallerPackageName(STUB_PACKAGE)
-            }
-            assertEquals("Fruit Basket is the stub's installer of record", context.packageName, installer)
+            assertEquals("Fruit Basket is the stub's installer of record", context.packageName, installerOfRecord())
 
             // Installing over it: Fruit Basket installed the current version, so on Android 12+
             // USER_ACTION_NOT_REQUIRED skips the confirmation (the app's own updates, after the first).
@@ -131,14 +124,16 @@ class InstallerTest {
         error("no ${labels.joinToString("/")} button appeared")
     }
 
-    private fun isInstalled(): Boolean = try {
-        context.packageManager.getPackageInfo(STUB_PACKAGE, 0)
-        true
-    } catch (_: PackageManager.NameNotFoundException) {
-        false
-    }
+    // Through the shell: package visibility (targetSdk 30+) hides the stub from the app's own
+    // PackageManager, and the app has no <queries> for it.
+    private fun isInstalled(): Boolean = shell("pm list packages $STUB_PACKAGE").lines().any { it.trim() == "package:$STUB_PACKAGE" }
 
-    private fun shell(command: String) {
-        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes() }
-    }
+    /** `pm list packages -i`: "package:<name>  installer=<installer>". */
+    private fun installerOfRecord(): String? =
+        shell("pm list packages -i $STUB_PACKAGE").lines()
+            .firstOrNull { it.startsWith("package:$STUB_PACKAGE ") }
+            ?.substringAfter("installer=")?.trim()
+
+    private fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
 }
