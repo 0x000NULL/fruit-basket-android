@@ -6,9 +6,7 @@ package net.ethanaldrich.fruitbasket.core
  * `fbcore_*_version` functions, through JNI (rust/fbandroid/src/lib.rs).
  */
 object NativeBuild {
-    init {
-        System.loadLibrary("fbandroid")
-    }
+    init { NativeLib.ensureLoaded() }
 
     @JvmStatic external fun abiVersion(): Int
     @JvmStatic external fun gbaVersion(): String

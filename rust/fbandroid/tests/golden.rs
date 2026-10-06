@@ -246,3 +246,49 @@ fn snes_inidisp_framebuffer_hash() {
         assert_eq!(hash, SNES_INIDISP_HASH, "got {hash:#018x}");
     }
 }
+
+/// The same goldens through `fbandroid::ffi::Ffi`, the trait the JNI glue calls, with a state
+/// round trip (CORE-ABI test 4) on each core while we're here.
+#[test]
+fn goldens_through_the_ffi_trait() {
+    use fbandroid::ffi::{self, Ffi};
+
+    unsafe fn check<C: Ffi>(file: &str, frames: usize, want: u64) {
+        let rom = std::fs::read(test_rom(file)).unwrap();
+        unsafe {
+            let core = C::create(&rom, &[]).unwrap_or_else(|s| panic!("{file}: status {s}"));
+            for _ in 0..frames {
+                assert_eq!(C::run_frame(core), ffi::OK);
+            }
+            let hash = fnv1a64(C::frame(core));
+            assert_eq!(hash, want, "{file}: got {hash:#018x}");
+
+            let state = C::state_save(core).unwrap();
+            for _ in 0..60 {
+                C::run_frame(core);
+            }
+            let first = fnv1a64(C::frame(core));
+            assert_eq!(C::state_load(core, &state), ffi::OK);
+            for _ in 0..60 {
+                C::run_frame(core);
+            }
+            assert_eq!(fnv1a64(C::frame(core)), first, "{file}: state round trip");
+            assert_eq!(C::state_load(core, &[0xA5; 64]), ffi::ERR_STATE, "{file}");
+            C::destroy(core);
+        }
+    }
+
+    unsafe {
+        check::<ffi::Gba>("gba/hello.gba", GBA_HELLO_FRAMES, GBA_HELLO_HASH);
+        check::<ffi::Nes>("nes/AccuracyCoin.nes", NES_ACCURACYCOIN_FRAMES, NES_ACCURACYCOIN_HASH);
+        check::<ffi::Gb>("gb/dmg-acid2.gb", GB_ACID2_FRAMES, GB_DMG_ACID2_HASH);
+        check::<ffi::Gb>("gb/cgb-acid2.gbc", GB_ACID2_FRAMES, GB_CGB_ACID2_HASH);
+        check::<ffi::Snes>(
+            "snes/hdma-2100-glitch-2ch-0a.sfc",
+            SNES_INIDISP_FRAMES,
+            SNES_INIDISP_HASH,
+        );
+        assert_eq!(ffi::Gba::create(&[0; 4096], &[]), Err(ffi::ERR_ROM));
+        assert!(ffi::Gba::create(&[], &[]).is_err());
+    }
+}

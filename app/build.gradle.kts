@@ -35,6 +35,15 @@ android {
 
     buildFeatures { compose = true }
 
+    lint {
+        // targetSdk 35 is the plan's choice (docs/PLAN.md), not an oversight.
+        disable += "OldTargetApi"
+        // Flags local.properties, which isn't ours: AGP itself rewrites it with an unescaped
+        // Windows path during the build. We have no property files that hold paths.
+        disable += "PropertyEscape"
+        warningsAsErrors = false
+    }
+
     sourceSets["main"].jniLibs.directories.add(layout.buildDirectory.dir("rustJniLibs").get().asFile.path)
 }
 
@@ -62,6 +71,22 @@ val cargoNdk = tasks.register<Exec>("cargoNdk") {
 
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }
     .configureEach { dependsOn(cargoNdk) }
+
+// The golden ROMs for the instrumented tests, as androidTest assets under test-roms/. They come
+// from fruit-basket-ios/test-roms (FB_TEST_ROMS overrides) and only ever land in build/: never
+// commit ROMs to this repo.
+val testRomsDir = layout.buildDirectory.dir("generated/testRoms")
+val copyTestRoms = tasks.register<Sync>("copyTestRoms") {
+    val src = providers.environmentVariable("FB_TEST_ROMS")
+        .orElse(rootProject.layout.projectDirectory.dir("../fruit-basket-ios/test-roms").asFile.path)
+    from(src) {
+        include("gba/*.gba", "nes/*.nes", "gb/*.gb", "gb/*.gbc", "snes/*.sfc")
+    }
+    into(testRomsDir.map { it.dir("test-roms") })
+}
+android.sourceSets["androidTest"].assets.directories.add(testRomsDir.get().asFile.path)
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }
+    .configureEach { dependsOn(copyTestRoms) }
 
 dependencies {
     implementation(libs.androidx.core.ktx)

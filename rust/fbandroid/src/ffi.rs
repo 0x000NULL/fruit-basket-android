@@ -1,0 +1,242 @@
+//! One Rust trait over the four `fb_<x>_*` function sets, so the JNI glue (`bridge.rs`) is
+//! written once. Each impl maps the trait 1:1 onto its crate's CORE-ABI functions; nothing is
+//! added or reinterpreted here. The crates' own `FbStatus` / `FbInfo` / `FbDisplay` types are
+//! flattened to `u32`s, which `lib.rs` const-asserts are identical across the crates.
+
+use std::ffi::{CStr, c_void};
+use std::ptr;
+
+/// An `FbStatus` as its `u32` value (`FB_OK` = 0).
+pub type Status = u32;
+pub const OK: Status = 0;
+pub const ERR_ARG: Status = 1;
+pub const ERR_ROM: Status = 2;
+pub const ERR_STATE: Status = 4;
+
+/// An opaque core handle (`FbCore*`), as the app holds it.
+pub type Handle = *mut c_void;
+
+/// `ptr` for a non-empty slice, NULL for an empty one: the cores reject NULL with
+/// `FB_ERR_ARG` rather than reading a dangling pointer (the same as Swift's `withBytes`).
+fn ptr_or_null<T>(s: &[T]) -> *const T {
+    if s.is_empty() { ptr::null() } else { s.as_ptr() }
+}
+
+/// CORE-ABI v1.0, plus the v1.1 calls every core can answer (`display` and `frame_size` fall
+/// back to the fixed `info` size on v1.0 cores, as `FruitCore`'s defaults do on iOS).
+///
+/// # Safety
+/// Every `unsafe fn` takes a handle from `create` that has not been destroyed (or NULL, which
+/// every CORE-ABI function tolerates), used from one thread at a time.
+pub trait Ffi {
+    fn abi_version() -> u32;
+    /// 0 for a v1.0 core (no `fb_<x>_abi_minor`).
+    fn abi_minor() -> u32;
+    unsafe fn create(rom: &[u8], bios: &[u8]) -> Result<Handle, Status>;
+    unsafe fn destroy(core: Handle);
+    /// `FbInfo`: width, height, fps_num, fps_den, sample_rate, ports.
+    unsafe fn info(core: Handle) -> [u32; 6];
+    /// `FbDisplay`: base_width, base_height, max_width, max_height, tv_par_num, tv_par_den,
+    /// flags.
+    unsafe fn display(core: Handle) -> [u32; 7] {
+        let i = unsafe { Self::info(core) };
+        [i[0], i[1], i[0], i[1], 1, 1, 0]
+    }
+    unsafe fn frame_size(core: Handle) -> (u32, u32) {
+        let i = unsafe { Self::info(core) };
+        (i[0], i[1])
+    }
+    unsafe fn reset(core: Handle) -> Status;
+    unsafe fn run_frame(core: Handle) -> Status;
+    unsafe fn framebuffer(core: Handle) -> *const u8;
+    /// Interleaved stereo into `out`; returns frames written (at most `out.len() / 2`).
+    unsafe fn audio_read(core: Handle, out: &mut [i16]) -> usize;
+    unsafe fn set_input(core: Handle, port: u32, mask: u32);
+    unsafe fn sram_size(core: Handle) -> usize;
+    unsafe fn sram_read(core: Handle, out: &mut [u8]) -> usize;
+    unsafe fn sram_write(core: Handle, data: &[u8]) -> Status;
+    unsafe fn sram_dirty(core: Handle) -> bool;
+    /// The core's state buffer, copied out and freed with `buffer_free`.
+    unsafe fn state_save(core: Handle) -> Result<Vec<u8>, Status>;
+    unsafe fn state_load(core: Handle, data: &[u8]) -> Status;
+
+    /// The current frame: `frame_size` pixels, RGBA8888, packed. Empty for a NULL core.
+    unsafe fn frame(core: Handle) -> &'static [u8] {
+        let (w, h) = unsafe { Self::frame_size(core) };
+        let p = unsafe { Self::framebuffer(core) };
+        if p.is_null() || w == 0 || h == 0 {
+            return &[];
+        }
+        // Valid until the next run_frame / load_state / reset / destroy (CORE-ABI); callers copy
+        // it out before any of those.
+        unsafe { std::slice::from_raw_parts(p, (w * h * 4) as usize) }
+    }
+}
+
+/// The trait impl for one crate. Every CORE-ABI function is named explicitly, so a grep for
+/// `fb_gba_run_frame` lands here.
+macro_rules! impl_ffi {
+    (
+        $ty:ident, $krate:ident, minor: $minor:expr,
+        abi_version: $abi_version:ident,
+        create: $create:ident, destroy: $destroy:ident, info: $info:ident,
+        reset: $reset:ident, run_frame: $run_frame:ident, framebuffer: $framebuffer:ident,
+        audio_read: $audio_read:ident, set_input: $set_input:ident,
+        sram_size: $sram_size:ident, sram_read: $sram_read:ident, sram_write: $sram_write:ident,
+        sram_dirty: $sram_dirty:ident,
+        state_save: $state_save:ident, state_load: $state_load:ident,
+        buffer_free: $buffer_free:ident
+        $(, v1_1 { display: $display:ident, frame_size: $frame_size:ident })?
+    ) => {
+        pub struct $ty;
+
+        #[allow(unused_unsafe)] // some crates declare these `unsafe extern`, some not
+        impl Ffi for $ty {
+            fn abi_version() -> u32 {
+                $krate::$abi_version()
+            }
+            fn abi_minor() -> u32 {
+                $minor
+            }
+            unsafe fn create(rom: &[u8], bios: &[u8]) -> Result<Handle, Status> {
+                let mut st = $krate::FbStatus::ErrPanic;
+                let core = unsafe {
+                    $krate::$create(ptr_or_null(rom), rom.len(), ptr_or_null(bios), bios.len(), &mut st)
+                };
+                if core.is_null() {
+                    // A NULL core with FB_OK would be a core bug; report it as a bad ROM, as
+                    // Swift does.
+                    Err(match st as Status { OK => ERR_ROM, s => s })
+                } else {
+                    Ok(core.cast())
+                }
+            }
+            unsafe fn destroy(core: Handle) {
+                unsafe { $krate::$destroy(core.cast()) }
+            }
+            unsafe fn info(core: Handle) -> [u32; 6] {
+                let i = unsafe { $krate::$info(core.cast()) };
+                [i.width, i.height, i.fps_num, i.fps_den, i.sample_rate, i.ports]
+            }
+            $(
+                unsafe fn display(core: Handle) -> [u32; 7] {
+                    let d = unsafe { $krate::$display(core.cast()) };
+                    [
+                        d.base_width, d.base_height, d.max_width, d.max_height,
+                        d.tv_par_num, d.tv_par_den, d.flags,
+                    ]
+                }
+                unsafe fn frame_size(core: Handle) -> (u32, u32) {
+                    let (mut w, mut h) = (0, 0);
+                    unsafe { $krate::$frame_size(core.cast(), &mut w, &mut h) };
+                    (w, h)
+                }
+            )?
+            unsafe fn reset(core: Handle) -> Status {
+                unsafe { $krate::$reset(core.cast()) as Status }
+            }
+            unsafe fn run_frame(core: Handle) -> Status {
+                unsafe { $krate::$run_frame(core.cast()) as Status }
+            }
+            unsafe fn framebuffer(core: Handle) -> *const u8 {
+                unsafe { $krate::$framebuffer(core.cast()) }
+            }
+            unsafe fn audio_read(core: Handle, out: &mut [i16]) -> usize {
+                unsafe { $krate::$audio_read(core.cast(), out.as_mut_ptr(), out.len() / 2) }
+            }
+            unsafe fn set_input(core: Handle, port: u32, mask: u32) {
+                unsafe { $krate::$set_input(core.cast(), port, mask) }
+            }
+            unsafe fn sram_size(core: Handle) -> usize {
+                unsafe { $krate::$sram_size(core.cast()) }
+            }
+            unsafe fn sram_read(core: Handle, out: &mut [u8]) -> usize {
+                unsafe { $krate::$sram_read(core.cast(), out.as_mut_ptr(), out.len()) }
+            }
+            unsafe fn sram_write(core: Handle, data: &[u8]) -> Status {
+                unsafe { $krate::$sram_write(core.cast(), ptr_or_null(data), data.len()) as Status }
+            }
+            unsafe fn sram_dirty(core: Handle) -> bool {
+                unsafe { $krate::$sram_dirty(core.cast()) }
+            }
+            unsafe fn state_save(core: Handle) -> Result<Vec<u8>, Status> {
+                let (mut p, mut len) = (ptr::null_mut(), 0usize);
+                let st = unsafe { $krate::$state_save(core.cast(), &mut p, &mut len) } as Status;
+                if st != OK {
+                    return Err(st);
+                }
+                if p.is_null() {
+                    return Err(ERR_STATE);
+                }
+                let v = unsafe { std::slice::from_raw_parts(p, len) }.to_vec();
+                unsafe { $krate::$buffer_free(p, len) };
+                Ok(v)
+            }
+            unsafe fn state_load(core: Handle, data: &[u8]) -> Status {
+                unsafe { $krate::$state_load(core.cast(), ptr_or_null(data), data.len()) as Status }
+            }
+        }
+    };
+}
+
+impl_ffi!(
+    Gba, gba_ffi, minor: 0,
+    abi_version: fb_gba_abi_version,
+    create: fb_gba_create, destroy: fb_gba_destroy, info: fb_gba_info,
+    reset: fb_gba_reset, run_frame: fb_gba_run_frame, framebuffer: fb_gba_framebuffer,
+    audio_read: fb_gba_audio_read, set_input: fb_gba_set_input,
+    sram_size: fb_gba_sram_size, sram_read: fb_gba_sram_read, sram_write: fb_gba_sram_write,
+    sram_dirty: fb_gba_sram_dirty,
+    state_save: fb_gba_state_save, state_load: fb_gba_state_load,
+    buffer_free: fb_gba_buffer_free
+);
+
+impl_ffi!(
+    Nes, nes_ffi, minor: 0,
+    abi_version: fb_nes_abi_version,
+    create: fb_nes_create, destroy: fb_nes_destroy, info: fb_nes_info,
+    reset: fb_nes_reset, run_frame: fb_nes_run_frame, framebuffer: fb_nes_framebuffer,
+    audio_read: fb_nes_audio_read, set_input: fb_nes_set_input,
+    sram_size: fb_nes_sram_size, sram_read: fb_nes_sram_read, sram_write: fb_nes_sram_write,
+    sram_dirty: fb_nes_sram_dirty,
+    state_save: fb_nes_state_save, state_load: fb_nes_state_load,
+    buffer_free: fb_nes_buffer_free
+);
+
+impl_ffi!(
+    Gb, olive_ffi, minor: olive_ffi::fb_gb_abi_minor(),
+    abi_version: fb_gb_abi_version,
+    create: fb_gb_create, destroy: fb_gb_destroy, info: fb_gb_info,
+    reset: fb_gb_reset, run_frame: fb_gb_run_frame, framebuffer: fb_gb_framebuffer,
+    audio_read: fb_gb_audio_read, set_input: fb_gb_set_input,
+    sram_size: fb_gb_sram_size, sram_read: fb_gb_sram_read, sram_write: fb_gb_sram_write,
+    sram_dirty: fb_gb_sram_dirty,
+    state_save: fb_gb_state_save, state_load: fb_gb_state_load,
+    buffer_free: fb_gb_buffer_free,
+    v1_1 { display: fb_gb_display, frame_size: fb_gb_frame_size }
+);
+
+impl_ffi!(
+    Snes, snes_ffi, minor: snes_ffi::fb_snes_abi_minor(),
+    abi_version: fb_snes_abi_version,
+    create: fb_snes_create, destroy: fb_snes_destroy, info: fb_snes_info,
+    reset: fb_snes_reset, run_frame: fb_snes_run_frame, framebuffer: fb_snes_framebuffer,
+    audio_read: fb_snes_audio_read, set_input: fb_snes_set_input,
+    sram_size: fb_snes_sram_size, sram_read: fb_snes_sram_read, sram_write: fb_snes_sram_write,
+    sram_dirty: fb_snes_sram_dirty,
+    state_save: fb_snes_state_save, state_load: fb_snes_state_load,
+    buffer_free: fb_snes_buffer_free,
+    v1_1 { display: fb_snes_display, frame_size: fb_snes_frame_size }
+);
+
+/// `fb_snes_cart_chip` as a Rust string ("" for none or a NULL core).
+///
+/// # Safety
+/// As for [`Ffi`].
+pub unsafe fn snes_cart_chip(core: Handle) -> String {
+    let p = unsafe { snes_ffi::fb_snes_cart_chip(core.cast()) };
+    if p.is_null() {
+        return String::new();
+    }
+    unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned()
+}

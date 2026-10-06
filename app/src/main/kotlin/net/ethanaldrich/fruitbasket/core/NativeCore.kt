@@ -1,0 +1,182 @@
+package net.ethanaldrich.fruitbasket.core
+
+import java.nio.ByteBuffer
+
+/**
+ * CORE-ABI v1.0/v1.1 over JNI: one `object` per fruit, each mapping 1:1 onto `fb_<x>_*`
+ * (rust/fbandroid/src/bridge.rs). The `FruitCore` classes wrap these; nothing else should call
+ * them.
+ *
+ * - A core is a `Long` handle (`FbCore*`); 0 is NULL, which every call tolerates.
+ * - Statuses are `FbStatus` values as `Int` (0 = OK; see [CoreError]).
+ * - Out-structs fill a caller's `IntArray`; the framebuffer is copied into a direct
+ *   `ByteBuffer`; audio into a `ShortArray`.
+ * - Not thread-safe (CORE-ABI): call one core from one thread at a time.
+ */
+interface NativeCore {
+    fun abiVersion(): Int
+
+    /** 0 for a v1.0 core, 1 for v1.1. */
+    fun abiMinor(): Int
+
+    /** The handle, or 0 with the status in `status[0]`. `bios` null or empty selects HLE (GBA). */
+    fun create(rom: ByteArray, bios: ByteArray?, status: IntArray): Long
+    fun destroy(handle: Long)
+
+    /** `FbInfo` into `out[0..6]`: width, height, fps_num, fps_den, sample_rate, ports. */
+    fun info(handle: Long, out: IntArray)
+
+    /** `FbDisplay` into `out[0..7]` (from `info` on v1.0 cores). */
+    fun display(handle: Long, out: IntArray)
+
+    /** The current frame's width and height into `out[0..2]`. */
+    fun frameSize(handle: Long, out: IntArray)
+    fun reset(handle: Long): Int
+    fun runFrame(handle: Long): Int
+
+    /** Copies the frame into the start of the direct buffer `dst`; bytes copied, or -1. */
+    fun copyFramebuffer(handle: Long, dst: ByteBuffer): Int
+
+    /** Up to `maxFrames` interleaved stereo frames into `out`; returns frames written. */
+    fun audioRead(handle: Long, out: ShortArray, maxFrames: Int): Int
+    fun setInput(handle: Long, port: Int, mask: Int)
+    fun sramSize(handle: Long): Int
+
+    /** The whole battery save; a complete read clears `sramDirty`. */
+    fun sramRead(handle: Long): ByteArray
+    fun sramWrite(handle: Long, data: ByteArray): Int
+    fun sramDirty(handle: Long): Boolean
+
+    /** The state bytes, or null with the status in `status[0]`. */
+    fun stateSave(handle: Long, status: IntArray): ByteArray?
+    fun stateLoad(handle: Long, data: ByteArray): Int
+}
+
+/** Loads `libfbandroid.so` once, before any native call. */
+internal object NativeLib {
+    init {
+        System.loadLibrary("fbandroid")
+    }
+
+    fun ensureLoaded() = Unit
+}
+
+/** Strawberry (GBA), `fb_gba_*`, CORE-ABI v1.0. */
+object GbaNative : NativeCore {
+    init { NativeLib.ensureLoaded() }
+
+    external override fun abiVersion(): Int
+    external override fun abiMinor(): Int
+    external override fun create(rom: ByteArray, bios: ByteArray?, status: IntArray): Long
+    external override fun destroy(handle: Long)
+    external override fun info(handle: Long, out: IntArray)
+    external override fun display(handle: Long, out: IntArray)
+    external override fun frameSize(handle: Long, out: IntArray)
+    external override fun reset(handle: Long): Int
+    external override fun runFrame(handle: Long): Int
+    external override fun copyFramebuffer(handle: Long, dst: ByteBuffer): Int
+    external override fun audioRead(handle: Long, out: ShortArray, maxFrames: Int): Int
+    external override fun setInput(handle: Long, port: Int, mask: Int)
+    external override fun sramSize(handle: Long): Int
+    external override fun sramRead(handle: Long): ByteArray
+    external override fun sramWrite(handle: Long, data: ByteArray): Int
+    external override fun sramDirty(handle: Long): Boolean
+    external override fun stateSave(handle: Long, status: IntArray): ByteArray?
+    external override fun stateLoad(handle: Long, data: ByteArray): Int
+
+    /** `fb_gba_set_rtc`: clock carts read local wall time, in seconds. */
+    external fun setRtc(handle: Long, localUnixSecs: Long)
+
+    /** `fb_gba_set_sun_level`: Boktai solar sensor, 0 = dark. */
+    external fun setSunLevel(handle: Long, level: Int)
+}
+
+/** Crabapple (NES), `fb_nes_*`, CORE-ABI v1.0. */
+object NesNative : NativeCore {
+    init { NativeLib.ensureLoaded() }
+
+    external override fun abiVersion(): Int
+    external override fun abiMinor(): Int
+    external override fun create(rom: ByteArray, bios: ByteArray?, status: IntArray): Long
+    external override fun destroy(handle: Long)
+    external override fun info(handle: Long, out: IntArray)
+    external override fun display(handle: Long, out: IntArray)
+    external override fun frameSize(handle: Long, out: IntArray)
+    external override fun reset(handle: Long): Int
+    external override fun runFrame(handle: Long): Int
+    external override fun copyFramebuffer(handle: Long, dst: ByteBuffer): Int
+    external override fun audioRead(handle: Long, out: ShortArray, maxFrames: Int): Int
+    external override fun setInput(handle: Long, port: Int, mask: Int)
+    external override fun sramSize(handle: Long): Int
+    external override fun sramRead(handle: Long): ByteArray
+    external override fun sramWrite(handle: Long, data: ByteArray): Int
+    external override fun sramDirty(handle: Long): Boolean
+    external override fun stateSave(handle: Long, status: IntArray): ByteArray?
+    external override fun stateLoad(handle: Long, data: ByteArray): Int
+
+    /** `fb_nes_set_zapper` on port 2: x, y in native pixels, -1, -1 off-screen. */
+    external fun setZapper(handle: Long, present: Boolean, x: Int, y: Int, trigger: Boolean)
+
+    /** `fb_nes_set_cheats`: newline-separated codes, "" clears. Applied count; skipped in `rejected[0]`. */
+    external fun setCheats(handle: Long, codes: String, rejected: IntArray): Int
+}
+
+/** Olive (Game Boy / Color), `fb_gb_*`, CORE-ABI v1.1. */
+object GbNative : NativeCore {
+    init { NativeLib.ensureLoaded() }
+
+    external override fun abiVersion(): Int
+    external override fun abiMinor(): Int
+    external override fun create(rom: ByteArray, bios: ByteArray?, status: IntArray): Long
+    external override fun destroy(handle: Long)
+    external override fun info(handle: Long, out: IntArray)
+    external override fun display(handle: Long, out: IntArray)
+    external override fun frameSize(handle: Long, out: IntArray)
+    external override fun reset(handle: Long): Int
+    external override fun runFrame(handle: Long): Int
+    external override fun copyFramebuffer(handle: Long, dst: ByteBuffer): Int
+    external override fun audioRead(handle: Long, out: ShortArray, maxFrames: Int): Int
+    external override fun setInput(handle: Long, port: Int, mask: Int)
+    external override fun sramSize(handle: Long): Int
+    external override fun sramRead(handle: Long): ByteArray
+    external override fun sramWrite(handle: Long, data: ByteArray): Int
+    external override fun sramDirty(handle: Long): Boolean
+    external override fun stateSave(handle: Long, status: IntArray): ByteArray?
+    external override fun stateLoad(handle: Long, data: ByteArray): Int
+
+    /** `fb_gb_set_rtc`: MBC3 clock, local wall time in seconds. */
+    external fun setRtc(handle: Long, localUnixSecs: Long)
+
+    /** `fb_gb_set_dmg_palette`: four shades, lightest first, as 12 RGB bytes. */
+    external fun setDmgPalette(handle: Long, rgb: ByteArray): Int
+
+    /** `fb_gb_is_color`: the cartridge runs in CGB mode. */
+    external fun isColor(handle: Long): Boolean
+}
+
+/** Mulberry (SNES), `fb_snes_*`, CORE-ABI v1.1. */
+object SnesNative : NativeCore {
+    init { NativeLib.ensureLoaded() }
+
+    external override fun abiVersion(): Int
+    external override fun abiMinor(): Int
+    external override fun create(rom: ByteArray, bios: ByteArray?, status: IntArray): Long
+    external override fun destroy(handle: Long)
+    external override fun info(handle: Long, out: IntArray)
+    external override fun display(handle: Long, out: IntArray)
+    external override fun frameSize(handle: Long, out: IntArray)
+    external override fun reset(handle: Long): Int
+    external override fun runFrame(handle: Long): Int
+    external override fun copyFramebuffer(handle: Long, dst: ByteBuffer): Int
+    external override fun audioRead(handle: Long, out: ShortArray, maxFrames: Int): Int
+    external override fun setInput(handle: Long, port: Int, mask: Int)
+    external override fun sramSize(handle: Long): Int
+    external override fun sramRead(handle: Long): ByteArray
+    external override fun sramWrite(handle: Long, data: ByteArray): Int
+    external override fun sramDirty(handle: Long): Boolean
+    external override fun stateSave(handle: Long, status: IntArray): ByteArray?
+    external override fun stateLoad(handle: Long, data: ByteArray): Int
+
+    /** `fb_snes_cart_chip`: "SuperFX", "SA-1", "DSP-1", ... or "" for none. */
+    external fun cartChip(handle: Long): String
+}

@@ -10,6 +10,9 @@ use jni::errors::ThrowRuntimeExAndDefault;
 use jni::objects::{JClass, JString};
 use jni::sys::jint;
 
+pub mod bridge;
+pub mod ffi;
+
 pub use gba_ffi;
 pub use nes_ffi;
 pub use olive_ffi;

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Downloads the golden test ROMs into $1 (default: build/test-roms), laid out like
+# fruit-basket-ios/test-roms, and verifies each against a pinned sha256. For CI, where the
+# fruit-basket-ios checkout isn't available; locally the sibling checkout is used instead.
+#   scripts/fetch-test-roms.sh /tmp/test-roms && export FB_TEST_ROMS=/tmp/test-roms
+#
+# All are free test ROMs (MIT), the same files and commits fruit-basket-ios/test-roms/README.md
+# lists. They are never committed here.
+set -euo pipefail
+out="${1:-build/test-roms}"
+
+# path | sha256 | url
+roms=(
+  "gba/hello.gba|38aed48b67bc0f701e8aa222b0c3334bd306bd29888707bb7224d81f5576c264|https://raw.githubusercontent.com/jsmolka/gba-tests/a7113b6/ppu/hello.gba"
+  "nes/AccuracyCoin.nes|4fe8c2bc9abc6f4d418da47b73f62cba89fcacd950fae763097a1681d650e839|https://raw.githubusercontent.com/100thCoin/AccuracyCoin/673ef55/AccuracyCoin.nes"
+  "gb/dmg-acid2.gb|464e14b7d42e7feea0b7ede42be7071dc88913f75b9ffa444299424b63d1dff1|https://github.com/mattcurrie/dmg-acid2/releases/download/v1.0/dmg-acid2.gb"
+  "gb/cgb-acid2.gbc|197fb0bcec544f0400527fc707e0a94f55435974986e6986b424ace5de81720e|https://github.com/mattcurrie/cgb-acid2/releases/download/v1.1/cgb-acid2.gbc"
+  "snes/hdma-2100-glitch-2ch-0a.sfc|f017025218801ca4bd1ee4369c88921a48678130ef3bf54e15788bd2814f1074|https://gitlab.com/higan/snes-test-roms/-/raw/26e8aa9/undisbeliever-inidisp/hdma-2100-glitch-2ch-0a.sfc"
+)
+
+for entry in "${roms[@]}"; do
+  IFS='|' read -r path sum url <<<"$entry"
+  dest="$out/$path"
+  mkdir -p "$(dirname "$dest")"
+  if [[ -f "$dest" ]] && echo "$sum  $dest" | sha256sum -c --status; then
+    continue
+  fi
+  curl -sSfL --retry 3 -o "$dest.part" "$url"
+  if ! echo "$sum  $dest.part" | sha256sum -c --status; then
+    echo "::error::$path does not match its pinned sha256 ($url)" >&2
+    rm -f "$dest.part"
+    exit 1
+  fi
+  mv "$dest.part" "$dest"
+done
+echo "test ROMs in $out"
