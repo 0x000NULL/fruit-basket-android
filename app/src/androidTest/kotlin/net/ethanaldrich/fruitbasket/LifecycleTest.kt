@@ -7,6 +7,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import net.ethanaldrich.fruitbasket.core.Fruit
+import net.ethanaldrich.fruitbasket.emulation.PlaySession
 import net.ethanaldrich.fruitbasket.storage.StateStore
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -47,6 +48,19 @@ class LifecycleTest {
         val intent = Intent(target, MainActivity::class.java)
         if (path != null) intent.putExtra("fb.rom", path)
         return ActivityScenario.launch(intent)
+    }
+
+    /** A destroyed activity takes its session with it, even when the process lives on. */
+    @Test
+    fun destroyingTheActivityStopsTheSession() {
+        val scenario = launchInto(rom.path)
+        Thread.sleep(1000)
+        var session: PlaySession? = null
+        scenario.onActivity { session = it.playingForTest }
+        assertTrue(session != null && !session!!.core.isClosed)
+        scenario.moveToState(Lifecycle.State.DESTROYED)
+        assertTrue("the core is released", session!!.core.isClosed)
+        assertTrue("auto.state was written first", autoState.isFile)
     }
 
     @Test

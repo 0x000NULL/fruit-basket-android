@@ -132,7 +132,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         controller.stop()
-        if (isFinishing) launcher.quit()
+        // Always, not only when finishing: if the system destroys a backgrounded activity but
+        // keeps the process, the session would outlive it. onPause already wrote the .sav and
+        // auto.state, so the next activity's Continue picks up where this left off.
+        launcher.quit()
         super.onDestroy()
     }
 

@@ -244,6 +244,9 @@ abstract class FruitCore protected constructor(
 
     open fun loadState(data: ByteArray) = CoreError.check(native.stateLoad(handle, data))
 
+    /** The native core has been released. */
+    val isClosed: Boolean get() = handle == 0L
+
     override fun close() {
         if (handle != 0L) {
             native.destroy(handle)
