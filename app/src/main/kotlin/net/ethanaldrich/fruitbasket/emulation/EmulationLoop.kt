@@ -229,12 +229,13 @@ class EmulationLoop(val core: FruitCore, val audio: AudioRing) : Choreographer.F
             // In fast-forward only every other frame's audio is kept.
             drainAudio(keep = !ff || i % 2 == 0)
         }
-        publishFrame()
+        republish()
         // Cap latency at ~100 ms if the device fell behind.
         audio.trim(AudioOutput.SAMPLE_RATE / 10)
     }
 
-    private fun publishFrame() {
+    /** Copies the core's current picture to [frames]. Loop thread only (from a [perform] job). */
+    fun republish() {
         val (w, h) = core.frameSize
         frames.publish(core.framebuffer(), w, h)
     }
@@ -261,7 +262,7 @@ class EmulationLoop(val core: FruitCore, val audio: AudioRing) : Choreographer.F
             drainAudio(keep = false)
         }
         publishRewindFrames()
-        if (moved) publishFrame()
+        if (moved) republish()
     }
 
     /** Sets every port's mask for the next frame, with turbo buttons released on alternate pairs. */

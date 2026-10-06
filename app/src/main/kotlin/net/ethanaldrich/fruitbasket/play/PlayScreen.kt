@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,8 +65,13 @@ private const val TOP_BAR_HEIGHT = Control.c44
  * insets itself. A2 subset: Pause is a plain Resume / Quit panel until A4's PauseView.
  */
 @Composable
-fun PlayScreen(session: PlaySession, quit: () -> Unit) {
-    var rewinding by remember { mutableStateOf(false) }
+fun PlayScreen(
+    session: PlaySession,
+    quit: () -> Unit,
+    /** Settings › Controls…: overlay opacity and haptics on touch presses. */
+    controlOpacity: Float = 1f,
+    controlHaptics: Boolean = true,
+) {
     val showingPause = session.pauseShown
     val hidden = session.controlsHidden
 
@@ -83,7 +90,7 @@ fun PlayScreen(session: PlaySession, quit: () -> Unit) {
         when (control) {
             OverlayControl.Pause -> if (began) session.pauseShown = true
             OverlayControl.FastForward -> if (began) session.toggleFastForward()
-            OverlayControl.Rewind -> rewinding = began // rewind recording arrives with A4
+            OverlayControl.Rewind -> session.holdRewind(began)
             is OverlayControl.Turbo -> if (began) session.toggleTurbo(control.bit)
             OverlayControl.Dpad, is OverlayControl.Button -> Unit
         }
@@ -118,7 +125,10 @@ fun PlayScreen(session: PlaySession, quit: () -> Unit) {
                     onScale = session::reportScale
                 }
             },
-            update = { it.mode = session.mode },
+            update = {
+                it.mode = session.mode
+                it.par = session.par
+            },
             modifier = Modifier
                 .offset(region.x.dp, region.y.dp)
                 .size(region.width.dp, region.height.dp)
@@ -138,9 +148,9 @@ fun PlayScreen(session: PlaySession, quit: () -> Unit) {
         if (!landscape) {
             TopBar(
                 session = session,
-                rewinding = rewinding,
+                rewinding = session.rewinding,
                 onPause = { session.pauseShown = true },
-                onRewind = { handle(OverlayControl.Rewind, it) },
+                onRewind = session::holdRewind,
                 modifier = Modifier
                     .offset((safe.leading + Spacing.s16).dp, safe.top.dp)
                     .size((fullW - safe.leading - safe.trailing - 2 * Spacing.s16).dp, TOP_BAR_HEIGHT.dp),
@@ -153,9 +163,10 @@ fun PlayScreen(session: PlaySession, quit: () -> Unit) {
                 pressed = session.touchMask,
                 turbo = session.turbo,
                 fastForward = session.fastForward,
-                rewinding = rewinding,
+                rewinding = session.rewinding,
                 // Only Fill lets the picture run under the controls (UI-SPEC 4.2).
-                opacity = if (landscape && session.mode == ScaleMode.FILL) 0.75f else 1f,
+                opacity = controlOpacity * (if (landscape && session.mode == ScaleMode.FILL) 0.75f else 1f),
+                haptics = controlHaptics,
                 onInput = session::setTouch,
                 onAction = ::handle,
             )
@@ -262,7 +273,20 @@ private fun TopBar(
             modifier = Modifier.weight(1f),
         )
         when (session.fruit) {
-            Fruit.CRABAPPLE -> ShelfButton("Rewind", { onRewind(!rewinding) }, Modifier.testTag("play.rewind"), active = rewinding)
+            // Active while held (UI-SPEC 4.1).
+            Fruit.CRABAPPLE -> ShelfButton(
+                "Rewind", {},
+                Modifier
+                    .testTag("play.rewind")
+                    .pointerInput(Unit) {
+                        detectTapGestures(onPress = {
+                            onRewind(true)
+                            tryAwaitRelease()
+                            onRewind(false)
+                        })
+                    },
+                active = rewinding,
+            )
             else -> ShelfButton(
                 "FF", session::toggleFastForward, Modifier.testTag("play.fastForward"), active = session.fastForward,
             )

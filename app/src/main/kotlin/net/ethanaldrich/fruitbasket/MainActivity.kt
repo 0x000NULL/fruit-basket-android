@@ -43,6 +43,7 @@ import net.ethanaldrich.fruitbasket.core.NativeBuild
 import net.ethanaldrich.fruitbasket.emulation.PlaySession
 import net.ethanaldrich.fruitbasket.play.ControllerInput
 import net.ethanaldrich.fruitbasket.play.PlayScreen
+import net.ethanaldrich.fruitbasket.storage.Prefs
 import net.ethanaldrich.fruitbasket.theme.Border
 import net.ethanaldrich.fruitbasket.theme.Control
 import net.ethanaldrich.fruitbasket.theme.FruitBasketTheme
@@ -65,10 +66,11 @@ class MainActivity : ComponentActivity() {
     private var session by mutableStateOf<PlaySession?>(null)
     private var message by mutableStateOf<String?>(null)
     private lateinit var controller: ControllerInput
+    private val prefs by lazy { Prefs(this) }
 
     /** Settings › "Hide touch controls when a controller connects" (iOS default: on). */
     private val hideControlsWithController: Boolean
-        get() = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("hideControlsWithController", true)
+        get() = prefs.hideControlsWithController
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,7 +95,7 @@ class MainActivity : ComponentActivity() {
                 val s = session
                 if (s != null) {
                     BackHandler { s.pauseShown = !s.pauseShown }
-                    PlayScreen(s, quit = ::quit)
+                    PlayScreen(s, quit = ::quit, controlOpacity = prefs.controlOpacity, controlHaptics = prefs.controlHaptics)
                 } else {
                     Basket(message, onPicked = ::import)
                 }
@@ -180,7 +182,7 @@ class MainActivity : ComponentActivity() {
         }
         val save = File(rom.parentFile, "${rom.nameWithoutExtension}.${fruit.saveExtension}")
         val s = try {
-            PlaySession(fruit, rom.nameWithoutExtension, rom.readBytes(), save)
+            PlaySession(fruit, rom.nameWithoutExtension, rom.readBytes(), save, prefs, "${fruit.title}/games/${rom.name}")
         } catch (e: CoreException) {
             message = "${fruit.title} couldn't start ${rom.name} (${e.error.name.lowercase()})"
             return
