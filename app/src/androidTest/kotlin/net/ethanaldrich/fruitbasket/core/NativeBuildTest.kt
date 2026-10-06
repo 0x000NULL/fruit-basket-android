@@ -1,0 +1,23 @@
+package net.ethanaldrich.fruitbasket.core
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** libfbandroid.so loads on the device and reports the pinned cores (rust/fbandroid/Cargo.toml). */
+@RunWith(AndroidJUnit4::class)
+class NativeBuildTest {
+    @Test
+    fun loadsAndReportsTheFourCores() {
+        assertEquals(1, NativeBuild.abiVersion())
+        assertEquals("1.7.1+064d643", NativeBuild.gbaVersion())
+        for (v in listOf(NativeBuild.nesVersion(), NativeBuild.gbVersion(), NativeBuild.snesVersion())) {
+            assertTrue(v, Regex("""\d+\.\d+\.\d+\+[0-9a-f]{7}""").matches(v))
+        }
+        assertTrue(NativeBuild.nesVersion().endsWith("+489e702"))
+        assertTrue(NativeBuild.gbVersion().endsWith("+ac01397"))
+        assertTrue(NativeBuild.snesVersion().endsWith("+fbb2790"))
+    }
+}

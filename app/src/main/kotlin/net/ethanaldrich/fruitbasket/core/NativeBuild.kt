@@ -1,0 +1,18 @@
+package net.ethanaldrich.fruitbasket.core
+
+/**
+ * What went into `libfbandroid.so`: its ABI version and the linked core FFI crates, each as
+ * "<crate version>+<short git rev>" (read from rust/Cargo.lock at build time). The iOS app's
+ * `fbcore_*_version` functions, through JNI (rust/fbandroid/src/lib.rs).
+ */
+object NativeBuild {
+    init {
+        System.loadLibrary("fbandroid")
+    }
+
+    @JvmStatic external fun abiVersion(): Int
+    @JvmStatic external fun gbaVersion(): String
+    @JvmStatic external fun nesVersion(): String
+    @JvmStatic external fun gbVersion(): String
+    @JvmStatic external fun snesVersion(): String
+}

@@ -1,0 +1,31 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+captures/
+.cxx/
+.idea/
+*.iml
+.kotlin/
+
+# Rust
+rust/target/
+
+# Never commit ROMs, saves or states (golden ROMs come from fruit-basket-ios/test-roms).
+*.gba
+*.gb
+*.gbc
+*.nes
+*.sfc
+*.smc
+*.zip
+*.srm
+*.sav
+*.state
+
+# Never commit signing material.
+*.jks
+*.keystore
+keystore.properties

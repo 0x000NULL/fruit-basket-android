@@ -1,0 +1,22 @@
+[workspace]
+resolver = "3"
+members = ["fbandroid"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT"
+authors = ["Ethan Aldrich"]
+publish = false
+
+# Mirrors fruit-basket-ios/rust/Cargo.toml.
+#
+# catch_unwind in the FFI crates needs unwinding panics, so never set panic = "abort" here.
+#
+# No cross-crate LTO for now, the same as fbcore. fbandroid is a cdylib, so the iOS linker
+# problem does not apply, but keeping the two builds identical keeps the goldens comparable.
+[profile.release]
+lto = false
+codegen-units = 1
+debug = "line-tables-only"

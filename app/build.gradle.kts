@@ -1,0 +1,78 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "net.ethanaldrich.fruitbasket"
+    // targetSdk stays 35 (the plan); compileSdk 37.2 because current androidx (core-ktx 1.19,
+    // activity 1.13) refuse to compile against less. It changes no runtime behaviour.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    ndkVersion = libs.versions.ndk.get()
+
+    defaultConfig {
+        applicationId = "net.ethanaldrich.fruitbasket"
+        minSdk = 29
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures { compose = true }
+
+    sourceSets["main"].jniLibs.directories.add(layout.buildDirectory.dir("rustJniLibs").get().asFile.path)
+}
+
+// libfbandroid.so, built by cargo-ndk for both ABIs. The Rust side is always built --release:
+// the cores are far too slow unoptimised, even for a debug APK.
+val ndkDir = androidComponents.sdkComponents.ndkDirectory
+val cargoNdk = tasks.register<Exec>("cargoNdk") {
+    val rustDir = rootProject.layout.projectDirectory.dir("rust")
+    val outDir = layout.buildDirectory.dir("rustJniLibs")
+    workingDir(rustDir)
+    inputs.files(rustDir.file("Cargo.toml"), rustDir.file("Cargo.lock"))
+    inputs.dir(rustDir.dir("fbandroid"))
+    outputs.dir(outDir)
+    doFirst { environment("ANDROID_NDK_HOME", ndkDir.get().asFile.path) }
+    // The four core repos are private; fetch them with git and its credential helper.
+    environment("CARGO_NET_GIT_FETCH_WITH_CLI", "true")
+    commandLine(
+        "cargo", "ndk",
+        "-t", "arm64-v8a", "-t", "x86_64",
+        "-P", "29",
+        "-o", outDir.get().asFile.path,
+        "build", "--release", "-p", "fbandroid",
+    )
+}
+
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }
+    .configureEach { dependsOn(cargoNdk) }
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.compose.material3)
+    debugImplementation(libs.compose.ui.tooling)
+
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+}
