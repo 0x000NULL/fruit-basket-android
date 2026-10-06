@@ -26,7 +26,24 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
+    // The release key, only in CI: release.yml decodes the ANDROID_KEYSTORE secret into the
+    // runner's temp dir (deleted after the job) and passes its path and the secrets as env vars.
+    // Nothing here writes them anywhere. Without them a release build is simply unsigned.
+    val releaseKeystore = providers.environmentVariable("FB_RELEASE_KEYSTORE").orNull
+    val releasePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
+    val releaseAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
+    val releaseSigning = releaseKeystore != null && releasePassword != null && releaseAlias != null
+
     signingConfigs {
+        if (releaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystore!!)
+                storePassword = releasePassword
+                keyAlias = releaseAlias
+                // keytool made the key with the store's password.
+                keyPassword = releasePassword
+            }
+        }
         // One fixed debug key for every machine (the standard public credentials): debug APKs
         // from CI and from the development PC then install over each other, so sideloads keep their saves.
         getByName("debug") {
@@ -42,7 +59,10 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
+            // No R8 for 0.1.0: most of the APK is libfbandroid.so, and nothing yet runs a minified
+            // build on a device to prove the JNI natives and Compose survive shrinking.
             isMinifyEnabled = false
+            if (releaseSigning) signingConfig = signingConfigs.getByName("release")
         }
     }
 
