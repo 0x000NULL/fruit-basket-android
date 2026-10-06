@@ -275,8 +275,9 @@ class ScreenshotTour {
 
     /**
      * The app's own update (v0.2.0): the Basket card, Settings › About, downloading, verified,
-     * Android's install permission walkthrough, and a dropped download. A local server and a
-     * throwaway key stand in for the site; this build's APK is offered as "0.3.0".
+     * Android's install permission walkthrough, a dropped download, then Settings when up to date
+     * and when the list's signature fails. A local server and a throwaway key stand in for the
+     * site; this build's APK is offered as "0.3.0".
      */
     @Test
     fun updateTour() {
@@ -334,7 +335,40 @@ class ScreenshotTour {
             tap("tab.basket", expecting = "update.retry")
             shot("66-update-download-stopped-night")
             instrumentation.runOnMainSync { updater!!.dismiss() }
+            setAppearance("Paper")
+
+            // Settings › About › Check now, when the site names the installed version.
+            val current = manifestJson(
+                BuildConfig.VERSION_CODE - 1L, server.url("app.apk"), apk.size.toLong(), sha256(apk),
+                generated = "2026-10-08T12:00:00Z", versionName = "0.2.0",
+            )
+            server.serve("update.json", current)
+            server.serve("update.json.minisig", key.sign(current).toByteArray())
+            tap("tab.settings", expecting = "settings.appearance")
+            node("settings.updates.footer").performScrollTo()
+            node("settings.updates.check").performClick()
+            awaitUpdate(updater!!) { it is UpdateState.UpToDate }
+            shot("67-update-settings-up-to-date")
+
+            // ...and when the list fails its signature: nothing is offered.
+            val forged = current.decodeToString().replace("2026-10-08T12:00:00Z", "2026-10-09T12:00:00Z").toByteArray()
+            server.serve("update.json", forged)
+            node("settings.updates.check").performClick()
+            awaitUpdate(updater!!) { it is UpdateState.CheckFailed }
+            waitFor("settings.updates.error")
+            node("settings.updates.footer").performScrollTo()
+            shot("68-update-settings-check-failed")
         }
+    }
+
+    /** A plain poll, like waitForOrientation: main-thread calls don't belong in a waitUntil. */
+    private fun awaitUpdate(updater: Updater, done: (UpdateState) -> Boolean) {
+        val deadline = System.currentTimeMillis() + 30_000
+        while (!instrumentation.runOnMainSyncResult { done(updater.state) }) {
+            check(System.currentTimeMillis() < deadline) { "the update state never got there: ${instrumentation.runOnMainSyncResult { updater.state }}" }
+            Thread.sleep(100)
+        }
+        settle(400)
     }
 
     private fun <T> android.app.Instrumentation.runOnMainSyncResult(block: () -> T): T {

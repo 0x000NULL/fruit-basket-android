@@ -2,6 +2,11 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
+## v0.2.1
+
+- Tests in-app updates: the first release to arrive through v0.2.0's update check, end to end
+  from the site's signed update list to Android's installer. No other changes.
+
 ## v0.2.0
 
 In-app updates, so later versions arrive without another trip to the website.
