@@ -101,6 +101,13 @@ class Updater(
 
     var installer = Installer(context)
 
+    /**
+     * Whether Android lets Fruit Basket install apps (Install unknown apps). The screenshot tour
+     * swaps it to show the walkthrough: revoking the real permission kills the app's process,
+     * and with it the test.
+     */
+    var canInstall: () -> Boolean = { this.context.packageManager.canRequestPackageInstalls() }
+
     private val busy: Boolean
         get() = state is UpdateState.Checking || state is UpdateState.Downloading ||
             state is UpdateState.Verifying || state is UpdateState.Installing
@@ -197,7 +204,7 @@ class Updater(
             is UpdateState.NeedsPermission -> s.manifest to s.apk
             else -> return
         }
-        if (!context.packageManager.canRequestPackageInstalls()) {
+        if (!canInstall()) {
             state = UpdateState.NeedsPermission(manifest, apk)
             return
         }
@@ -233,7 +240,7 @@ class Updater(
 
     /** Back from Settings with the permission granted: carry on with the install. */
     fun resumed() {
-        if (state is UpdateState.NeedsPermission && context.packageManager.canRequestPackageInstalls()) install()
+        if (state is UpdateState.NeedsPermission && canInstall()) install()
     }
 
     // ---- Worker ----

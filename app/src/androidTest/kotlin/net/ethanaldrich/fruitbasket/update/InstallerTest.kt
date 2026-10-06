@@ -44,7 +44,9 @@ class InstallerTest {
     @After
     fun tearDown() {
         shell("pm uninstall $STUB_PACKAGE")
-        shell("appops set ${context.packageName} REQUEST_INSTALL_PACKAGES default")
+        // REQUEST_INSTALL_PACKAGES stays allowed: taking it away kills the app's process, which
+        // is this test's own (CI run 37499674208). connectedDebugAndroidTest uninstalls the app
+        // afterwards, which resets it.
         apk.delete()
     }
 

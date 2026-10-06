@@ -317,15 +317,12 @@ class ScreenshotTour {
             waitFor("update.install", timeoutMs = 120_000)
             shot("63-update-verified")
 
-            // Without Install unknown apps, Install walks the user through granting it.
-            shell("appops set ${target.packageName} REQUEST_INSTALL_PACKAGES deny")
-            try {
-                tap("update.install", expecting = "update.permission")
-                node("update.permission").performScrollTo()
-                shot("64-update-permission")
-            } finally {
-                shell("appops set ${target.packageName} REQUEST_INSTALL_PACKAGES default")
-            }
+            // Without Install unknown apps, Install walks the user through granting it. Faked:
+            // revoking the real permission kills the app's process, and the tour with it.
+            instrumentation.runOnMainSync { updater!!.canInstall = { false } }
+            tap("update.install", expecting = "update.permission")
+            node("update.permission").performScrollTo()
+            shot("64-update-permission")
 
             // A dropped connection.
             tap("update.cancel", expecting = "update.start")
