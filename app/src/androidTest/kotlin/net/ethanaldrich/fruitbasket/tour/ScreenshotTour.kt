@@ -307,7 +307,12 @@ class ScreenshotTour {
 
             tap("tab.basket", expecting = "update.start")
             tap("update.start", expecting = "update.progress")
-            compose.waitUntil(20_000) { instrumentation.runOnMainSyncResult { (updater!!.state as? UpdateState.Downloading)?.let { it.bytes > apk.size / 4 } == true } }
+            // A plain poll, like waitForOrientation: main-thread calls don't belong in a waitUntil.
+            val deadline = System.currentTimeMillis() + 60_000
+            while (instrumentation.runOnMainSyncResult { (updater!!.state as? UpdateState.Downloading)?.let { it.bytes > apk.size / 4 } != true }) {
+                check(System.currentTimeMillis() < deadline) { "the download never got a quarter of the way" }
+                Thread.sleep(100)
+            }
             shot("62-update-downloading")
             waitFor("update.install", timeoutMs = 120_000)
             shot("63-update-verified")
