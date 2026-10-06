@@ -1,15 +1,12 @@
 package net.ethanaldrich.fruitbasket.emulation
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.fnv1a64
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /**
  * The A2 play loop on the device: a [PlaySession] on hello.gba runs paced by the loop thread's
@@ -17,14 +14,7 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 class PlayLoopTest {
-    private val ctx = InstrumentationRegistry.getInstrumentation()
-
-    private fun rom(path: String) = ctx.context.assets.open("test-roms/$path").use { it.readBytes() }
-
-    private fun session(): PlaySession {
-        val save = File(ctx.targetContext.cacheDir, "playloop-test.sav").apply { delete() }
-        return PlaySession(Fruit.STRAWBERRY, "hello", rom("gba/hello.gba"), save)
-    }
+    private fun session(): PlaySession = TestGames("playloop").session("gba/hello.gba")
 
     @Test
     fun runsAtTheCoreRateAndPublishesThePicture() {

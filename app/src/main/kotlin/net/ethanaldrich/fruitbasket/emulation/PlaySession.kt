@@ -1,5 +1,6 @@
 package net.ethanaldrich.fruitbasket.emulation
 
+import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -18,30 +19,46 @@ import net.ethanaldrich.fruitbasket.core.MulberryCore
 import net.ethanaldrich.fruitbasket.core.NesCore
 import net.ethanaldrich.fruitbasket.core.OliveCore
 import net.ethanaldrich.fruitbasket.core.PixelAspect
+import net.ethanaldrich.fruitbasket.library.LibraryIndex
+import net.ethanaldrich.fruitbasket.library.PlayClock
 import net.ethanaldrich.fruitbasket.render.ScaleMode
+import net.ethanaldrich.fruitbasket.render.Thumbnail
+import net.ethanaldrich.fruitbasket.storage.Game
+import net.ethanaldrich.fruitbasket.storage.GameStore
 import net.ethanaldrich.fruitbasket.storage.Prefs
-import java.io.File
+import net.ethanaldrich.fruitbasket.storage.SlotInfo
+import net.ethanaldrich.fruitbasket.storage.StateStore
+import java.nio.ByteBuffer
+import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
+/** The Saved toast (UI-SPEC 4.5). */
+data class SavedToast(
+    val slot: Int,
+    val thumbnail: Bitmap?,
+    val savedAt: Long,
+    /** When the slot's previous contents were saved; null if the slot was empty. */
+    val replaced: Long?,
+    val id: Long = System.nanoTime(),
+)
+
 /**
- * One game being played: the core, its emulation loop and the audio output (iOS
- * `GameSession`, without the library, save-state slots and resume, which come in A4).
+ * One game being played: the core, its emulation loop, audio, battery saves, save states,
+ * resume and play time (iOS `GameSession`).
  *
  * Battery saves follow iOS: the `.sav` is read at boot, written within a second of the game
- * changing it, on pause, and unconditionally on suspend and stop. Per fruit: NES gets its Turbo
- * defaults, cheats and the rewind ring; Olive its DMG palette; Mulberry its pixel aspect.
+ * changing it, on pause, and unconditionally on suspend and stop, together with `auto.state`,
+ * which the next boot continues from. Per fruit: NES gets its Turbo defaults, cheats and the
+ * rewind ring; Olive its DMG palette; Mulberry its pixel aspect.
  *
  * Main thread, except where noted. Compose reads the `mutableStateOf` fields.
  */
 class PlaySession(
-    val fruit: Fruit,
-    val title: String,
-    rom: ByteArray,
-    /** The battery save's file (`<game>.sav`, or `.srm` for SNES), beside the ROM. */
-    private val saveFile: File,
+    val game: Game,
+    private val store: GameStore,
     private val prefs: Prefs? = null,
-    /** "Olive/games/Tetris.gb": the key for per-game settings. */
-    val relativePath: String = "${fruit.title}/games/$title",
+    /** Play time, last played and covers (null in tests that don't care). */
+    private val index: LibraryIndex? = null,
 ) {
     companion object {
         private const val TAG = "FruitBasket.session"
@@ -49,14 +66,71 @@ class PlaySession(
         /** NES rewind: ~32 MB of snapshots every 2 frames (about 50 s). */
         const val REWIND_BUDGET_BYTES = 32 * 1024 * 1024
 
+        /** The first play's cover is the frame this long in (UI-SPEC 3.1). */
+        private const val COVER_DELAY_MS = 6000L
+
         /** Pause's `[CHIP] · battery save` line (Mulberry-Desk-Pause). */
         fun cartridgeLine(chip: String, batterySave: Boolean): String {
             val parts = listOfNotNull(chip.ifEmpty { null }, if (batterySave) "battery save" else null)
             return if (parts.isEmpty()) "no battery save" else parts.joinToString(" · ")
         }
+
+        /**
+         * Cold boot from the ROM plus the `.sav`, then Continue from `auto.state` if there is
+         * one (UI-SPEC 6). An `auto.state` that won't load (FB_ERR_STATE after an update changed
+         * a core's state format) is discarded and the game cold-boots from the `.sav`, silently.
+         */
+        fun boot(game: Game, rom: ByteArray, store: GameStore, states: StateStore): Pair<FruitCore, Boolean> {
+            fun coldBoot(): FruitCore {
+                val core = game.fruit.makeCore(rom)
+                if (core.sramSize > 0) {
+                    store.loadSave(game)?.let { sav ->
+                        try {
+                            core.writeSram(sav)
+                        } catch (e: Exception) {
+                            // Wrong size or a foreign file: boot without it rather than refuse the game.
+                            Log.e(TAG, "ignoring ${game.saveFile.name}: $e")
+                        }
+                    }
+                }
+                return core
+            }
+
+            val core = coldBoot()
+            val auto = states.readAuto() ?: return core to false
+            return try {
+                core.loadState(auto)
+                core to true
+            } catch (e: Exception) {
+                Log.i(TAG, "auto.state didn't load ($e); cold boot from .sav")
+                states.deleteAuto()
+                // A failed load may have touched the core; start over from a fresh one.
+                core.close()
+                coldBoot() to false
+            }
+        }
     }
 
-    val core: FruitCore = fruit.makeCore(rom)
+    val fruit: Fruit get() = game.fruit
+    val title: String get() = game.title
+    val relativePath: String get() = game.relativePath
+
+    val romSha1: String
+    val states: StateStore
+    val core: FruitCore
+
+    /** Continued from `auto.state` rather than cold-booted. */
+    val resumed: Boolean
+
+    init {
+        val rom = game.file.readBytes()
+        romSha1 = StateStore.sha1Hex(rom)
+        states = StateStore(store.root, game.fruit, romSha1)
+        val (c, r) = boot(game, rom, store, states)
+        core = c
+        resumed = r
+    }
+
     val info: CoreInfo = core.info
     val display: CoreDisplay = core.display
     val hasBatterySave = core.sramSize > 0
@@ -77,12 +151,17 @@ class PlaySession(
     private val audio = AudioOutput()
     val loop = EmulationLoop(core, audio.ring)
     private val main = Handler(Looper.getMainLooper())
+
+    /** PNG encoding off the loop and main threads. */
+    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "FruitBasket.thumbs") }
     private val saveTick = object : Runnable {
         override fun run() {
             flushSave(onlyIfDirty = true)
             main.postDelayed(this, 1000)
         }
     }
+    private val clock = PlayClock()
+    private var recordedMs = 0L
 
     var mode by mutableStateOf(prefs?.scaleMode(relativePath) ?: ScaleMode.INTEGER)
     var scale by mutableIntStateOf(0)
@@ -130,15 +209,18 @@ class PlaySession(
     /** A short notice over the picture (UI-SPEC 4.5), cleared after 3 s by PlayScreen. */
     var notice by mutableStateOf<String?>(null)
 
+    /** Slots 1...4 (index 0...3); null = empty. */
+    var slots by mutableStateOf(states.allInfo())
+        private set
+
+    /** The Save/Load target in Pause, 1...4. */
+    var selectedSlot by mutableIntStateOf(1)
+
+    /** Shown after Save state; its slot's old files are kept until it goes away (for Undo). */
+    var savedToast by mutableStateOf<SavedToast?>(null)
+        private set
+
     init {
-        if (hasBatterySave && saveFile.isFile) {
-            try {
-                core.writeSram(saveFile.readBytes())
-            } catch (e: Exception) {
-                // Wrong size or a foreign file: boot without it rather than refuse the game.
-                Log.e(TAG, "ignoring ${saveFile.name}: $e")
-            }
-        }
         loop.onError = { e -> main.post { error = e } }
         loop.setTurbo(turbo)
     }
@@ -147,6 +229,9 @@ class PlaySession(
         audio.start()
         loop.start()
         main.postDelayed(saveTick, 1000)
+        index?.markStarted(game, romSha1)
+        clock.resume()
+        scheduleCoverCapture()
         applyRewindRecording()
         applyPalette()
         applyCheats()
@@ -241,8 +326,11 @@ class PlaySession(
             if (value) {
                 audio.pause()
                 flushSave(onlyIfDirty = true)
+                clock.pause()
+                flushPlayTime()
             } else {
                 audio.resume()
+                clock.resume()
             }
         }
 
@@ -250,22 +338,156 @@ class PlaySession(
         scale = s
     }
 
-    /**
-     * Backgrounding: write the `.sav` unconditionally, synchronously on the loop thread (even if
-     * the frame callbacks have stopped). Writing it when it isn't dirty means nothing is lost if
-     * the process is killed in the background.
-     */
-    fun suspend() {
-        val ok = loop.performSync { writeSave(it) }
-        if (!ok) Log.e(TAG, "suspend: the loop thread didn't answer in time")
+    /** Adds the play time since the last flush to the library index. */
+    private fun flushPlayTime() {
+        val elapsed = clock.elapsedMs()
+        index?.addPlayTime((elapsed - recordedMs) / 1000.0, game)
+        recordedMs = elapsed
     }
 
-    /** Writes the `.sav`, then stops the loop and audio and releases the core. */
+    /**
+     * The first time a game is played, a title frame ~6 s in becomes its cover (UI-SPEC 3.1).
+     * Skipped if it's paused at that moment.
+     */
+    private fun scheduleCoverCapture() {
+        val index = index ?: return
+        if (index.hasCover(romSha1)) return
+        val sha1 = romSha1
+        main.postDelayed({
+            if (paused) return@postDelayed
+            loop.perform { c ->
+                val (w, h) = c.frameSize
+                // Hi-res / interlaced SNES frames are stored at their base shape.
+                val logical = c.display.logicalSize(w, h)
+                val pixels = copyFrame(c)
+                worker.execute {
+                    val bmp = Thumbnail.bitmap(pixels, w, h, logical) ?: return@execute
+                    val png = Thumbnail.png(bmp)
+                    main.post { index.saveCover(png, sha1) }
+                }
+            }
+        }, COVER_DELAY_MS)
+    }
+
+    /** Loop thread: the current frame, copied (the core's buffer is reused every frame). */
+    private fun copyFrame(c: FruitCore): ByteBuffer {
+        val src = c.framebuffer()
+        return ByteBuffer.allocate(src.remaining()).put(src).flip() as ByteBuffer
+    }
+
+    // ---- Save states ----
+
+    /**
+     * Saves the current frame's state to `slot` and shows the Saved toast. The slot's previous
+     * files are kept until the toast goes away, so Undo can put them back.
+     */
+    fun saveState(slot: Int) {
+        loop.perform { c ->
+            try {
+                val state = c.saveState()
+                val (w, h) = c.frameSize
+                val pixels = copyFrame(c)
+                worker.execute {
+                    val bmp = Thumbnail.bitmap(pixels, w, h)
+                    try {
+                        val replaced = states.write(state, bmp?.let(Thumbnail::png), slot)
+                        main.post {
+                            slots = states.allInfo()
+                            showToast(SavedToast(slot, bmp, System.currentTimeMillis(), replaced?.savedAt))
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "writing state $slot: $e")
+                        main.post { notice = "State $slot couldn't be saved" }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "saving state $slot: $e")
+                main.post { notice = "State $slot couldn't be saved" }
+            }
+        }
+    }
+
+    /** Replaces the toast; the one it replaces keeps its new state (drops the Undo copy). */
+    private fun showToast(toast: SavedToast?) {
+        savedToast?.let { old -> if (old.id != toast?.id) states.commit(old.slot) }
+        savedToast = toast
+    }
+
+    /** The toast went away on its own: keep the new state. */
+    fun dismissSavedToast() = showToast(null)
+
+    /** The Saved toast's Undo: restore what the slot held before. */
+    fun undoLastSave() {
+        val toast = savedToast ?: return
+        states.undo(toast.slot)
+        savedToast = null
+        slots = states.allInfo()
+    }
+
+    /**
+     * Loads `slot`, then runs one frame so the picture (and a paused screen) shows the loaded
+     * state rather than the frame before it (CORE-ABI: the framebuffer updates on run_frame).
+     */
+    fun loadState(slot: Int) {
+        val data = try {
+            states.read(slot)
+        } catch (e: Exception) {
+            notice = "State $slot couldn't be read"
+            return
+        }
+        loop.perform { c ->
+            try {
+                c.loadState(data)
+                loop.clearRewindOnLoopThread() // the ring's past belongs to the old timeline
+                c.setInput(0, InputMask.NONE)
+                c.runFrame()
+                loop.republish()
+            } catch (e: Exception) {
+                Log.e(TAG, "loading state $slot: $e")
+                main.post { notice = "State $slot couldn't be loaded" }
+            }
+        }
+    }
+
+    fun deleteState(slot: Int) {
+        if (savedToast?.slot == slot) showToast(null)
+        states.delete(slot)
+        slots = states.allInfo()
+    }
+
+    fun slotInfo(slot: Int): SlotInfo? = slots.getOrNull(slot - 1)
+
+    // ---- Suspend and stop ----
+
+    /**
+     * Quit and backgrounding (UI-SPEC 6): write the `.sav` unconditionally and `auto.state`
+     * together, synchronously on the loop thread (even if the frame callbacks have stopped).
+     * Writing the `.sav` even when it isn't dirty means a state that later fails to load never
+     * costs the battery save.
+     */
+    fun suspend() {
+        val ok = loop.performSync { c ->
+            writeSave(c)
+            try {
+                states.writeAuto(c.saveState())
+            } catch (e: Exception) {
+                Log.e(TAG, "writing auto.state: $e")
+            }
+        }
+        if (!ok) Log.e(TAG, "suspend: the loop thread didn't answer in time")
+        flushPlayTime()
+    }
+
+    /** Writes the `.sav` and `auto.state`, then stops the loop and audio and releases the core. */
     fun stop() {
         main.removeCallbacks(saveTick)
+        main.removeCallbacksAndMessages(null)
+        showToast(null) // keeps the new state; drops the Undo copy
+        clock.pause()
         suspend()
         loop.stop()
         audio.stop()
+        worker.shutdown()
         core.close()
     }
 
@@ -274,20 +496,13 @@ class PlaySession(
         if (!onlyIfDirty || c.sramDirty) writeSave(c)
     }
 
-    /** Loop thread. Exact bytes, atomically (write a temp file, then rename over). */
+    /** Loop thread. Exact bytes, atomically. */
     private fun writeSave(c: FruitCore) {
         if (c.sramSize <= 0) return
         try {
-            val bytes = c.readSram()
-            saveFile.parentFile?.mkdirs()
-            val tmp = File(saveFile.parentFile, saveFile.name + ".tmp")
-            tmp.writeBytes(bytes)
-            if (!tmp.renameTo(saveFile)) {
-                saveFile.delete()
-                tmp.renameTo(saveFile)
-            }
+            store.writeSave(c.readSram(), game)
         } catch (e: Exception) {
-            Log.e(TAG, "writing ${saveFile.name}: $e")
+            Log.e(TAG, "writing ${game.saveFile.name}: $e")
         }
     }
 }

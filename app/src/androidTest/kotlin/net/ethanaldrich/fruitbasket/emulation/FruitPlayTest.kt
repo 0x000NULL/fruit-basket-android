@@ -1,7 +1,6 @@
 package net.ethanaldrich.fruitbasket.emulation
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import net.ethanaldrich.fruitbasket.core.DmgPalette
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.InputMask
@@ -13,7 +12,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /**
  * A3: every fruit through a running [PlaySession] on the device, with its per-fruit behaviour:
@@ -21,13 +19,8 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 class FruitPlayTest {
-    private val ctx = InstrumentationRegistry.getInstrumentation()
-
-    private fun session(fruit: Fruit, path: String): PlaySession {
-        val rom = ctx.context.assets.open("test-roms/$path").use { it.readBytes() }
-        val save = File(ctx.targetContext.cacheDir, "fruitplay-${fruit.id}.sav").apply { delete() }
-        return PlaySession(fruit, File(path).nameWithoutExtension, rom, save)
-    }
+    /** A fresh store each time, so no session resumes another's auto.state. */
+    private fun session(path: String): PlaySession = TestGames("fruitplay").session(path)
 
     /** The newest published frame: (generation, width, height, hash). */
     private fun PlaySession.latest(): List<Long> {
@@ -53,7 +46,7 @@ class FruitPlayTest {
             Triple(Fruit.OLIVE, "gb/cgb-acid2.gbc", 160 to 144),
             Triple(Fruit.MULBERRY, "snes/hdma-2100-glitch-2ch-0a.sfc", 256 to 224),
         )
-        for ((fruit, path, size) in cases) session(fruit, path).use { s ->
+        for ((fruit, path, size) in cases) session(path).use { s ->
             Thread.sleep(1500)
             val (gen, w, h) = s.latest()
             assertTrue("$fruit published frames ($gen)", gen > 30)
@@ -62,7 +55,7 @@ class FruitPlayTest {
     }
 
     @Test
-    fun nesStartsWithTurboAAndRewindsWhileHeld() = session(Fruit.CRABAPPLE, "nes/AccuracyCoin.nes").use { s ->
+    fun nesStartsWithTurboAAndRewindsWhileHeld() = session("nes/AccuracyCoin.nes").use { s ->
         assertEquals("Turbo A on by default (mockup)", InputMask.A, s.turbo)
         s.toggleTurbo(InputMask.B)
         assertEquals(InputMask.A + InputMask.B, s.turbo)
@@ -78,7 +71,7 @@ class FruitPlayTest {
     }
 
     @Test
-    fun rewindIsNesOnly() = session(Fruit.STRAWBERRY, "gba/hello.gba").use { s ->
+    fun rewindIsNesOnly() = session("gba/hello.gba").use { s ->
         assertEquals(InputMask.NONE, s.turbo)
         Thread.sleep(800)
         assertEquals(0.0, s.loop.rewindSecondsKept, 0.0)
@@ -88,7 +81,7 @@ class FruitPlayTest {
     }
 
     @Test
-    fun olivePaletteRepaintsEvenWhilePaused() = session(Fruit.OLIVE, "gb/dmg-acid2.gb").use { s ->
+    fun olivePaletteRepaintsEvenWhilePaused() = session("gb/dmg-acid2.gb").use { s ->
         assertTrue(s.paletteApplies)
         assertEquals(DmgPalette.PEA_SOUP, s.palette)
         Thread.sleep(2500) // past the golden's 120 frames; acid2's picture is static
@@ -114,13 +107,13 @@ class FruitPlayTest {
     }
 
     @Test
-    fun colorGamesKeepTheirColours() = session(Fruit.OLIVE, "gb/cgb-acid2.gbc").use { s ->
+    fun colorGamesKeepTheirColours() = session("gb/cgb-acid2.gbc").use { s ->
         assertTrue(s.isColor)
         assertFalse("no palette row for Color games", s.paletteApplies)
     }
 
     @Test
-    fun mulberryAspectAndCartridge() = session(Fruit.MULBERRY, "snes/hdma-2100-glitch-2ch-0a.sfc").use { s ->
+    fun mulberryAspectAndCartridge() = session("snes/hdma-2100-glitch-2ch-0a.sfc").use { s ->
         assertTrue(s.aspectApplies)
         assertEquals(1.0, s.par, 0.0)
         s.chooseAspect(PixelAspect.TV)

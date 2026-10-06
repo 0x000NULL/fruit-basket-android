@@ -43,6 +43,10 @@ import net.ethanaldrich.fruitbasket.core.NativeBuild
 import net.ethanaldrich.fruitbasket.emulation.PlaySession
 import net.ethanaldrich.fruitbasket.play.ControllerInput
 import net.ethanaldrich.fruitbasket.play.PlayScreen
+import net.ethanaldrich.fruitbasket.library.LibraryIndex
+import net.ethanaldrich.fruitbasket.storage.Game
+import net.ethanaldrich.fruitbasket.storage.GameStore
+import net.ethanaldrich.fruitbasket.storage.PickedFile
 import net.ethanaldrich.fruitbasket.storage.Prefs
 import net.ethanaldrich.fruitbasket.theme.Border
 import net.ethanaldrich.fruitbasket.theme.Control
@@ -67,6 +71,8 @@ class MainActivity : ComponentActivity() {
     private var message by mutableStateOf<String?>(null)
     private lateinit var controller: ControllerInput
     private val prefs by lazy { Prefs(this) }
+    private val store by lazy { GameStore(filesDir) }
+    private val index by lazy { LibraryIndex(File(filesDir, "Library")) }
 
     /** Settings › "Hide touch controls when a controller connects" (iOS default: on). */
     private val hideControlsWithController: Boolean
@@ -158,37 +164,25 @@ class MainActivity : ComponentActivity() {
 
     private fun import(uri: Uri) {
         val name = displayName(uri) ?: "game"
-        val fruit = Fruit.forExtension(name.substringAfterLast('.', ""))
-        if (fruit == null) {
+        val result = store.importFiles(listOf(PickedFile(name) { contentResolver.openInputStream(uri)!! }))
+        val imported = result.imported.firstOrNull()
+        val game = imported?.let { n -> store.games.firstOrNull { it.file.name == n } }
+        if (game == null) {
             message = "$name isn't a game Fruit Basket plays"
             return
         }
-        val dir = File(filesDir, "${fruit.title}/games").apply { mkdirs() }
-        val dest = File(dir, name)
-        try {
-            contentResolver.openInputStream(uri)!!.use { input -> dest.outputStream().use { input.copyTo(it) } }
-        } catch (e: Exception) {
-            message = "Couldn't read $name: ${e.message}"
-            return
-        }
-        play(dest)
+        play(game)
     }
 
-    private fun play(rom: File) {
-        val fruit = Fruit.forExtension(rom.extension)
-        if (fruit == null) {
-            message = "${rom.name} isn't a game Fruit Basket plays"
-            return
-        }
-        val save = File(rom.parentFile, "${rom.nameWithoutExtension}.${fruit.saveExtension}")
+    private fun play(game: Game) {
         val s = try {
-            PlaySession(fruit, rom.nameWithoutExtension, rom.readBytes(), save, prefs, "${fruit.title}/games/${rom.name}")
+            PlaySession(game, store, prefs, index)
         } catch (e: CoreException) {
-            message = "${fruit.title} couldn't start ${rom.name} (${e.error.name.lowercase()})"
+            message = "${game.fruit.title} couldn't start ${game.file.name} (${e.error.name.lowercase()})"
             return
         } catch (e: Exception) {
-            Log.e("FruitBasket", "play ${rom.path}", e)
-            message = "Couldn't open ${rom.name}: ${e.message}"
+            Log.e("FruitBasket", "play ${game.file.path}", e)
+            message = "Couldn't open ${game.file.name}: ${e.message}"
             return
         }
         message = null
