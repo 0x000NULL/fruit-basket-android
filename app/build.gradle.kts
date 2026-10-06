@@ -20,6 +20,9 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The screenshot tour runs on its own (scripts/screenshot-tour.sh), so its files can be
+        // pulled before the connected task uninstalls the app.
+        testInstrumentationRunnerArguments["notAnnotation"] = "net.ethanaldrich.fruitbasket.tour.Tour"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 

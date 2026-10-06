@@ -1,0 +1,384 @@
+package net.ethanaldrich.fruitbasket.tour
+
+import android.app.UiAutomation
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import net.ethanaldrich.fruitbasket.MainActivity
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/** Marks the screenshot tour, which `connectedDebugAndroidTest` skips (run it with scripts/screenshot-tour.sh). */
+@Retention(AnnotationRetention.RUNTIME)
+@Target(AnnotationTarget.CLASS)
+annotation class Tour
+
+/**
+ * Walks the launcher and play flows and saves a screenshot at each step, named like the iOS
+ * `ScreenshotTour` so the two sets sort side by side. The PNGs land in the app's external files
+ * (`Android/data/net.ethanaldrich.fruitbasket/files/tour/`); scripts/screenshot-tour.sh pulls them.
+ *
+ * Each test starts from a clean app: no games, saves or settings, then (except First run) the
+ * five free test ROMs copied into `files/<Fruit>/games/`, like iOS `-fb-reset -fb-seed-test-roms`.
+ */
+@Tour
+@RunWith(AndroidJUnit4::class)
+class ScreenshotTour {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val target: Context = instrumentation.targetContext
+    private val automation: UiAutomation = instrumentation.uiAutomation
+    private val outDir = File(target.getExternalFilesDir(null), "tour").apply { mkdirs() }
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+
+    @After
+    fun tearDown() {
+        scenario?.close()
+        shell("settings put system font_scale 1.0")
+    }
+
+    // ---- Tours ----
+
+    /** First run: no games yet. */
+    @Test
+    fun firstRun() {
+        launch(seed = false)
+        waitFor("firstRun.add")
+        shot("00-first-run")
+        tap("firstRun.fruit.crabapple", expecting = "fruitLibrary.back")
+        shot("00b-crabapple-library-empty")
+    }
+
+    @Test
+    fun tour() {
+        launch(seed = true)
+
+        // Library (Paper, then Night through Settings › Appearance)
+        waitFor("library.sortLink")
+        setAppearance("Paper")
+        shot("01a-library-paper")
+        setAppearance("Night")
+        shot("01b-library-night")
+        setAppearance("Paper")
+
+        tap("library.sortLink", expecting = "sort.show")
+        shot("01c-sort-sheet")
+        tap("sort.show", expecting = "library.sortLink")
+
+        tapCover("hello")
+        shot("01d-game-sheet")
+
+        // Strawberry playing, portrait
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.a")
+        settle(2000)
+        shot("02-strawberry-portrait")
+
+        tap("play.pause", expecting = "pause.resume")
+        shot("03-pause-portrait")
+
+        tap("pause.save", expecting = "toast.saved")
+        shot("04-saved-toast")
+
+        // Load: Pause › Load state… › slot 1
+        settle(500)
+        tap("play.pause", expecting = "pause.load")
+        tap("pause.load", expecting = "pause.slot.1")
+        shot("05a-pause-pick-state")
+        node("pause.slot.1").performClick()
+        waitGone("pause.resume")
+        settle(1000)
+        shot("05b-state-loaded")
+
+        // Landscape both ways round (the cutout on each side)
+        rotate(LANDSCAPE)
+        shot("06a-strawberry-landscape-left")
+        rotate(REVERSE_LANDSCAPE)
+        shot("06b-strawberry-landscape-right")
+
+        tap("overlay.pause", expecting = "pause.quit")
+        shot("06c-strawberry-pause-landscape")
+        quitToLibrary()
+        shot("06d-library-with-continue")
+
+        // Crabapple playing; the time also fills the rewind ring
+        tapCover("AccuracyCoin")
+        tap("game.continue", expecting = "play.rewind")
+        settle(3000)
+        shot("07-crabapple-portrait")
+
+        // Rewind held: the shot is taken while it's held, with the "last N seconds kept" notice.
+        node("play.rewind").performTouchInput { down(center) }
+        settle(1500)
+        shot("08-crabapple-rewind")
+        node("play.rewind").performTouchInput { up() }
+
+        rotate(LANDSCAPE)
+        shot("09a-crabapple-landscape")
+        tap("overlay.pause", expecting = "pause.resume")
+        shot("09b-pause-landscape")
+        quitToLibrary()
+
+        // Basket, a fruit library, Settings
+        tap("tab.basket", expecting = "basket.fruit.strawberry")
+        shot("10a-basket")
+        tap("basket.fruit.strawberry", expecting = "fruitLibrary.back")
+        shot("10b-strawberry-library")
+        tap("fruitLibrary.back", expecting = "basket.fruit.strawberry")
+
+        tap("tab.settings", expecting = "settings.appearance")
+        shot("11-settings")
+    }
+
+    /** The largest font scale: Library, Game sheet and Pause stay usable (the sheets scroll). */
+    @Test
+    fun largeText() {
+        shell("settings put system font_scale 2.0")
+        launch(seed = true)
+        waitFor("library.sortLink")
+        settle(800)
+        shot("12a-xxxl-library")
+
+        tapCover("hello")
+        shot("12b-xxxl-game-sheet")
+        node("game.openLibrary").performScrollTo()
+        settle(300)
+        shot("12b2-xxxl-game-sheet-scrolled")
+        node("game.continue").performScrollTo()
+
+        tap("game.continue", expecting = "play.pause")
+        settle(1000)
+        tap("play.pause", expecting = "pause.resume")
+        shot("12c-xxxl-pause")
+        node("pause.quit").performScrollTo()
+        settle(300)
+        shot("12d-xxxl-pause-scrolled")
+    }
+
+    /** Olive: play, the palette row, landscape, the Color game, and the fruit library's chips. */
+    @Test
+    fun oliveTour() {
+        launch(seed = true)
+        waitFor("library.sortLink")
+
+        tapCover("dmg-acid2")
+        shot("20a-olive-game-sheet")
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.a")
+        settle(2000)
+        shot("20b-olive-portrait")
+
+        tap("play.pause", expecting = "pause.palette.pocket")
+        shot("20c-olive-pause-palette")
+        node("pause.palette.pocket").performScrollTo().performClick()
+        settle(700)
+        shot("20d-olive-pause-pocket")
+        tap("pause.resume", expecting = "play.pause")
+
+        rotate(LANDSCAPE)
+        shot("20e-olive-landscape")
+        tap("overlay.pause", expecting = "pause.quit")
+        shot("20f-olive-pause-landscape")
+        quitToLibrary()
+
+        // cgb-acid2 keeps its own colours: no palette row.
+        tapCover("cgb-acid2")
+        tap("game.continue", expecting = "play.pause")
+        settle(2000)
+        shot("20g-olive-color-portrait")
+        tap("play.pause", expecting = "pause.resume")
+        assertTrue("no palette row for a Color game", compose.onAllNodesWithTag("pause.palette.pocket").fetchSemanticsNodes().isEmpty())
+        shot("20h-olive-color-pause")
+        tap("pause.quit", expecting = "tab.library")
+
+        tap("tab.basket", expecting = "basket.fruit.olive")
+        node("basket.fruit.olive").performScrollTo()
+        tap("basket.fruit.olive", expecting = "fruitLibrary.back")
+        shot("20i-olive-library")
+    }
+
+    /** Mulberry: Pause with Aspect and the cartridge line, 4:3 TV, landscape, the library, Settings. */
+    @Test
+    fun mulberryTour() {
+        launch(seed = true)
+        waitFor("library.sortLink")
+
+        tapCover("hdma-2100-glitch-2ch-0a")
+        shot("30a-mulberry-game-sheet")
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.x")
+        waitFor("overlay.y")
+        settle(2000)
+        shot("30b-mulberry-portrait")
+
+        tap("play.pause", expecting = "pause.cartridge")
+        shot("30c-mulberry-pause")
+        node("segment.4:3 · TV").performScrollTo().performClick()
+        settle(500)
+        tap("pause.resume", expecting = "play.pause")
+        settle(1500)
+        shot("30d-mulberry-portrait-tv")
+
+        tap("play.pause", expecting = "pause.resume")
+        node("segment.8:7").performScrollTo().performClick()
+        tap("pause.resume", expecting = "play.pause")
+
+        rotate(LANDSCAPE)
+        shot("30e-mulberry-landscape")
+        tap("overlay.pause", expecting = "pause.quit")
+        shot("30f-mulberry-pause-landscape")
+        quitToLibrary()
+
+        tap("tab.basket", expecting = "basket.fruit.mulberry")
+        node("basket.fruit.mulberry").performScrollTo()
+        tap("basket.fruit.mulberry", expecting = "fruitLibrary.back")
+        shot("30g-mulberry-library")
+        tap("fruitLibrary.back", expecting = "tab.settings")
+
+        tap("tab.settings", expecting = "settings.appearance")
+        node("settings.aspect.tv").performScrollTo()
+        settle(500)
+        shot("30h-mulberry-settings-aspect")
+    }
+
+    // ---- Helpers ----
+
+    /** A clean app, optionally seeded with the five test ROMs, then MainActivity. */
+    private fun launch(seed: Boolean) {
+        target.filesDir.listFiles()?.forEach { it.deleteRecursively() }
+        target.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
+        if (seed) {
+            for ((rom, fruit) in SEEDS) {
+                val folder = File(target.filesDir, "$fruit/games").apply { mkdirs() }
+                instrumentation.context.assets.open("test-roms/$rom").use { input ->
+                    File(folder, File(rom).name).outputStream().use { input.copyTo(it) }
+                }
+            }
+        }
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        rotate(PORTRAIT)
+    }
+
+    /** Rotation is asynchronous; screenshots must wait for the activity to have turned. */
+    private fun waitForOrientation(orientation: Int) {
+        // A plain poll: onActivity can't run inside a Compose waitUntil condition.
+        val deadline = System.currentTimeMillis() + 10_000
+        while (true) {
+            var now = Configuration.ORIENTATION_UNDEFINED
+            var size = ""
+            scenario?.onActivity {
+                now = it.resources.configuration.orientation
+                size = "${it.window.decorView.width}x${it.window.decorView.height}"
+            }
+            if (now == orientation) break
+            check(System.currentTimeMillis() < deadline) { "the activity never turned to orientation $orientation (it is $now, $size)" }
+            Thread.sleep(100)
+        }
+    }
+
+    private fun node(tag: String): SemanticsNodeInteraction = compose.onNodeWithTag(tag, useUnmergedTree = true)
+
+    private fun exists(tag: String) =
+        compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitFor(tag: String, timeoutMs: Long = 10_000) = compose.waitUntil(timeoutMs) { exists(tag) }
+
+    private fun waitGone(tag: String) = compose.waitUntil(10_000) { !exists(tag) }
+
+    /** Taps `tag` (scrolled into view if it sits in a scrollable) and waits for `expecting`. */
+    private fun tap(tag: String, expecting: String) {
+        waitFor(tag)
+        runCatching { node(tag).performScrollTo() }
+        node(tag).performClick()
+        waitFor(expecting)
+        settle(600)
+    }
+
+    /** Opens a game's sheet from the Library, scrolling the cover grid to it. */
+    private fun tapCover(title: String) {
+        val tag = "library.cover.$title"
+        compose.onNodeWithTag("library.list").performScrollToNode(hasTestTag(tag))
+        tap(tag, expecting = "game.continue")
+    }
+
+    private fun setAppearance(title: String) {
+        tap("tab.settings", expecting = "settings.appearance")
+        node("segment.$title").performClick()
+        tap("tab.library", expecting = "library.sortLink")
+        settle(800)
+    }
+
+    /** Quit from (landscape) Pause back to the Library, then portrait. */
+    private fun quitToLibrary() {
+        node("pause.quit").performScrollTo()
+        tap("pause.quit", expecting = "tab.library")
+        rotate(PORTRAIT)
+        compose.onNodeWithTag("library.list").performScrollToNode(hasTestTag("library.sortLink"))
+        waitFor("library.sortLink")
+    }
+
+    /**
+     * Turns the activity (PORTRAIT, LANDSCAPE, REVERSE_LANDSCAPE) by requesting the orientation.
+     * Not display rotation: on the API 35 image UiAutomation.setRotation and `wm user-rotation`
+     * fought UiAutomation's own saved rotation and the emulator's sensor, so runs started in
+     * landscape at random.
+     */
+    private fun rotate(orientation: Int) {
+        scenario!!.onActivity { it.requestedOrientation = orientation }
+        val landscape = orientation != PORTRAIT
+        waitForOrientation(if (landscape) Configuration.ORIENTATION_LANDSCAPE else Configuration.ORIENTATION_PORTRAIT)
+        settle(1500)
+    }
+
+    private fun settle(ms: Long) {
+        Thread.sleep(ms)
+        compose.waitForIdle()
+    }
+
+    /** The whole screen, GL picture included (UiAutomation, not a view draw), already upright. */
+    private fun shot(name: String) {
+        settle(300)
+        val bitmap = automation.takeScreenshot() ?: error("no screenshot for $name")
+        File(outDir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+    }
+
+    private fun shell(command: String) {
+        automation.executeShellCommand(command).close()
+    }
+
+    private companion object {
+        const val PORTRAIT = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        const val LANDSCAPE = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        const val REVERSE_LANDSCAPE = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+
+        val SEEDS = listOf(
+            "gba/hello.gba" to "Strawberry",
+            "nes/AccuracyCoin.nes" to "Crabapple",
+            "gb/dmg-acid2.gb" to "Olive",
+            "gb/cgb-acid2.gbc" to "Olive",
+            "snes/hdma-2100-glitch-2ch-0a.sfc" to "Mulberry",
+        )
+    }
+}

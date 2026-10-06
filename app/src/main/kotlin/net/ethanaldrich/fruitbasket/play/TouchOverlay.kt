@@ -162,10 +162,11 @@ fun TouchOverlay(
         // Test tags per control (the iOS accessibility identifiers), for the screenshot tour.
         for (item in layout.items) {
             Box(
+                // Placed first: semantics before the offset would put every node at the origin.
                 Modifier
+                    .placeAt(item.frame)
                     .testTag("overlay.${item.control.identifier}")
-                    .semantics { contentDescription = item.control.accessibilityName }
-                    .placeAt(item.frame),
+                    .semantics { contentDescription = item.control.accessibilityName },
             )
         }
     }

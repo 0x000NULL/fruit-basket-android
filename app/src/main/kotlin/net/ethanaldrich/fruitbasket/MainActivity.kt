@@ -8,6 +8,7 @@ import android.view.MotionEvent
 import android.view.Window
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.annotation.VisibleForTesting
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -47,6 +48,12 @@ class MainActivity : ComponentActivity() {
     private val ui = LauncherUi()
 
     private val session: PlaySession? get() = launcher.playing
+
+    @VisibleForTesting
+    internal val launcherForTest: GameLauncher get() = launcher
+
+    @VisibleForTesting
+    internal val playingForTest: PlaySession? get() = launcher.playing
 
     /** The Files importer (UI-SPEC 6): any number of files; non-games are skipped by extension. */
     private val picker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->

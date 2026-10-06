@@ -5,6 +5,7 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
         android:label="Fruit Basket"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">

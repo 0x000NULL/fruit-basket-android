@@ -160,18 +160,6 @@ fun PlayScreen(
             )
         }
 
-        if (!landscape) {
-            TopBar(
-                session = session,
-                rewinding = session.rewinding,
-                onPause = { session.pauseShown = true },
-                onRewind = session::holdRewind,
-                modifier = Modifier
-                    .offset((safe.leading + Spacing.s16).dp, safe.top.dp)
-                    .size((fullW - safe.leading - safe.trailing - 2 * Spacing.s16).dp, TOP_BAR_HEIGHT.dp),
-            )
-        }
-
         if (!hidden) {
             TouchOverlay(
                 layout = layout,
@@ -196,6 +184,19 @@ fun PlayScreen(
                     .align(Alignment.BottomCenter)
                     .padding(bottom = (maxOf(safe.bottom, Spacing.s8) + Spacing.s6).dp)
                     .testTag("play.controllerFooter"),
+            )
+        }
+
+        // After the overlay: its Canvas covers the screen and would take these touches.
+        if (!landscape) {
+            TopBar(
+                session = session,
+                rewinding = session.rewinding,
+                onPause = { session.pauseShown = true },
+                onRewind = session::holdRewind,
+                modifier = Modifier
+                    .offset((safe.leading + Spacing.s16).dp, safe.top.dp)
+                    .size((fullW - safe.leading - safe.trailing - 2 * Spacing.s16).dp, TOP_BAR_HEIGHT.dp),
             )
         }
 
@@ -287,7 +288,8 @@ private fun TopBar(
         when (session.fruit) {
             // Active while held (UI-SPEC 4.1).
             Fruit.CRABAPPLE -> ShelfButton(
-                "Rewind", {},
+                // No click handler: clickable would consume the press before onPress sees it.
+                "Rewind", null,
                 Modifier
                     .testTag("play.rewind")
                     .pointerInput(Unit) {
@@ -343,13 +345,13 @@ private fun ShelfText(text: String, token: TypeToken, color: Color = Ink.shelfIn
 
 /** The secondary button on the shelf: ink outline, filled when active (a toggle that's on). */
 @Composable
-private fun ShelfButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false) {
+private fun ShelfButton(label: String, onClick: (() -> Unit)?, modifier: Modifier = Modifier, active: Boolean = false) {
     Box(
         modifier
             .height(Control.c40.dp)
             .background(if (active) Ink.shelfInk else Color.Transparent)
             .border(Border.control.dp, Ink.shelfInk)
-            .clickable(onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = Spacing.s12.dp),
         contentAlignment = Alignment.Center,
     ) {
