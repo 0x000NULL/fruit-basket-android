@@ -19,10 +19,15 @@ remote=/sdcard/Android/data/$pkg/files/tour
 ./gradlew --console=plain -q installDebug installDebugAndroidTest
 
 export MSYS_NO_PATHCONV=1
+# Android's "Viewing full screen · Got it" confirmation would cover every play shot (the app goes
+# immersive). It shows once per app on a phone; pre-confirm it here. The tour fails if it shows.
+"$adb" shell settings put secure immersive_mode_confirmations confirmed
 "$adb" shell rm -rf "$remote"
 class="$pkg.tour.ScreenshotTour${method:+#$method}"
 log=$("$adb" shell am instrument -w -e class "$class" "$pkg.test/androidx.test.runner.AndroidJUnitRunner")
-echo "$log" | tail -5
+# Each failure's reason and place, then the summary.
+echo "$log" | grep -E '^[0-9]+\) |Error:|Exception:|ScreenshotTour\.kt' | head -40 || true
+echo "$log" | tail -3
 
 rm -rf "$out"
 mkdir -p "$out"
