@@ -61,7 +61,18 @@ class GameStore(val root: File) {
     }
 
     private fun headerIsColor(file: File): Boolean = try {
-        file.inputStream().use { GameBoyHeader.isColor(it.readNBytes(0x150)) }
+        // Not readNBytes: that's API 33.
+        val header = ByteArray(0x150)
+        val n = file.inputStream().use { input ->
+            var got = 0
+            while (got < header.size) {
+                val r = input.read(header, got, header.size - got)
+                if (r < 0) break
+                got += r
+            }
+            got
+        }
+        GameBoyHeader.isColor(header.copyOf(n))
     } catch (_: Exception) {
         file.extension.lowercase() == "gbc"
     }

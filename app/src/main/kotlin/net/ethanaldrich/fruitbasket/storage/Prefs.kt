@@ -2,16 +2,25 @@ package net.ethanaldrich.fruitbasket.storage
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import net.ethanaldrich.fruitbasket.core.DmgPalette
+import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.InputMask
 import net.ethanaldrich.fruitbasket.core.PixelAspect
+import net.ethanaldrich.fruitbasket.library.LibraryLayout
+import net.ethanaldrich.fruitbasket.library.LibrarySort
 import net.ethanaldrich.fruitbasket.render.ScaleMode
+import net.ethanaldrich.fruitbasket.theme.AppearancePreference
 
 /**
  * App settings, under the iOS UserDefaults key names (GameSession.DefaultsKey, LauncherPrefs,
  * DMGPalette, PixelAspect), so the two apps describe the same choices the same way. A game is
  * named by its relative path, "Olive/games/Tetris.gb".
+ *
+ * Every write bumps [version], which Compose reads, so screens follow changes made elsewhere.
  */
 class Prefs(private val sp: SharedPreferences) {
     constructor(context: Context) : this(context.getSharedPreferences("settings", Context.MODE_PRIVATE))
@@ -25,37 +34,79 @@ class Prefs(private val sp: SharedPreferences) {
         const val HIDE_CONTROLS_WITH_CONTROLLER = "hideControlsWithController"
         const val CONTROL_OPACITY = "controlOpacity"
         const val CONTROL_HAPTICS = "controlHaptics"
+        const val SORT = "librarySort"
+        const val LAYOUT = "libraryLayout"
+        const val FILTER = "libraryFilter"
+
+        /** Comma-separated fruit ids hidden from the Library (Basket › Show in Library). */
+        const val HIDDEN_FRUITS = "hiddenFruits"
 
         fun scaleModeKey(relativePath: String) = "scaleMode.$relativePath"
         fun cheatsKey(relativePath: String) = "cheats.$relativePath"
         fun paletteKey(relativePath: String) = "dmgPalette.$relativePath"
+
+        fun parseHidden(raw: String): Set<Fruit> =
+            raw.split(',').mapNotNull { id -> Fruit.entries.firstOrNull { it.id == id } }.toSet()
+
+        fun serializeHidden(fruits: Set<Fruit>): String = fruits.map { it.id }.sorted().joinToString(",")
     }
 
+    /** Bumped on every write. */
+    var version by mutableIntStateOf(0)
+        private set
+
+    private fun write(block: SharedPreferences.Editor.() -> Unit) {
+        sp.edit(action = block)
+        version++
+    }
+
+    // ---- Play ----
+
     /** This game's Integer/Fill override, else the Settings default, else Integer. */
-    fun scaleMode(relativePath: String): ScaleMode =
+    fun scaleMode(relativePath: String): ScaleMode = scaleModeOverride(relativePath) ?: defaultScaleMode
+
+    /** Game sheet › Settings…: this game's own Integer/Fill, null for the Settings default. */
+    fun scaleModeOverride(relativePath: String): ScaleMode? =
         ScaleMode.entries.firstOrNull { it.id == sp.getString(scaleModeKey(relativePath), null) }
-            ?: ScaleMode.entries.firstOrNull { it.id == sp.getString(SCALE_MODE, null) }
-            ?: ScaleMode.INTEGER
+
+    fun setScaleModeOverride(relativePath: String, mode: ScaleMode?) = write {
+        if (mode == null) remove(scaleModeKey(relativePath)) else putString(scaleModeKey(relativePath), mode.id)
+    }
+
+    var defaultScaleMode: ScaleMode
+        get() = ScaleMode.entries.firstOrNull { it.id == sp.getString(SCALE_MODE, null) } ?: ScaleMode.INTEGER
+        set(value) = write { putString(SCALE_MODE, value.id) }
 
     /** NES Turbo toggles at the start of play: A on by default, as in the mockup. */
     fun turboDefaults(): InputMask {
         var t = InputMask.NONE
-        if (sp.getBoolean(TURBO_A, true)) t += InputMask.A
-        if (sp.getBoolean(TURBO_B, false)) t += InputMask.B
+        if (turboA) t += InputMask.A
+        if (turboB) t += InputMask.B
         return t
     }
 
+    var turboA: Boolean
+        get() = sp.getBoolean(TURBO_A, true)
+        set(value) = write { putBoolean(TURBO_A, value) }
+
+    var turboB: Boolean
+        get() = sp.getBoolean(TURBO_B, false)
+        set(value) = write { putBoolean(TURBO_B, value) }
+
     /** This game's palette if it has one, else every game's, else Pea soup. */
     fun palette(relativePath: String): DmgPalette =
-        DmgPalette.of(sp.getString(paletteKey(relativePath), null))
-            ?: DmgPalette.of(sp.getString(DMG_PALETTE, null))
-            ?: DmgPalette.DEFAULT
+        DmgPalette.of(sp.getString(paletteKey(relativePath), null)) ?: everyGamePalette
+
+    /** Settings › Game Boy palette: every game's palette. */
+    var everyGamePalette: DmgPalette
+        get() = DmgPalette.of(sp.getString(DMG_PALETTE, null)) ?: DmgPalette.DEFAULT
+        set(value) = write { putString(DMG_PALETTE, value.id) }
 
     /**
      * Applies to this game only (`everyGame == false`), or becomes every game's palette and
      * clears this game's own choice.
      */
-    fun choosePalette(palette: DmgPalette, relativePath: String, everyGame: Boolean) = sp.edit {
+    fun choosePalette(palette: DmgPalette, relativePath: String, everyGame: Boolean) = write {
         if (everyGame) {
             putString(DMG_PALETTE, palette.id)
             remove(paletteKey(relativePath))
@@ -66,13 +117,47 @@ class Prefs(private val sp: SharedPreferences) {
 
     var aspect: PixelAspect
         get() = PixelAspect.of(sp.getString(SNES_ASPECT, null)) ?: PixelAspect.DEFAULT
-        set(value) = sp.edit { putString(SNES_ASPECT, value.id) }
+        set(value) = write { putString(SNES_ASPECT, value.id) }
 
     /** NES cheat codes for a game, one per line (Game sheet › Settings…). */
-    fun cheats(relativePath: String): List<String> =
-        (sp.getString(cheatsKey(relativePath), "") ?: "").lines().filter { it.isNotBlank() }
+    fun cheats(relativePath: String): List<String> = cheatsText(relativePath).lines().filter { it.isNotBlank() }
 
-    val hideControlsWithController: Boolean get() = sp.getBoolean(HIDE_CONTROLS_WITH_CONTROLLER, true)
-    val controlOpacity: Float get() = sp.getFloat(CONTROL_OPACITY, 1f)
-    val controlHaptics: Boolean get() = sp.getBoolean(CONTROL_HAPTICS, true)
+    fun cheatsText(relativePath: String): String = sp.getString(cheatsKey(relativePath), "") ?: ""
+
+    fun setCheatsText(relativePath: String, text: String) = write { putString(cheatsKey(relativePath), text) }
+
+    var hideControlsWithController: Boolean
+        get() = sp.getBoolean(HIDE_CONTROLS_WITH_CONTROLLER, true)
+        set(value) = write { putBoolean(HIDE_CONTROLS_WITH_CONTROLLER, value) }
+
+    var controlOpacity: Float
+        get() = sp.getFloat(CONTROL_OPACITY, 1f)
+        set(value) = write { putFloat(CONTROL_OPACITY, value) }
+
+    var controlHaptics: Boolean
+        get() = sp.getBoolean(CONTROL_HAPTICS, true)
+        set(value) = write { putBoolean(CONTROL_HAPTICS, value) }
+
+    // ---- Launcher ----
+
+    var appearance: AppearancePreference
+        get() = AppearancePreference.of(sp.getString(AppearancePreference.STORAGE_KEY, null))
+        set(value) = write { putString(AppearancePreference.STORAGE_KEY, value.id) }
+
+    var sort: LibrarySort
+        get() = LibrarySort.entries.firstOrNull { it.id == sp.getString(SORT, null) } ?: LibrarySort.RECENT
+        set(value) = write { putString(SORT, value.id) }
+
+    var layout: LibraryLayout
+        get() = LibraryLayout.entries.firstOrNull { it.id == sp.getString(LAYOUT, null) } ?: LibraryLayout.COVERS
+        set(value) = write { putString(LAYOUT, value.id) }
+
+    /** The Library's chip: a fruit, or null for All. */
+    var filter: Fruit?
+        get() = Fruit.entries.firstOrNull { it.id == sp.getString(FILTER, "") }
+        set(value) = write { putString(FILTER, value?.id ?: "") }
+
+    var hiddenFruits: Set<Fruit>
+        get() = parseHidden(sp.getString(HIDDEN_FRUITS, "") ?: "")
+        set(value) = write { putString(HIDDEN_FRUITS, serializeHidden(value)) }
 }

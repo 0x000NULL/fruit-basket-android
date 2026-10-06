@@ -57,9 +57,12 @@ class LibraryIndex(folder: File) {
     var records: Map<String, LibraryRecord> = load()
         private set
 
-    /** Bumped on every change (covers too), for Compose to recompose. */
+    /** Bumped on every change (covers too). */
     var version = 0
         private set
+
+    /** Called after every change, on the thread that made it (the main thread in the app). */
+    var onChange: (() -> Unit)? = null
 
     private fun load(): Map<String, LibraryRecord> = try {
         if (file.isFile) json.decodeFromString(recordsSerializer, file.readText()) else emptyMap()
@@ -97,6 +100,7 @@ class LibraryIndex(folder: File) {
     fun saveCover(png: ByteArray, sha1: String) {
         writeAtomically(coverFile(sha1)) { it.write(png) }
         version++
+        onChange?.invoke()
     }
 
     private fun update(game: Game, change: (LibraryRecord) -> LibraryRecord) {
@@ -109,5 +113,6 @@ class LibraryIndex(folder: File) {
         // Sorted keys keep the file diffable; the explicit serializer because TreeMap isn't one.
         val text = json.encodeToString(recordsSerializer, records.toSortedMap())
         writeAtomically(file) { it.write(text.toByteArray()) }
+        onChange?.invoke()
     }
 }

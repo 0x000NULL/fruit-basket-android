@@ -1,0 +1,255 @@
+package net.ethanaldrich.fruitbasket.launcher
+
+import android.text.format.Formatter
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import net.ethanaldrich.fruitbasket.BuildConfig
+import net.ethanaldrich.fruitbasket.core.DmgPalette
+import net.ethanaldrich.fruitbasket.core.Fruit
+import net.ethanaldrich.fruitbasket.core.PixelAspect
+import net.ethanaldrich.fruitbasket.render.ScaleMode
+import net.ethanaldrich.fruitbasket.theme.AppearancePreference
+import net.ethanaldrich.fruitbasket.theme.Border
+import net.ethanaldrich.fruitbasket.theme.Control
+import net.ethanaldrich.fruitbasket.theme.Ink
+import net.ethanaldrich.fruitbasket.theme.Spacing
+import net.ethanaldrich.fruitbasket.theme.TypeScale
+import net.ethanaldrich.fruitbasket.ui.Eyebrow
+import net.ethanaldrich.fruitbasket.ui.Glyph
+import net.ethanaldrich.fruitbasket.ui.GlyphIcon
+import net.ethanaldrich.fruitbasket.ui.PaletteSwatch
+import net.ethanaldrich.fruitbasket.ui.RadioRow
+import net.ethanaldrich.fruitbasket.ui.Rule
+import net.ethanaldrich.fruitbasket.ui.SegmentedControl
+import net.ethanaldrich.fruitbasket.ui.ToggleRow
+import net.ethanaldrich.fruitbasket.ui.TokenText
+import net.ethanaldrich.fruitbasket.ui.bottomRule
+import net.ethanaldrich.fruitbasket.ui.tag
+
+/** Settings (UI-SPEC 3.6): eyebrow group labels over `ui` rows. */
+@Composable
+fun SettingsScreen(launcher: GameLauncher, ui: LauncherUi) {
+    val prefs = launcher.prefs
+    prefs.version
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(Spacing.s16.dp)
+            .tag("settings"),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s28.dp),
+    ) {
+        TokenText(
+            "Settings",
+            TypeScale.titleL,
+            Ink.ink,
+            Modifier.fillMaxWidth().bottomRule(Ink.ink, Border.heavy).padding(bottom = (Spacing.s12 + Border.heavy).dp),
+        )
+
+        Group("Appearance") {
+            SegmentedControl(
+                AppearancePreference.entries.map { it to it.title },
+                prefs.appearance,
+                { prefs.appearance = it },
+                Modifier.tag("settings.appearance"),
+            )
+        }
+
+        Group("Play") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TokenText("Screen", TypeScale.ui, Ink.ink, Modifier.weight(1f))
+                SegmentedControl(
+                    listOf(ScaleMode.INTEGER to "Integer", ScaleMode.FILL to "Fill"),
+                    prefs.defaultScaleMode,
+                    { prefs.defaultScaleMode = it },
+                    Modifier.widthIn(max = 200.dp).tag("settings.screen"),
+                    height = Control.c36,
+                )
+            }
+            Rule()
+            ToggleRow("Haptics on touch controls", prefs.controlHaptics, { prefs.controlHaptics = it }, Modifier.tag("settings.haptics"))
+            Rule()
+            Row(Modifier.heightIn(min = Control.c46.dp), verticalAlignment = Alignment.CenterVertically) {
+                TokenText("Touch-control opacity", TypeScale.ui, Ink.ink, Modifier.weight(1f))
+                Slider(
+                    prefs.controlOpacity,
+                    { prefs.controlOpacity = it },
+                    Modifier.widthIn(max = 160.dp).tag("settings.opacity"),
+                    valueRange = 0.3f..1f,
+                    colors = SliderDefaults.colors(thumbColor = Ink.ink, activeTrackColor = Ink.ink, inactiveTrackColor = Ink.rule),
+                )
+            }
+            Rule()
+            ToggleRow("Turbo A on (Crabapple)", prefs.turboA, { prefs.turboA = it }, Modifier.tag("settings.turboA"))
+            Rule()
+            ToggleRow("Turbo B on (Crabapple)", prefs.turboB, { prefs.turboB = it }, Modifier.tag("settings.turboB"))
+        }
+
+        Group(
+            "Game Boy palette (Olive)",
+            footer = "Four shades for every Game Boy game. Game Boy Color games keep their own colours. A game can have its own palette from Pause.",
+        ) {
+            for (palette in DmgPalette.entries) {
+                RadioRow(
+                    palette.title,
+                    prefs.everyGamePalette == palette,
+                    { prefs.everyGamePalette = palette },
+                    Modifier.tag("settings.palette.${palette.id}"),
+                    detail = palette.blurb,
+                    leading = { PaletteSwatch(palette, Modifier.size(64.dp, 20.dp)) },
+                )
+                Rule()
+            }
+        }
+
+        Group(
+            "Super Nintendo aspect (Mulberry)",
+            footer = "8:7 shows every pixel square. 4:3 · TV stretches the picture by 8/7, the shape it had on a television. Pause changes it too.",
+        ) {
+            for (aspect in PixelAspect.entries) {
+                RadioRow(aspect.settingsTitle, prefs.aspect == aspect, { prefs.aspect = aspect }, Modifier.tag("settings.aspect.${aspect.id}"))
+                Rule()
+            }
+        }
+
+        Group("Controllers") {
+            ToggleRow(
+                "Hide touch controls when a controller connects",
+                prefs.hideControlsWithController,
+                { prefs.hideControlsWithController = it },
+                Modifier.tag("settings.hideWithController"),
+            )
+        }
+
+        Group(
+            "Storage",
+            footer = "Games, saves and states live inside Fruit Basket's own storage. Add games with Add your games or Add games…; they're copied in.",
+        ) {
+            val context = LocalContext.current
+            val bytes = remember(launcher.games, launcher.indexVersion) { launcher.store.root.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
+            Value("Games", "${launcher.games.size}")
+            Rule()
+            Value("Space used", Formatter.formatShortFileSize(context, bytes))
+        }
+
+        Group("About") {
+            Value("Fruit Basket", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            for (fruit in Fruit.entries) {
+                Rule()
+                Value("${fruit.title} core", fruit.coreVersion)
+            }
+            Rule()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Control.c46.dp)
+                    .clickable(role = Role.Button) { ui.showingLicences = true }
+                    .tag("settings.licences"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TokenText("Licences", TypeScale.ui, Ink.ink, Modifier.weight(1f))
+                GlyphIcon(Glyph.CHEVRON, Ink.muted, size = 14.dp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Group(title: String, footer: String? = null, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8.dp)) {
+        Eyebrow(title)
+        Column { content() }
+        if (footer != null) TokenText(footer, TypeScale.dataS, Ink.muted)
+    }
+}
+
+@Composable
+private fun Value(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().heightIn(min = Control.c46.dp), verticalAlignment = Alignment.CenterVertically) {
+        TokenText(label, TypeScale.ui, Ink.ink, Modifier.weight(1f))
+        TokenText(value, TypeScale.data, Ink.muted)
+    }
+}
+
+/** Licences: the bundled fonts (OFL 1.1), the cores, and the test-ROM credits. */
+@Composable
+fun LicencesScreen(ui: LauncherUi) {
+    data class Item(val title: String, val detail: String, val file: String?)
+
+    val items = listOf(
+        Item("Archivo", "SIL Open Font License 1.1", "OFL-Archivo"),
+        Item("Source Serif 4", "SIL Open Font License 1.1", "OFL-SourceSerif4"),
+        Item("IBM Plex Mono", "SIL Open Font License 1.1", "OFL-IBMPlexMono"),
+        Item("Silkscreen", "SIL Open Font License 1.1", "OFL-Silkscreen"),
+        Item("Strawberry (GBA core)", "MIT · Ethan Aldrich", null),
+        Item("Crabapple (NES core)", "MIT · Ethan Aldrich", null),
+        Item("Olive (Game Boy core)", "MIT · Ethan Aldrich", null),
+        Item("Mulberry (SNES core)", "MIT · Ethan Aldrich", null),
+        Item(
+            "Test ROMs (tests only, not in the app)",
+            "jsmolka/gba-tests (MIT, Julian Smolka) · 100thCoin/AccuracyCoin (MIT, Chris Siebert) · dmg-acid2, cgb-acid2 (MIT, Matt Currie) · undisbeliever INIDISP tests (MIT, Marcus Rowe)",
+            null,
+        ),
+    )
+    val context = LocalContext.current
+    var open by remember { mutableStateOf<String?>(null) }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(Spacing.s16.dp)
+            .tag("licences"),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s12.dp),
+    ) {
+        Box(
+            Modifier.heightIn(min = Control.c44.dp).clickable(role = Role.Button) { ui.showingLicences = false }.tag("licences.back"),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            TokenText("‹ Settings", TypeScale.buttonS, Ink.ink)
+        }
+        TokenText("Licences", TypeScale.titleL, Ink.ink)
+        for (item in items) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Control.c46.dp)
+                    .then(if (item.file != null) Modifier.clickable { open = if (open == item.file) null else item.file } else Modifier)
+                    .padding(vertical = Spacing.s8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                TokenText(item.title, TypeScale.ui, Ink.ink)
+                TokenText(item.detail, TypeScale.dataS, Ink.muted)
+                if (item.file != null && open == item.file) {
+                    val text = remember(item.file) {
+                        runCatching { context.assets.open("licenses/${item.file}.txt").bufferedReader().readText() }.getOrDefault("")
+                    }
+                    TokenText(text, TypeScale.dataS, Ink.ink, Modifier.padding(top = Spacing.s8.dp))
+                }
+            }
+            Rule()
+        }
+    }
+}

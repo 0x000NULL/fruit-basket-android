@@ -23,6 +23,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import net.ethanaldrich.fruitbasket.launcher.slotTime
+import net.ethanaldrich.fruitbasket.storage.Prefs
+import net.ethanaldrich.fruitbasket.ui.FbSheet
+import net.ethanaldrich.fruitbasket.ui.Toast
+import net.ethanaldrich.fruitbasket.ui.slotAspect
+import net.ethanaldrich.fruitbasket.ui.tag
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
@@ -62,22 +68,31 @@ private const val TOP_BAR_HEIGHT = Control.c44
 /**
  * Play (UI-SPEC 4.1/4.2; iOS `PlayScreen`): the picture at integer scale, the touch overlay, and
  * in portrait the top bar. Works in full-screen dp and positions everything from the safe-area
- * insets itself. A2 subset: Pause is a plain Resume / Quit panel until A4's PauseView.
+ * insets itself.
  */
 @Composable
 fun PlayScreen(
     session: PlaySession,
     quit: () -> Unit,
-    /** Settings › Controls…: overlay opacity and haptics on touch presses. */
-    controlOpacity: Float = 1f,
-    controlHaptics: Boolean = true,
+    /** Settings: overlay opacity and haptics (Controls…), live. Null in tests: the defaults. */
+    prefs: Prefs? = null,
 ) {
     val showingPause = session.pauseShown
     val hidden = session.controlsHidden
+    prefs?.version
+    val controlOpacity = prefs?.controlOpacity ?: 1f
+    val controlHaptics = prefs?.controlHaptics ?: true
+    var showingControls by remember { mutableStateOf(false) }
 
     LaunchedEffect(showingPause) {
         session.paused = showingPause
         if (showingPause) session.releaseAll()
+    }
+    // The Saved toast lasts 4 s; until then its slot's old files are kept for Undo (UI-SPEC 4.5).
+    LaunchedEffect(session.savedToast?.id) {
+        val t = session.savedToast ?: return@LaunchedEffect
+        delay(4000)
+        if (session.savedToast?.id == t.id) session.dismissSavedToast()
     }
     // Notices clear themselves after 3 s (UI-SPEC 4.5).
     LaunchedEffect(session.notice) {
@@ -184,34 +199,31 @@ fun PlayScreen(
             )
         }
 
-        session.notice?.let { n ->
-            Box(
-                Modifier
-                    .offset(region.x.dp, region.y.dp)
-                    .size(region.width.dp, region.height.dp),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                Text(
-                    n,
-                    style = TypeScale.dataS.style(),
-                    color = Ink.shelfInk,
-                    modifier = Modifier
-                        .padding(bottom = Spacing.s20.dp)
-                        .background(Ink.shelf)
-                        .border(Border.hairline.dp, Ink.shelfRule)
-                        .padding(horizontal = Spacing.s14.dp, vertical = Spacing.s10.dp)
-                        .widthIn(max = 380.dp)
-                        .testTag("toast.notice"),
-                )
-            }
-        }
+        Toasts(session, region)
 
         if (showingPause) {
-            PausePanel(
-                session = session,
-                resume = { session.pauseShown = false },
-                quit = quit,
-            )
+            val resume = {
+                showingControls = false
+                session.pauseShown = false
+            }
+            if (landscape) {
+                // A right-side panel over a scrim (UI-SPEC 4.4).
+                Box(Modifier.fillMaxSize().background(ground.copy(alpha = 0.5f)).clickable(onClick = resume))
+                PauseView(
+                    session, landscape = true, resume = resume, quit = quit, showControls = { showingControls = true },
+                    modifier = Modifier.align(Alignment.CenterEnd).landscapePausePanel(safe.trailing).tag("pause.panel"),
+                )
+            } else {
+                // The bottom sheet (UI-SPEC 4.3).
+                FbSheet(resume, pauseSheetHeight(session), Modifier.tag("pause.sheet"), showsClose = false, onShelf = true, bottomInset = safe.bottom.dp) {
+                    PauseView(session, landscape = false, resume = resume, quit = quit, showControls = { showingControls = true })
+                }
+            }
+            if (showingControls) {
+                FbSheet({ showingControls = false }, 360f, Modifier.tag("controls.sheet"), onShelf = true, bottomInset = safe.bottom.dp) {
+                    ControlsSettings(session, prefs)
+                }
+            }
         }
 
         session.error?.let { e ->
@@ -294,23 +306,32 @@ private fun TopBar(
     }
 }
 
-/** The A2 stand-in for PauseView: Resume and Quit on the shelf, over a scrim. */
+/** The Saved toast (with Undo) and notices, over the bottom of the game region (UI-SPEC 4.5). */
 @Composable
-private fun PausePanel(session: PlaySession, resume: () -> Unit, quit: () -> Unit) {
+private fun Toasts(session: PlaySession, region: LBox) {
+    val saved = session.savedToast
+    val notice = session.notice
+    if (saved == null && notice == null) return
     Box(
-        Modifier.fillMaxSize().background(ground.copy(alpha = 0.5f)).clickable(onClick = resume),
-        contentAlignment = Alignment.Center,
+        Modifier
+            .offset(region.x.dp, region.y.dp)
+            .size(region.width.dp, region.height.dp)
+            .padding(horizontal = Spacing.s16.dp, vertical = Spacing.s20.dp),
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        Column(
-            Modifier.background(Ink.shelf).padding(Spacing.s24.dp).width(280.dp),
-            verticalArrangement = Arrangement.spacedBy(Spacing.s12.dp),
-        ) {
-            ShelfText(session.fruit.title, TypeScale.nameM)
-            ShelfText(session.title, TypeScale.dataS, Ink.shelfMuted)
-            val scale = if (session.mode == ScaleMode.INTEGER) "Integer · ${session.scale}×" else "Fill"
-            ShelfText(scale, TypeScale.dataS, Ink.shelfMuted)
-            ShelfButton("Resume", resume, Modifier.testTag("pause.resume"))
-            ShelfButton("Quit", quit, Modifier.testTag("pause.quit"))
+        if (saved != null) {
+            val detail = saved.replaced?.let { "${slotTime(saved.savedAt)} · replaced ${slotTime(it)}" } ?: "${slotTime(saved.savedAt)} · new"
+            Toast(
+                "State ${saved.slot} saved",
+                Modifier.tag("toast.saved"),
+                detail = detail,
+                thumbnail = saved.thumbnail,
+                thumbnailAspect = session.fruit.slotAspect,
+                actionTitle = "Undo",
+                action = session::undoLastSave,
+            )
+        } else if (notice != null) {
+            Toast(notice, Modifier.tag("toast.notice"))
         }
     }
 }

@@ -4,7 +4,6 @@ import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.storage.Game
 import java.text.Normalizer
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -91,8 +90,8 @@ fun counted(n: Int, singular: String, plural: String? = null) = "$n ${if (n == 1
 object RelativeDay {
     fun string(date: Instant?, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): String {
         if (date == null) return "never"
-        val d = LocalDate.ofInstant(date, zone)
-        val today = LocalDate.ofInstant(now, zone)
+        val d = date.atZone(zone).toLocalDate()
+        val today = now.atZone(zone).toLocalDate()
         return when (d) {
             today -> "today"
             today.minusDays(1) -> "yesterday"

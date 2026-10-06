@@ -1,6 +1,8 @@
 package net.ethanaldrich.fruitbasket.render
 
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 
@@ -12,11 +14,11 @@ object Thumbnail {
      */
     fun bitmap(rgba: ByteBuffer, width: Int, height: Int, scaledTo: Pair<Int, Int>? = null): Bitmap? {
         if (width <= 0 || height <= 0 || rgba.remaining() < width * height * 4) return null
-        val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(width, height)
         bmp.copyPixelsFromBuffer(rgba.duplicate())
         val (w, h) = scaledTo ?: return bmp
         if (w == width && h == height) return bmp
-        return Bitmap.createScaledBitmap(bmp, w, h, false).also { if (it !== bmp) bmp.recycle() }
+        return bmp.scale(w, h, filter = false).also { if (it !== bmp) bmp.recycle() }
     }
 
     fun png(bitmap: Bitmap): ByteArray =

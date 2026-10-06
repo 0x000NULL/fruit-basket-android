@@ -3,84 +3,59 @@ package net.ethanaldrich.fruitbasket
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
-import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Window
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.LaunchedEffect
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import net.ethanaldrich.fruitbasket.core.CoreException
-import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.InputMask
-import net.ethanaldrich.fruitbasket.core.NativeBuild
 import net.ethanaldrich.fruitbasket.emulation.PlaySession
+import net.ethanaldrich.fruitbasket.launcher.GameLauncher
+import net.ethanaldrich.fruitbasket.launcher.LauncherUi
+import net.ethanaldrich.fruitbasket.launcher.RootScreen
+import net.ethanaldrich.fruitbasket.library.LibraryIndex
 import net.ethanaldrich.fruitbasket.play.ControllerInput
 import net.ethanaldrich.fruitbasket.play.PlayScreen
-import net.ethanaldrich.fruitbasket.library.LibraryIndex
-import net.ethanaldrich.fruitbasket.storage.Game
 import net.ethanaldrich.fruitbasket.storage.GameStore
 import net.ethanaldrich.fruitbasket.storage.PickedFile
 import net.ethanaldrich.fruitbasket.storage.Prefs
-import net.ethanaldrich.fruitbasket.theme.Border
-import net.ethanaldrich.fruitbasket.theme.Control
 import net.ethanaldrich.fruitbasket.theme.FruitBasketTheme
-import net.ethanaldrich.fruitbasket.theme.Ink
-import net.ethanaldrich.fruitbasket.theme.Spacing
-import net.ethanaldrich.fruitbasket.theme.TypeScale
-import net.ethanaldrich.fruitbasket.theme.cased
-import net.ethanaldrich.fruitbasket.theme.style
 import java.io.File
 
 /**
- * The one activity. Until A4's Basket and Library, it shows the built-in cores and an "Open a
- * game" picker; a picked ROM is copied into app storage (`files/<Fruit>/games/`, the iOS layout)
- * and played. Rotation is handled in place (manifest `configChanges`), so a session survives it.
+ * The one activity: the launcher (Library · Basket · Settings), and Play over it while a game
+ * runs. Games live in app storage (`files/<Fruit>/games/`, the iOS Documents layout). Rotation is
+ * handled in place (manifest `configChanges`), so a session survives it.
  *
  * Debug builds also take `--es fb.rom <path>` (`adb shell am start ... --es fb.rom
- * /data/local/tmp/x.gba`) to boot straight into a game, like iOS LaunchArguments.
+ * /data/local/tmp/x.gba`) to import a game and boot straight into it, like iOS LaunchArguments,
+ * and `--es fb.import <dir>` to import every file in a folder.
  */
 class MainActivity : ComponentActivity() {
-    private var session by mutableStateOf<PlaySession?>(null)
-    private var message by mutableStateOf<String?>(null)
     private lateinit var controller: ControllerInput
-    private val prefs by lazy { Prefs(this) }
-    private val store by lazy { GameStore(filesDir) }
-    private val index by lazy { LibraryIndex(File(filesDir, "Library")) }
+    private lateinit var launcher: GameLauncher
+    private val ui = LauncherUi()
 
-    /** Settings › "Hide touch controls when a controller connects" (iOS default: on). */
-    private val hideControlsWithController: Boolean
-        get() = prefs.hideControlsWithController
+    private val session: PlaySession? get() = launcher.playing
+
+    /** The Files importer (UI-SPEC 6): any number of files; non-games are skipped by extension. */
+    private val picker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) launcher.import(uris.map(::picked))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        launcher = GameLauncher(GameStore(filesDir), LibraryIndex(File(filesDir, "Library")), Prefs(this))
+        ui.requestImport = { picker.launch(arrayOf("*/*")) }
         controller = ControllerInput(this).apply {
             // Pad input is OR'd with touch; while Pause is open the session doesn't forward it.
             onMask = { mask -> session?.setPad(mask) }
@@ -88,22 +63,35 @@ class MainActivity : ComponentActivity() {
             onMenu = { session?.let { it.pauseShown = !it.pauseShown } }
             // After a tap brought the overlay back, the next pad input hides it again.
             onActivity = {
-                session?.let { if (hideControlsWithController && !it.controlsHidden) it.controlsHidden = true }
+                session?.let { if (launcher.prefs.hideControlsWithController && !it.controlsHidden) it.controlsHidden = true }
             }
             onConnection = { name -> session?.let { applyController(it, name) } }
             start()
         }
         interceptPadEvents()
-        // Copied in like an import, so the save lands in app storage, never beside the source.
-        if (BuildConfig.DEBUG) intent.getStringExtra("fb.rom")?.let { import(Uri.fromFile(File(it))) }
+        if (BuildConfig.DEBUG && savedInstanceState == null) {
+            intent.getStringExtra("fb.import")?.let { dir ->
+                val files = File(dir).listFiles()?.filter { it.isFile }.orEmpty()
+                launcher.import(files.map { f -> PickedFile(f.name) { f.inputStream() } })
+            }
+            intent.getStringExtra("fb.rom")?.let { path ->
+                val file = File(path)
+                launcher.import(listOf(PickedFile(file.name) { file.inputStream() }))
+                launcher.games.firstOrNull { it.title == file.nameWithoutExtension }?.let(launcher::play)
+            }
+        }
         setContent {
-            FruitBasketTheme {
-                val s = session
+            FruitBasketTheme(launcher.prefs.appearance.also { launcher.prefs.version }) {
+                val s = launcher.playing
+                LaunchedEffect(s) {
+                    immersive(s != null)
+                    s?.let { controller.connectedName?.let { name -> applyController(it, name) } }
+                }
                 if (s != null) {
                     BackHandler { s.pauseShown = !s.pauseShown }
-                    PlayScreen(s, quit = ::quit, controlOpacity = prefs.controlOpacity, controlHaptics = prefs.controlHaptics)
+                    PlayScreen(s, quit = launcher::quit, prefs = launcher.prefs)
                 } else {
-                    Basket(message, onPicked = ::import)
+                    RootScreen(launcher, ui)
                 }
             }
         }
@@ -112,12 +100,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // The system shows the bars again after Home or the app switcher.
-        if (session != null) immersive(true)
+        if (session != null) immersive(true) else launcher.rescan()
     }
 
     override fun onPause() {
         super.onPause()
-        // UI-SPEC 6: show Pause and write the save when the app leaves the foreground.
+        // UI-SPEC 6: show Pause, and write the .sav and auto.state when the app leaves the foreground.
         session?.let {
             it.pauseShown = true
             it.paused = true
@@ -127,7 +115,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         controller.stop()
-        if (isFinishing) quit()
+        if (isFinishing) launcher.quit()
         super.onDestroy()
     }
 
@@ -152,7 +140,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun applyController(s: PlaySession, name: String?) {
         if (name != null) {
-            if (hideControlsWithController) {
+            if (launcher.prefs.hideControlsWithController) {
                 s.controlsHidden = true
                 s.notice = "$name connected · touch controls hidden"
             }
@@ -160,42 +148,6 @@ class MainActivity : ComponentActivity() {
             s.controlsHidden = false
             s.setPad(InputMask.NONE)
         }
-    }
-
-    private fun import(uri: Uri) {
-        val name = displayName(uri) ?: "game"
-        val result = store.importFiles(listOf(PickedFile(name) { contentResolver.openInputStream(uri)!! }))
-        val imported = result.imported.firstOrNull()
-        val game = imported?.let { n -> store.games.firstOrNull { it.file.name == n } }
-        if (game == null) {
-            message = "$name isn't a game Fruit Basket plays"
-            return
-        }
-        play(game)
-    }
-
-    private fun play(game: Game) {
-        val s = try {
-            PlaySession(game, store, prefs, index)
-        } catch (e: CoreException) {
-            message = "${game.fruit.title} couldn't start ${game.file.name} (${e.error.name.lowercase()})"
-            return
-        } catch (e: Exception) {
-            Log.e("FruitBasket", "play ${game.file.path}", e)
-            message = "Couldn't open ${game.file.name}: ${e.message}"
-            return
-        }
-        message = null
-        controller.connectedName?.let { applyController(s, it) }
-        s.start()
-        session = s
-        immersive(true)
-    }
-
-    private fun quit() {
-        session?.stop()
-        session = null
-        immersive(false)
     }
 
     private fun immersive(on: Boolean) {
@@ -210,48 +162,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun picked(uri: Uri) = PickedFile(displayName(uri) ?: "game") { contentResolver.openInputStream(uri)!! }
+
     private fun displayName(uri: Uri): String? =
-        if (uri.scheme == "file") uri.lastPathSegment else contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
         }
-}
-
-/** A0/A2 stand-in for the Basket: the four built-in cores and an "Open a game" button. */
-@Composable
-private fun Basket(message: String?, onPicked: (Uri) -> Unit) {
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) onPicked(uri)
-    }
-    Box(Modifier.fillMaxSize().background(Ink.bg)) {
-        Column(
-            Modifier.safeDrawingPadding().padding(Spacing.s24.dp),
-            verticalArrangement = Arrangement.spacedBy(Spacing.s16.dp),
-        ) {
-            Text(TypeScale.titleXl.cased("Fruit Basket"), style = TypeScale.titleXl.style(), color = Ink.ink)
-            Text("CORE-ABI v${NativeBuild.abiVersion()}", style = TypeScale.dataS.style(), color = Ink.muted)
-            for (fruit in Fruit.entries) {
-                Column {
-                    Text(
-                        TypeScale.nameM.cased("${fruit.title} · ${fruit.consoles}"),
-                        style = TypeScale.nameM.style(),
-                        color = Ink.ink,
-                    )
-                    Text("built in · core ${fruit.coreVersion}", style = TypeScale.dataS.style(), color = Ink.muted)
-                }
-            }
-            Box(
-                Modifier
-                    .height(Control.c44.dp)
-                    .background(Ink.ink)
-                    .border(Border.control.dp, Ink.ink)
-                    .clickable { picker.launch(arrayOf("*/*")) }
-                    .padding(horizontal = Spacing.s16.dp)
-                    .testTag("basket.open"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(TypeScale.buttonM.cased("Open a game"), style = TypeScale.buttonM.style(), color = Ink.bg)
-            }
-            message?.let { Text(it, style = TypeScale.body.style(), color = Ink.seed) }
-        }
-    }
 }

@@ -1,0 +1,119 @@
+package net.ethanaldrich.fruitbasket.launcher
+
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import net.ethanaldrich.fruitbasket.core.CoreError
+import net.ethanaldrich.fruitbasket.core.CoreException
+import net.ethanaldrich.fruitbasket.emulation.PlaySession
+import net.ethanaldrich.fruitbasket.library.LibraryIndex
+import net.ethanaldrich.fruitbasket.library.LibraryRecord
+import net.ethanaldrich.fruitbasket.storage.Game
+import net.ethanaldrich.fruitbasket.storage.GameStore
+import net.ethanaldrich.fruitbasket.storage.PickedFile
+import net.ethanaldrich.fruitbasket.storage.Prefs
+import net.ethanaldrich.fruitbasket.storage.StateStore
+import java.io.File
+
+/**
+ * The launcher's model (iOS `GameLauncher` plus the environment objects): the games, their
+ * history, the settings, and the game being played. Main thread; Compose reads its state.
+ */
+class GameLauncher(val store: GameStore, val index: LibraryIndex, val prefs: Prefs) {
+    /** The games, refreshed after every scan, import and remove. */
+    var games by mutableStateOf(store.games)
+        private set
+
+    /** Bumped when the library index changes (play time, last played, covers). */
+    var indexVersion by mutableIntStateOf(0)
+        private set
+
+    var playing by mutableStateOf<PlaySession?>(null)
+        private set
+
+    /** "Can't open this game" message. */
+    var failure by mutableStateOf<String?>(null)
+
+    /** The import result toast ("Added 2 games."). */
+    var importMessage by mutableStateOf<String?>(null)
+
+    init {
+        index.onChange = { indexVersion++ }
+    }
+
+    /** Picks up files changed outside the app (UI-SPEC 6: a rescan when the app becomes active). */
+    fun rescan() {
+        store.rescan()
+        games = store.games
+    }
+
+    /** The game's history; reading it makes a composable follow index changes. */
+    fun record(game: Game): LibraryRecord {
+        indexVersion
+        return index.record(game)
+    }
+
+    fun cover(game: Game): File? {
+        indexVersion
+        return index.cover(game)
+    }
+
+    /** The game's save states, once it has been played (its SHA-1 is known). */
+    fun states(game: Game): StateStore? = record(game).sha1?.let { StateStore(store.root, game.fruit, it) }
+
+    /**
+     * Continue/Play: resumes from auto.state when there is one (PlaySession.boot), optionally
+     * then loading a state slot (Game sheet › Saves). Returns the started session, or null with
+     * [failure] set.
+     */
+    fun play(game: Game, loadSlot: Int? = null): PlaySession? {
+        playing?.let { return it }
+        val session = try {
+            PlaySession(game, store, prefs, index)
+        } catch (e: CoreException) {
+            failure = if (e.error == CoreError.ROM) {
+                "${game.title} isn't a ${game.fruit.system} game ${game.fruit.title} can run."
+            } else {
+                "${game.fruit.title} stopped: ${e.error.name.lowercase()}."
+            }
+            return null
+        } catch (e: Exception) {
+            Log.e("FruitBasket", "play ${game.file.path}", e)
+            failure = e.message ?: e.toString()
+            return null
+        }
+        session.start()
+        loadSlot?.let(session::loadState)
+        playing = session
+        return session
+    }
+
+    fun quit() {
+        playing?.stop()
+        playing = null
+        rescan()
+    }
+
+    /** Remove… (UI-SPEC 3.2): the ROM, and optionally its battery save and save states. */
+    fun remove(game: Game, alsoSaves: Boolean) {
+        val states = index.record(game).sha1?.let { StateStore.folder(store.root, game.fruit, it) }
+        store.remove(game, alsoSaves, states)
+        index.remove(game)
+        rescan()
+    }
+
+    /** Copies picked files in by extension (UI-SPEC 6) and sets the result toast. */
+    fun import(files: List<PickedFile>) {
+        val outcome = store.importFiles(files)
+        rescan()
+        val n = outcome.imported.size
+        val s = outcome.skipped.size
+        importMessage = when {
+            n == 0 -> "No games in what you picked."
+            s == 0 -> if (n == 1) "Added ${outcome.imported[0]}." else "Added $n games."
+            else -> "Added $n, skipped $s that weren't games."
+        }
+    }
+}
