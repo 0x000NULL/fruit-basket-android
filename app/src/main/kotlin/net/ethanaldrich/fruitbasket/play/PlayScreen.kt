@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,12 +24,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -61,16 +64,19 @@ private const val TOP_BAR_HEIGHT = Control.c44
  */
 @Composable
 fun PlayScreen(session: PlaySession, quit: () -> Unit) {
-    var held by remember { mutableStateOf(InputMask.NONE) }
     var rewinding by remember { mutableStateOf(false) }
     val showingPause = session.pauseShown
+    val hidden = session.controlsHidden
 
     LaunchedEffect(showingPause) {
         session.paused = showingPause
-        if (showingPause) {
-            held = InputMask.NONE
-            session.setInput(InputMask.NONE)
-        }
+        if (showingPause) session.releaseAll()
+    }
+    // Notices clear themselves after 3 s (UI-SPEC 4.5).
+    LaunchedEffect(session.notice) {
+        val n = session.notice ?: return@LaunchedEffect
+        delay(3000)
+        if (session.notice == n) session.notice = null
     }
 
     fun handle(control: OverlayControl, began: Boolean) {
@@ -103,7 +109,7 @@ fun PlayScreen(session: PlaySession, quit: () -> Unit) {
         val layout = remember(session.fruit, fullW, fullH, safe) {
             OverlayLayout.make(session.fruit, fullW, fullH, safe)
         }
-        val region = gameRegion(fullW, fullH, safe, landscape, layout, session.mode)
+        val region = gameRegion(fullW, fullH, safe, landscape, layout, session.mode, controlsHidden = hidden)
 
         AndroidView(
             factory = { ctx ->
@@ -118,6 +124,16 @@ fun PlayScreen(session: PlaySession, quit: () -> Unit) {
                 .size(region.width.dp, region.height.dp)
                 .testTag("play.screen"),
         )
+        // A tap on the picture brings hidden touch controls back (UI-SPEC 4.6). The GL view
+        // doesn't take touches, so a transparent layer over it does.
+        if (hidden) {
+            Box(
+                Modifier
+                    .offset(region.x.dp, region.y.dp)
+                    .size(region.width.dp, region.height.dp)
+                    .clickable { session.controlsHidden = false },
+            )
+        }
 
         if (!landscape) {
             TopBar(
@@ -131,20 +147,53 @@ fun PlayScreen(session: PlaySession, quit: () -> Unit) {
             )
         }
 
-        TouchOverlay(
-            layout = layout,
-            pressed = held,
-            turbo = session.turbo,
-            fastForward = session.fastForward,
-            rewinding = rewinding,
-            // Only Fill lets the picture run under the controls (UI-SPEC 4.2).
-            opacity = if (landscape && session.mode == ScaleMode.FILL) 0.75f else 1f,
-            onInput = { mask ->
-                held = mask
-                session.setInput(mask)
-            },
-            onAction = ::handle,
-        )
+        if (!hidden) {
+            TouchOverlay(
+                layout = layout,
+                pressed = session.touchMask,
+                turbo = session.turbo,
+                fastForward = session.fastForward,
+                rewinding = rewinding,
+                // Only Fill lets the picture run under the controls (UI-SPEC 4.2).
+                opacity = if (landscape && session.mode == ScaleMode.FILL) 0.75f else 1f,
+                onInput = session::setTouch,
+                onAction = ::handle,
+            )
+        } else {
+            // UI-SPEC 4.6 footer: Menu pauses; a tap brings the touch controls back.
+            Text(
+                "☰ Pause · tap the screen to show touch controls",
+                style = TypeScale.dataS.style(),
+                color = Ink.shelfMuted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = (maxOf(safe.bottom, Spacing.s8) + Spacing.s6).dp)
+                    .testTag("play.controllerFooter"),
+            )
+        }
+
+        session.notice?.let { n ->
+            Box(
+                Modifier
+                    .offset(region.x.dp, region.y.dp)
+                    .size(region.width.dp, region.height.dp),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                Text(
+                    n,
+                    style = TypeScale.dataS.style(),
+                    color = Ink.shelfInk,
+                    modifier = Modifier
+                        .padding(bottom = Spacing.s20.dp)
+                        .background(Ink.shelf)
+                        .border(Border.hairline.dp, Ink.shelfRule)
+                        .padding(horizontal = Spacing.s14.dp, vertical = Spacing.s10.dp)
+                        .widthIn(max = 380.dp)
+                        .testTag("toast.notice"),
+                )
+            }
+        }
 
         if (showingPause) {
             PausePanel(
@@ -173,15 +222,24 @@ fun PlayScreen(session: PlaySession, quit: () -> Unit) {
  * Portrait: below the top bar and above the controls. Landscape: the safe area inside the
  * symmetric inset, narrowed in Integer mode so the controls never cover the picture.
  */
-fun gameRegion(fullW: Float, fullH: Float, safe: Insets, landscape: Boolean, layout: OverlayLayout, mode: ScaleMode): LBox {
+fun gameRegion(
+    fullW: Float,
+    fullH: Float,
+    safe: Insets,
+    landscape: Boolean,
+    layout: OverlayLayout,
+    mode: ScaleMode,
+    controlsHidden: Boolean = false,
+): LBox {
     if (landscape) {
         val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 0f)
         val safeRect = LBox(i, safe.top, fullW - 2 * i, fullH - safe.top - safe.bottom)
-        if (mode != ScaleMode.INTEGER) return safeRect
+        if (controlsHidden || mode != ScaleMode.INTEGER) return safeRect
         return layout.clearRegion(safeRect, fullW)
     }
     val top = safe.top + TOP_BAR_HEIGHT
-    val bottom = fullH - safe.bottom - layout.reservedBottom
+    // Without touch controls, the controls' space goes to the picture (UI-SPEC 1.4).
+    val bottom = fullH - safe.bottom - (if (controlsHidden) 0f else layout.reservedBottom)
     return LBox(safe.leading, top, fullW - safe.leading - safe.trailing, maxOf(0f, bottom - top))
 }
 

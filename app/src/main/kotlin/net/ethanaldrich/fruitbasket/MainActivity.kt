@@ -4,6 +4,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.Window
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -35,8 +38,10 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import net.ethanaldrich.fruitbasket.core.CoreException
 import net.ethanaldrich.fruitbasket.core.Fruit
+import net.ethanaldrich.fruitbasket.core.InputMask
 import net.ethanaldrich.fruitbasket.core.NativeBuild
 import net.ethanaldrich.fruitbasket.emulation.PlaySession
+import net.ethanaldrich.fruitbasket.play.ControllerInput
 import net.ethanaldrich.fruitbasket.play.PlayScreen
 import net.ethanaldrich.fruitbasket.theme.Border
 import net.ethanaldrich.fruitbasket.theme.Control
@@ -59,10 +64,28 @@ import java.io.File
 class MainActivity : ComponentActivity() {
     private var session by mutableStateOf<PlaySession?>(null)
     private var message by mutableStateOf<String?>(null)
+    private lateinit var controller: ControllerInput
+
+    /** Settings › "Hide touch controls when a controller connects" (iOS default: on). */
+    private val hideControlsWithController: Boolean
+        get() = getSharedPreferences("settings", MODE_PRIVATE).getBoolean("hideControlsWithController", true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        controller = ControllerInput(this).apply {
+            // Pad input is OR'd with touch; while Pause is open the session doesn't forward it.
+            onMask = { mask -> session?.setPad(mask) }
+            // Menu toggles Pause, on press only, and doesn't count as activity.
+            onMenu = { session?.let { it.pauseShown = !it.pauseShown } }
+            // After a tap brought the overlay back, the next pad input hides it again.
+            onActivity = {
+                session?.let { if (hideControlsWithController && !it.controlsHidden) it.controlsHidden = true }
+            }
+            onConnection = { name -> session?.let { applyController(it, name) } }
+            start()
+        }
+        interceptPadEvents()
         // Copied in like an import, so the save lands in app storage, never beside the source.
         if (BuildConfig.DEBUG) intent.getStringExtra("fb.rom")?.let { import(Uri.fromFile(File(it))) }
         setContent {
@@ -78,6 +101,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // The system shows the bars again after Home or the app switcher.
+        if (session != null) immersive(true)
+    }
+
     override fun onPause() {
         super.onPause()
         // UI-SPEC 6: show Pause and write the save when the app leaves the foreground.
@@ -89,8 +118,40 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        controller.stop()
         if (isFinishing) quit()
         super.onDestroy()
+    }
+
+    /**
+     * Pad events reach the controller before any view (Compose would otherwise use the d-pad
+     * keys for focus). Done by wrapping the window callback, which is public API.
+     */
+    private fun interceptPadEvents() {
+        val original = window.callback
+        window.callback = object : Window.Callback by original {
+            override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+                (session != null && controller.onKey(event)) || original.dispatchKeyEvent(event)
+
+            override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
+                (session != null && controller.onMotion(event)) || original.dispatchGenericMotionEvent(event)
+        }
+    }
+
+    /**
+     * UI-SPEC 4.6: a connected pad hides the touch controls (with a notice); on disconnect they
+     * come back and nothing stays held. Nothing is shown on disconnect.
+     */
+    private fun applyController(s: PlaySession, name: String?) {
+        if (name != null) {
+            if (hideControlsWithController) {
+                s.controlsHidden = true
+                s.notice = "$name connected · touch controls hidden"
+            }
+        } else {
+            s.controlsHidden = false
+            s.setPad(InputMask.NONE)
+        }
     }
 
     private fun import(uri: Uri) {
@@ -129,6 +190,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         message = null
+        controller.connectedName?.let { applyController(s, it) }
         s.start()
         session = s
         immersive(true)

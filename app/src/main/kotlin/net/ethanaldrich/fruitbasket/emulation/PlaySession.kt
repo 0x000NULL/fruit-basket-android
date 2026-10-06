@@ -63,6 +63,38 @@ class PlaySession(
     /** Pause is showing (PlayScreen); the activity sets it when the app goes to the background. */
     var pauseShown by mutableStateOf(false)
 
+    /** Touch-overlay buttons down (drawn as pressed). The core gets touch ∪ controller. */
+    var touchMask by mutableStateOf(InputMask.NONE)
+        private set
+    private var padMask = InputMask.NONE
+
+    /** UI-SPEC 4.6: a connected controller hides the touch controls until the screen is tapped. */
+    var controlsHidden by mutableStateOf(false)
+
+    /** A short notice over the picture (UI-SPEC 4.5), cleared after a few seconds by PlayScreen. */
+    var notice by mutableStateOf<String?>(null)
+
+    fun setTouch(mask: InputMask) {
+        touchMask = mask
+        pushInput()
+    }
+
+    fun setPad(mask: InputMask) {
+        padMask = mask
+        pushInput()
+    }
+
+    /** Lets go of every button (on pause, so nothing stays held across it). */
+    fun releaseAll() {
+        touchMask = InputMask.NONE
+        padMask = InputMask.NONE
+        loop.setInput(InputMask.NONE)
+    }
+
+    private fun pushInput() {
+        if (!pauseShown) loop.setInput(touchMask + padMask)
+    }
+
     init {
         if (hasBatterySave && saveFile.isFile) {
             try {
@@ -80,8 +112,6 @@ class PlaySession(
         loop.start()
         main.postDelayed(saveTick, 1000)
     }
-
-    fun setInput(mask: InputMask, port: Int = 0) = loop.setInput(mask, port)
 
     fun toggleFastForward() {
         fastForward = !fastForward

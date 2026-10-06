@@ -29,3 +29,6 @@ rust/target/
 *.jks
 *.keystore
 keystore.properties
+# ...except the shared debug key (public android/androiddebugkey credentials, not a secret), so
+# every debug APK, from CI or the development PC, installs over the last one without wiping saves.
+!app/debug.keystore
