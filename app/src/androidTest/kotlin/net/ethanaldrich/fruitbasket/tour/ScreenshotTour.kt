@@ -1,5 +1,6 @@
 package net.ethanaldrich.fruitbasket.tour
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.UiAutomation
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -359,9 +360,28 @@ class ScreenshotTour {
     /** The whole screen, GL picture included (UiAutomation, not a view draw), already upright. */
     private fun shot(name: String) {
         settle(300)
+        assertNoSystemDialog(name)
         val bitmap = automation.takeScreenshot() ?: error("no screenshot for $name")
         File(outDir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
+    }
+
+    /**
+     * Fails if a system dialog covers the screen, so a covered shot can't pass. The one seen
+     * so far is the immersive-mode confirmation ("Viewing full screen" / "Got it"), which
+     * screenshot-tour.sh pre-confirms. It is searched across every window through UiAutomation's
+     * accessibility view, because the dialog isn't in the app's window.
+     */
+    private fun assertNoSystemDialog(shotName: String) {
+        val info = automation.serviceInfo
+        if (info.flags and AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS == 0) {
+            info.flags = info.flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            automation.serviceInfo = info
+        }
+        val covering = automation.windows.mapNotNull { it.root }.flatMap { root ->
+            SYSTEM_DIALOG_TEXT.flatMap { root.findAccessibilityNodeInfosByText(it) }.map { it.text?.toString().orEmpty() }
+        }
+        assertTrue("a system dialog covers $shotName: $covering", covering.isEmpty())
     }
 
     private fun shell(command: String) {
@@ -369,6 +389,8 @@ class ScreenshotTour {
     }
 
     private companion object {
+        val SYSTEM_DIALOG_TEXT = listOf("Viewing full screen", "Got it")
+
         const val PORTRAIT = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         const val LANDSCAPE = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         const val REVERSE_LANDSCAPE = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
