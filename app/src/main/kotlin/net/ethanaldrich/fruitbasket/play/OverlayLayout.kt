@@ -1,0 +1,375 @@
+package net.ethanaldrich.fruitbasket.play
+
+import net.ethanaldrich.fruitbasket.core.Fruit
+import net.ethanaldrich.fruitbasket.core.InputMask
+import net.ethanaldrich.fruitbasket.layout.Box
+import net.ethanaldrich.fruitbasket.layout.Insets
+import net.ethanaldrich.fruitbasket.layout.Pt
+import net.ethanaldrich.fruitbasket.layout.SymmetricInsets
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.sqrt
+
+/** What a touch-overlay control does. */
+sealed interface OverlayControl {
+    data object Dpad : OverlayControl
+    data class Button(val bit: InputMask) : OverlayControl
+
+    /** NES Turbo toggle under a face button (tap to flip). */
+    data class Turbo(val bit: InputMask) : OverlayControl
+    data object Pause : OverlayControl
+
+    /** GBA / GB / SNES fast-forward toggle (landscape overlay; portrait has it in the top bar). */
+    data object FastForward : OverlayControl
+
+    /** NES rewind, active while held. */
+    data object Rewind : OverlayControl
+
+    /** Stable id fragment for test tags ("pause", "a", "turbo.b", "dpad"). */
+    val identifier: String
+        get() = when (this) {
+            Dpad -> "dpad"
+            is Button -> buttonName(bit)
+            is Turbo -> "turbo.${buttonName(bit)}"
+            Pause -> "pause"
+            FastForward -> "fastForward"
+            Rewind -> "rewind"
+        }
+
+    val accessibilityName: String
+        get() = when (this) {
+            Dpad -> "D-pad"
+            is Button -> buttonName(bit).replaceFirstChar { it.uppercase() }
+            is Turbo -> "Turbo ${buttonName(bit).uppercase()}"
+            Pause -> "Pause"
+            FastForward -> "Fast forward"
+            Rewind -> "Rewind"
+        }
+
+    companion object {
+        /** Name of a single button bit. */
+        fun buttonName(bit: InputMask): String = when (bit) {
+            InputMask.A -> "a"
+            InputMask.B -> "b"
+            InputMask.SELECT -> "select"
+            InputMask.START -> "start"
+            InputMask.RIGHT -> "right"
+            InputMask.LEFT -> "left"
+            InputMask.UP -> "up"
+            InputMask.DOWN -> "down"
+            InputMask.R -> "r"
+            InputMask.L -> "l"
+            InputMask.X -> "x"
+            InputMask.Y -> "y"
+            else -> "mask${bit.raw}"
+        }
+    }
+}
+
+enum class OverlayShape { CIRCLE, RECT, SHOULDER_LEFT, SHOULDER_RIGHT, CROSS }
+
+data class OverlayItem(
+    val control: OverlayControl,
+    /** Full-screen coordinates, dp. */
+    val frame: Box,
+    val shape: OverlayShape,
+    val label: String,
+)
+
+/**
+ * One finger on the overlay. A touch that starts on the d-pad stays bound to it while it slides
+ * (UI-SPEC 4.1: slide between directions without lifting), even past the d-pad's edge.
+ */
+data class OverlayTouch(val point: Pt, val startedOnDpad: Boolean)
+
+/**
+ * Touch-control positions for a fruit and orientation (UI-SPEC 4.1/4.2), in full-screen dp,
+ * anchored to the safe area: portrait offsets are measured up from the safe-area bottom, and
+ * landscape controls sit inside the symmetric inset (UI-SPEC 1.3). Pure, so tests can cover
+ * placement and hit-testing. A port of iOS `OverlayLayout` (points become dp).
+ */
+data class OverlayLayout(
+    val items: List<OverlayItem>,
+    /**
+     * Portrait: height above the safe-area bottom that the controls occupy; the game region
+     * ends there. Landscape: 0 (the controls overlay the margins).
+     */
+    val reservedBottom: Float,
+) {
+    val dpad: OverlayItem? get() = items.firstOrNull { it.control == OverlayControl.Dpad }
+
+    /**
+     * Landscape: the widest region centred on the screen that no control covers, inside
+     * `safeRect` (UI-SPEC 4.2: in Integer mode the controls never cover the picture).
+     */
+    fun clearRegion(safeRect: Box, screenWidth: Float): Box {
+        val mid = screenWidth / 2
+        val leftLimit = items.filter { it.frame.midX < mid }.maxOfOrNull { it.frame.maxX } ?: safeRect.minX
+        val rightLimit = items.filter { it.frame.midX >= mid }.minOfOrNull { it.frame.minX } ?: safeRect.maxX
+        val half = maxOf(0f, minOf(mid - maxOf(leftLimit, safeRect.minX), minOf(rightLimit, safeRect.maxX) - mid))
+        return Box(mid - half, safeRect.minY, 2 * half, safeRect.height)
+    }
+
+    /** The input bits for all current touches (d-pad and buttons; toggles and actions excluded). */
+    fun mask(touches: List<OverlayTouch>): InputMask {
+        var mask = InputMask.NONE
+        val pad = dpad
+        for (touch in touches) {
+            if (touch.startedOnDpad && pad != null) {
+                mask += directions(pad.frame, touch.point)
+            } else {
+                val c = control(touch.point)
+                if (c is OverlayControl.Button) mask += c.bit
+            }
+        }
+        return mask
+    }
+
+    /**
+     * The control under a point: buttons and toggles by their slop-grown frames (nearest centre
+     * wins on overlap), the d-pad by its frame (with half the slop).
+     */
+    fun control(point: Pt): OverlayControl? =
+        items.filter { item ->
+            val grow = if (item.control == OverlayControl.Dpad) BUTTON_SLOP / 2 else BUTTON_SLOP
+            point in item.frame.inset(-grow, -grow)
+        }.minByOrNull { it.frame.center.distanceTo(point) }?.control
+
+    companion object {
+        /** Extra slop around buttons, so a thumb slightly off the drawing still counts. */
+        const val BUTTON_SLOP = 8f
+
+        /** Fraction of the d-pad radius with no direction. */
+        const val DPAD_DEAD_ZONE = 0.18f
+
+        /**
+         * Eight-way d-pad. Each cardinal covers 135 degrees, so the 45-degree wedges between two
+         * cardinals give the diagonal; a small centre dead zone gives nothing.
+         */
+        fun directions(dpad: Box, point: Pt): InputMask {
+            val dx = point.x - dpad.midX
+            val dy = dpad.midY - point.y // y up
+            val r = sqrt(dx * dx + dy * dy)
+            if (r <= dpad.width / 2 * DPAD_DEAD_ZONE) return InputMask.NONE
+            val angle = Math.toDegrees(atan2(dy, dx).toDouble()) // -180...180, 0 = right
+            var mask = InputMask.NONE
+            if (abs(angle) < 67.5) mask += InputMask.RIGHT
+            if (abs(angle) > 112.5) mask += InputMask.LEFT
+            if (angle > 22.5 && angle < 157.5) mask += InputMask.UP
+            if (angle < -22.5 && angle > -157.5) mask += InputMask.DOWN
+            return mask
+        }
+
+        fun make(fruit: Fruit, width: Float, height: Float, safe: Insets): OverlayLayout {
+            val landscape = width > height
+            return when (fruit) {
+                Fruit.STRAWBERRY -> if (landscape) gbaLandscape(width, height, safe) else gbaPortrait(width, height, safe)
+                Fruit.OLIVE -> if (landscape) gbLandscape(width, height, safe) else gbPortrait(width, height, safe)
+                Fruit.CRABAPPLE -> if (landscape) nesLandscape(width, height, safe) else nesPortrait(width, height, safe)
+                Fruit.MULBERRY -> if (landscape) snesLandscape(width, height, safe) else snesPortrait(width, height, safe)
+            }
+        }
+
+        // ---- Layouts (sizes from UI-SPEC 4.1/4.2; mockup offsets re-anchored to the safe area) ----
+
+        private fun item(control: OverlayControl, x: Float, y: Float, w: Float, h: Float, shape: OverlayShape, label: String) =
+            OverlayItem(control, Box(x, y, w, h), shape, label)
+
+        private fun button(bit: InputMask, x: Float, y: Float, w: Float, h: Float, shape: OverlayShape, label: String) =
+            item(OverlayControl.Button(bit), x, y, w, h, shape, label)
+
+        private fun gbaPortrait(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val sb = h - safe.bottom // safe-area bottom
+            val l = safe.leading + 20
+            val r = w - safe.trailing - 20
+            val face = Box(r - 170, sb - 170 - 170, 170f, 170f)
+            val ssY = sb - 114 - 18
+            return OverlayLayout(
+                listOf(
+                    button(InputMask.L, l, sb - 380 - 44, 112f, 44f, OverlayShape.SHOULDER_LEFT, "L"),
+                    button(InputMask.R, r - 112, sb - 380 - 44, 112f, 44f, OverlayShape.SHOULDER_RIGHT, "R"),
+                    item(OverlayControl.Dpad, l, sb - 178 - 156, 156f, 156f, OverlayShape.CROSS, ""),
+                    button(InputMask.A, face.maxX - 76, face.minY, 76f, 76f, OverlayShape.CIRCLE, "A"),
+                    button(InputMask.B, face.minX, face.maxY - 76, 76f, 76f, OverlayShape.CIRCLE, "B"),
+                    button(InputMask.SELECT, w / 2 - 12 - 72, ssY, 72f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, w / 2 + 12, ssY, 72f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 380f + 44 + 8,
+            )
+        }
+
+        /**
+         * Olive-Play: d-pad 156 at left 20, A/B 76 in a 170 box at right 20 (A upper-right),
+         * Select/Start below. No shoulders.
+         */
+        private fun gbPortrait(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val sb = h - safe.bottom
+            val l = safe.leading + 20
+            val r = w - safe.trailing - 20
+            val face = Box(r - 170, sb - 146 - 170, 170f, 170f)
+            val ssY = sb - 114 - 18
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Dpad, l, sb - 154 - 156, 156f, 156f, OverlayShape.CROSS, ""),
+                    button(InputMask.A, face.maxX - 76, face.minY, 76f, 76f, OverlayShape.CIRCLE, "A"),
+                    button(InputMask.B, face.minX, face.maxY - 76, 76f, 76f, OverlayShape.CIRCLE, "B"),
+                    button(InputMask.SELECT, w / 2 - 12 - 72, ssY, 72f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, w / 2 + 12, ssY, 72f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 146f + 170 + 8,
+            )
+        }
+
+        /**
+         * Olive-Play-Land: d-pad 150, A/B 72 in a 168x160 box, inside the symmetric inset.
+         * Bottom row as on GBA: Pause + Select on the left, Start + FF on the right.
+         */
+        private fun gbLandscape(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 12f)
+            val l = i
+            val r = w - i
+            val bottomRow = h - maxOf(safe.bottom, 8f) - 36 - 6
+            val face = Box(r - 168, 112f, 168f, 160f)
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Dpad, l, 112f, 150f, 150f, OverlayShape.CROSS, ""),
+                    button(InputMask.A, face.maxX - 72, face.minY, 72f, 72f, OverlayShape.CIRCLE, "A"),
+                    button(InputMask.B, face.minX, face.maxY - 72, 72f, 72f, OverlayShape.CIRCLE, "B"),
+                    item(OverlayControl.Pause, l, bottomRow, 44f, 36f, OverlayShape.RECT, "Pause"),
+                    button(InputMask.SELECT, l + 44 + 8, bottomRow, 64f, 36f, OverlayShape.RECT, "Select"),
+                    item(OverlayControl.FastForward, r - 44, bottomRow, 44f, 36f, OverlayShape.RECT, "FF"),
+                    button(InputMask.START, r - 44 - 8 - 64, bottomRow, 64f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 0f,
+            )
+        }
+
+        private fun nesPortrait(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val sb = h - safe.bottom
+            val l = safe.leading + 22
+            val r = w - safe.trailing - 22
+            val dpad = Box(l, sb - 190 - 150, 150f, 150f)
+            val faceY = dpad.midY - 36 - 14
+            val a = Box(r - 72, faceY, 72f, 72f)
+            val b = Box(a.minX - 16 - 72, faceY, 72f, 72f)
+            val ssY = sb - 134 - 18
+            return OverlayLayout(
+                listOf(
+                    OverlayItem(OverlayControl.Dpad, dpad, OverlayShape.CROSS, ""),
+                    OverlayItem(OverlayControl.Button(InputMask.B), b, OverlayShape.CIRCLE, "B"),
+                    OverlayItem(OverlayControl.Button(InputMask.A), a, OverlayShape.CIRCLE, "A"),
+                    item(OverlayControl.Turbo(InputMask.B), b.minX, b.maxY + 8, 72f, 28f, OverlayShape.RECT, "Turbo"),
+                    item(OverlayControl.Turbo(InputMask.A), a.minX, a.maxY + 8, 72f, 28f, OverlayShape.RECT, "Turbo"),
+                    button(InputMask.SELECT, w / 2 - 12 - 72, ssY, 72f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, w / 2 + 12, ssY, 72f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 190f + 150 + 12,
+            )
+        }
+
+        private fun gbaLandscape(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 12f)
+            val l = i
+            val r = w - i
+            val bottomRow = h - maxOf(safe.bottom, 8f) - 36 - 6
+            val face = Box(r - 124, 112f, 124f, 136f)
+            return OverlayLayout(
+                listOf(
+                    button(InputMask.L, l, 14f, 104f, 40f, OverlayShape.SHOULDER_LEFT, "L"),
+                    button(InputMask.R, r - 104, 14f, 104f, 40f, OverlayShape.SHOULDER_RIGHT, "R"),
+                    item(OverlayControl.Dpad, l, 120f, 120f, 120f, OverlayShape.CROSS, ""),
+                    button(InputMask.A, face.maxX - 62, face.minY, 62f, 62f, OverlayShape.CIRCLE, "A"),
+                    button(InputMask.B, face.minX, face.maxY - 62, 62f, 62f, OverlayShape.CIRCLE, "B"),
+                    item(OverlayControl.Pause, l, bottomRow, 44f, 36f, OverlayShape.RECT, "Pause"),
+                    button(InputMask.SELECT, l + 44 + 8, bottomRow, 64f, 36f, OverlayShape.RECT, "Select"),
+                    item(OverlayControl.FastForward, r - 44, bottomRow, 44f, 36f, OverlayShape.RECT, "FF"),
+                    button(InputMask.START, r - 44 - 8 - 64, bottomRow, 64f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 0f,
+            )
+        }
+
+        /**
+         * Mulberry-Play: L/R 112x44 above the pads, d-pad 156 at left 20, the four faces (60) in
+         * a 184 diamond at right 16 (X north, A east, B south, Y west), Select/Start centred.
+         */
+        private fun snesPortrait(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val sb = h - safe.bottom
+            val l = safe.leading + 16
+            val r = w - safe.trailing - 16
+            val face = Box(r - 184, sb - 302, 184f, 184f)
+            val ssY = sb - 86
+            return OverlayLayout(
+                listOf(
+                    button(InputMask.L, l, sb - 378, 112f, 44f, OverlayShape.SHOULDER_LEFT, "L"),
+                    button(InputMask.R, r - 112, sb - 378, 112f, 44f, OverlayShape.SHOULDER_RIGHT, "R"),
+                    item(OverlayControl.Dpad, safe.leading + 20, sb - 288, 156f, 156f, OverlayShape.CROSS, ""),
+                ) + diamond(face, 60f) + listOf(
+                    button(InputMask.SELECT, w / 2 - 12 - 80, ssY, 80f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, w / 2 + 12, ssY, 80f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 378f + 8,
+            )
+        }
+
+        /**
+         * Mulberry-Play-Land: Pause + FF top left, L/R 136x44 below them, d-pad 140, the faces
+         * (52) in a 168 diamond, Select/Start in the bottom corners. Inside the symmetric inset.
+         */
+        private fun snesLandscape(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 12f)
+            val l = i
+            val r = w - i
+            val bottomRow = h - maxOf(safe.bottom, 8f) - 36 - 6
+            val face = Box(r - 168, 130f, 168f, 168f)
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Pause, l, 16f, 44f, 44f, OverlayShape.RECT, "Pause"),
+                    item(OverlayControl.FastForward, l + 44 + 8, 16f, 44f, 44f, OverlayShape.RECT, "FF"),
+                    button(InputMask.L, l, 72f, 136f, 44f, OverlayShape.SHOULDER_LEFT, "L"),
+                    button(InputMask.R, r - 136, 72f, 136f, 44f, OverlayShape.SHOULDER_RIGHT, "R"),
+                    item(OverlayControl.Dpad, l, 140f, 140f, 140f, OverlayShape.CROSS, ""),
+                ) + diamond(face, 52f) + listOf(
+                    button(InputMask.SELECT, l, bottomRow, 76f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, r - 76, bottomRow, 76f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 0f,
+            )
+        }
+
+        /** SNES face buttons in a diamond filling `box`: X north, A east, B south, Y west. */
+        private fun diamond(box: Box, d: Float): List<OverlayItem> {
+            val midX = box.midX - d / 2
+            val midY = box.midY - d / 2
+            return listOf(
+                button(InputMask.X, midX, box.minY, d, d, OverlayShape.CIRCLE, "X"),
+                button(InputMask.A, box.maxX - d, midY, d, d, OverlayShape.CIRCLE, "A"),
+                button(InputMask.B, midX, box.maxY - d, d, d, OverlayShape.CIRCLE, "B"),
+                button(InputMask.Y, box.minX, midY, d, d, OverlayShape.CIRCLE, "Y"),
+            )
+        }
+
+        private fun nesLandscape(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 12f)
+            val l = i
+            val r = w - i
+            val bottomRow = h - maxOf(safe.bottom, 8f) - 36 - 6
+            val a = Box(r - 72, 140f, 72f, 72f)
+            val b = Box(a.minX - 12 - 72, 160f, 72f, 72f)
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Pause, l, 14f, 44f, 36f, OverlayShape.RECT, "Pause"),
+                    item(OverlayControl.Rewind, l + 44 + 8, 14f, 72f, 36f, OverlayShape.RECT, "Rewind"),
+                    item(OverlayControl.Dpad, l, 112f, 150f, 150f, OverlayShape.CROSS, ""),
+                    OverlayItem(OverlayControl.Button(InputMask.B), b, OverlayShape.CIRCLE, "B"),
+                    OverlayItem(OverlayControl.Button(InputMask.A), a, OverlayShape.CIRCLE, "A"),
+                    item(OverlayControl.Turbo(InputMask.B), b.minX, b.maxY + 6, 72f, 28f, OverlayShape.RECT, "Turbo"),
+                    item(OverlayControl.Turbo(InputMask.A), a.minX, a.maxY + 6, 72f, 28f, OverlayShape.RECT, "Turbo"),
+                    button(InputMask.SELECT, l, bottomRow, 64f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, r - 64, bottomRow, 64f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 0f,
+            )
+        }
+    }
+}

@@ -1,0 +1,259 @@
+package net.ethanaldrich.fruitbasket.play
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import net.ethanaldrich.fruitbasket.core.Fruit
+import net.ethanaldrich.fruitbasket.core.InputMask
+import net.ethanaldrich.fruitbasket.emulation.PlaySession
+import net.ethanaldrich.fruitbasket.layout.Box as LBox
+import net.ethanaldrich.fruitbasket.layout.Insets
+import net.ethanaldrich.fruitbasket.layout.SymmetricInsets
+import net.ethanaldrich.fruitbasket.render.GameGLView
+import net.ethanaldrich.fruitbasket.render.ScaleMode
+import net.ethanaldrich.fruitbasket.theme.Border
+import net.ethanaldrich.fruitbasket.theme.Control
+import net.ethanaldrich.fruitbasket.theme.Ink
+import net.ethanaldrich.fruitbasket.theme.Palette
+import net.ethanaldrich.fruitbasket.theme.Spacing
+import net.ethanaldrich.fruitbasket.theme.TypeScale
+import net.ethanaldrich.fruitbasket.theme.TypeToken
+import net.ethanaldrich.fruitbasket.theme.cased
+import net.ethanaldrich.fruitbasket.theme.style
+
+private val ground = Palette.bg.night.color
+private const val TOP_BAR_HEIGHT = Control.c44
+
+/**
+ * Play (UI-SPEC 4.1/4.2; iOS `PlayScreen`): the picture at integer scale, the touch overlay, and
+ * in portrait the top bar. Works in full-screen dp and positions everything from the safe-area
+ * insets itself. A2 subset: Pause is a plain Resume / Quit panel until A4's PauseView.
+ */
+@Composable
+fun PlayScreen(session: PlaySession, quit: () -> Unit) {
+    var held by remember { mutableStateOf(InputMask.NONE) }
+    var rewinding by remember { mutableStateOf(false) }
+    val showingPause = session.pauseShown
+
+    LaunchedEffect(showingPause) {
+        session.paused = showingPause
+        if (showingPause) {
+            held = InputMask.NONE
+            session.setInput(InputMask.NONE)
+        }
+    }
+
+    fun handle(control: OverlayControl, began: Boolean) {
+        when (control) {
+            OverlayControl.Pause -> if (began) session.pauseShown = true
+            OverlayControl.FastForward -> if (began) session.toggleFastForward()
+            OverlayControl.Rewind -> rewinding = began // rewind recording arrives with A4
+            is OverlayControl.Turbo -> if (began) session.toggleTurbo(control.bit)
+            OverlayControl.Dpad, is OverlayControl.Button -> Unit
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(ground).testTag("play.root")) {
+        val density = LocalDensity.current
+        val dir = LocalLayoutDirection.current
+        val wi = WindowInsets.safeDrawing
+        val safe = with(density) {
+            val left = wi.getLeft(this, dir).toDp().value
+            val right = wi.getRight(this, dir).toDp().value
+            Insets(
+                top = wi.getTop(this).toDp().value,
+                leading = if (dir == LayoutDirection.Ltr) left else right,
+                bottom = wi.getBottom(this).toDp().value,
+                trailing = if (dir == LayoutDirection.Ltr) right else left,
+            )
+        }
+        val fullW = maxWidth.value
+        val fullH = maxHeight.value
+        val landscape = fullW > fullH
+        val layout = remember(session.fruit, fullW, fullH, safe) {
+            OverlayLayout.make(session.fruit, fullW, fullH, safe)
+        }
+        val region = gameRegion(fullW, fullH, safe, landscape, layout, session.mode)
+
+        AndroidView(
+            factory = { ctx ->
+                GameGLView(ctx, session.loop.frames).apply {
+                    display = session.display
+                    onScale = session::reportScale
+                }
+            },
+            update = { it.mode = session.mode },
+            modifier = Modifier
+                .offset(region.x.dp, region.y.dp)
+                .size(region.width.dp, region.height.dp)
+                .testTag("play.screen"),
+        )
+
+        if (!landscape) {
+            TopBar(
+                session = session,
+                rewinding = rewinding,
+                onPause = { session.pauseShown = true },
+                onRewind = { handle(OverlayControl.Rewind, it) },
+                modifier = Modifier
+                    .offset((safe.leading + Spacing.s16).dp, safe.top.dp)
+                    .size((fullW - safe.leading - safe.trailing - 2 * Spacing.s16).dp, TOP_BAR_HEIGHT.dp),
+            )
+        }
+
+        TouchOverlay(
+            layout = layout,
+            pressed = held,
+            turbo = session.turbo,
+            fastForward = session.fastForward,
+            rewinding = rewinding,
+            // Only Fill lets the picture run under the controls (UI-SPEC 4.2).
+            opacity = if (landscape && session.mode == ScaleMode.FILL) 0.75f else 1f,
+            onInput = { mask ->
+                held = mask
+                session.setInput(mask)
+            },
+            onAction = ::handle,
+        )
+
+        if (showingPause) {
+            PausePanel(
+                session = session,
+                resume = { session.pauseShown = false },
+                quit = quit,
+            )
+        }
+
+        session.error?.let { e ->
+            Box(Modifier.fillMaxSize().background(Palette.scrim.night.color), contentAlignment = Alignment.Center) {
+                Column(
+                    Modifier.background(Ink.shelf).padding(Spacing.s24.dp),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.s16.dp),
+                ) {
+                    ShelfText("The core stopped", TypeScale.titleM)
+                    ShelfText(e.name.lowercase(), TypeScale.dataS, Ink.shelfMuted)
+                    ShelfButton("Quit", quit)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Portrait: below the top bar and above the controls. Landscape: the safe area inside the
+ * symmetric inset, narrowed in Integer mode so the controls never cover the picture.
+ */
+fun gameRegion(fullW: Float, fullH: Float, safe: Insets, landscape: Boolean, layout: OverlayLayout, mode: ScaleMode): LBox {
+    if (landscape) {
+        val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 0f)
+        val safeRect = LBox(i, safe.top, fullW - 2 * i, fullH - safe.top - safe.bottom)
+        if (mode != ScaleMode.INTEGER) return safeRect
+        return layout.clearRegion(safeRect, fullW)
+    }
+    val top = safe.top + TOP_BAR_HEIGHT
+    val bottom = fullH - safe.bottom - layout.reservedBottom
+    return LBox(safe.leading, top, fullW - safe.leading - safe.trailing, maxOf(0f, bottom - top))
+}
+
+@Composable
+private fun TopBar(
+    session: PlaySession,
+    rewinding: Boolean,
+    onPause: () -> Unit,
+    onRewind: (Boolean) -> Unit,
+    modifier: Modifier,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s12.dp)) {
+        ShelfButton("Pause", onPause, Modifier.testTag("play.pause"))
+        Text(
+            "${session.title} · ${"%.1f".format(session.info.fps)} fps",
+            style = TypeScale.dataS.style(),
+            color = Ink.shelfMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        when (session.fruit) {
+            Fruit.CRABAPPLE -> ShelfButton("Rewind", { onRewind(!rewinding) }, Modifier.testTag("play.rewind"), active = rewinding)
+            else -> ShelfButton(
+                "FF", session::toggleFastForward, Modifier.testTag("play.fastForward"), active = session.fastForward,
+            )
+        }
+    }
+}
+
+/** The A2 stand-in for PauseView: Resume and Quit on the shelf, over a scrim. */
+@Composable
+private fun PausePanel(session: PlaySession, resume: () -> Unit, quit: () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().background(ground.copy(alpha = 0.5f)).clickable(onClick = resume),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier.background(Ink.shelf).padding(Spacing.s24.dp).width(280.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s12.dp),
+        ) {
+            ShelfText(session.fruit.title, TypeScale.nameM)
+            ShelfText(session.title, TypeScale.dataS, Ink.shelfMuted)
+            val scale = if (session.mode == ScaleMode.INTEGER) "Integer · ${session.scale}×" else "Fill"
+            ShelfText(scale, TypeScale.dataS, Ink.shelfMuted)
+            ShelfButton("Resume", resume, Modifier.testTag("pause.resume"))
+            ShelfButton("Quit", quit, Modifier.testTag("pause.quit"))
+        }
+    }
+}
+
+@Composable
+private fun ShelfText(text: String, token: TypeToken, color: Color = Ink.shelfInk) {
+    Text(token.cased(text), style = token.style(), color = color)
+}
+
+/** The secondary button on the shelf: ink outline, filled when active (a toggle that's on). */
+@Composable
+private fun ShelfButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false) {
+    Box(
+        modifier
+            .height(Control.c40.dp)
+            .background(if (active) Ink.shelfInk else Color.Transparent)
+            .border(Border.control.dp, Ink.shelfInk)
+            .clickable(onClick = onClick)
+            .padding(horizontal = Spacing.s12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            TypeScale.buttonS.cased(label),
+            style = TypeScale.buttonS.style(),
+            color = if (active) ground else Ink.shelfInk,
+        )
+    }
+}

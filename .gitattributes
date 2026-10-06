@@ -7,3 +7,5 @@ gradlew text eol=lf
 *.ttf binary
 *.otf binary
 *.so binary
+# Byte-identical to fruit-basket-ios/App/Resources/tokens.json (scripts/gen-theme.py --check).
+theme/tokens.json -text
