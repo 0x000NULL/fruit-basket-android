@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -28,6 +29,7 @@ import net.ethanaldrich.fruitbasket.storage.GameStore
 import net.ethanaldrich.fruitbasket.storage.PickedFile
 import net.ethanaldrich.fruitbasket.storage.Prefs
 import net.ethanaldrich.fruitbasket.theme.FruitBasketTheme
+import net.ethanaldrich.fruitbasket.theme.LocalNight
 import java.io.File
 
 /**
@@ -83,6 +85,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             FruitBasketTheme(launcher.prefs.appearance.also { launcher.prefs.version }) {
                 val s = launcher.playing
+                // Status and navigation bar icons follow the theme in effect, not the system's.
+                val night = LocalNight.current
+                SideEffect {
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !night
+                        isAppearanceLightNavigationBars = !night
+                    }
+                }
                 LaunchedEffect(s) {
                     immersive(s != null)
                     s?.let { controller.connectedName?.let { name -> applyController(it, name) } }
