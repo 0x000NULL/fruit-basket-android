@@ -17,8 +17,8 @@ crate-type = ["cdylib", "rlib"]
 # through git and its credential helper, CARGO_NET_GIT_FETCH_WITH_CLI=true).
 # Strawberry (GBA), CORE-ABI v1.0, v1.7.1.
 gba-ffi = { git = "https://github.com/0x000NULL/strawberry", rev = "d79e86a9bbc8dea5c58c637dffcef5ade5766e73" }
-# Crabapple (NES), CORE-ABI v1.0, v0.12.1.
-nes-ffi = { git = "https://github.com/0x000NULL/crabapple", rev = "30d368e3c19bc8e68962e4e1b17a49d68c8e4dd4" }
+# Crabapple (NES), CORE-ABI v1.0, v1.0.0.
+nes-ffi = { git = "https://github.com/0x000NULL/crabapple", rev = "78914213976bdd5f147266f63eee88601a3f9fbf" }
 # Olive (Game Boy / Color), CORE-ABI v1.1 (prefix fb_gb_), v0.3.0.
 olive-ffi = { git = "https://github.com/0x000NULL/olive", rev = "100f8e33a0f3daa6b132625305f0c77fc5bcea78" }
 # Mulberry (SNES), CORE-ABI v1.1 (prefix fb_snes_), v0.3.1.

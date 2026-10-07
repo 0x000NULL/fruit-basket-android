@@ -16,7 +16,7 @@ class NativeBuildTest {
         for (v in listOf(NativeBuild.nesVersion(), NativeBuild.gbVersion(), NativeBuild.snesVersion())) {
             assertTrue(v, Regex("""\d+\.\d+\.\d+\+[0-9a-f]{7}""").matches(v))
         }
-        assertTrue(NativeBuild.nesVersion().endsWith("+489e702"))
+        assertTrue(NativeBuild.nesVersion().endsWith("+a1e3fab"))
         assertTrue(NativeBuild.gbVersion().endsWith("+ac01397"))
         assertTrue(NativeBuild.snesVersion().endsWith("+fbb2790"))
     }

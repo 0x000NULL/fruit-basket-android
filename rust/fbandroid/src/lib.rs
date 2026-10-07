@@ -145,7 +145,7 @@ mod tests {
             assert!(!v.contains('\0'), "{v:?}");
         }
         assert_eq!(gba_version(), "1.7.1+064d643");
-        assert!(nes_version().ends_with("+489e702"), "{}", nes_version());
+        assert!(nes_version().ends_with("+a1e3fab"), "{}", nes_version());
         assert!(gb_version().ends_with("+ac01397"), "{}", gb_version());
         assert!(snes_version().ends_with("+fbb2790"), "{}", snes_version());
     }
