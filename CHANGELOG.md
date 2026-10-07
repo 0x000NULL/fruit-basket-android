@@ -2,9 +2,25 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
-## Unreleased
+## v0.3.0
 
-- The NES core is Crabapple v1.0.0 (no emulation changes from v0.12.1).
+Pear, No. 10: the Nintendo DS, the fifth fruit in the basket.
+
+- `.nds` games, loose or in a zip, in their own Pear library. Battery saves sit beside the game
+  as `.sav`.
+- Both screens: stacked in portrait; in landscape the top screen large with the touch screen
+  beside it (the default) or the two side by side, picked in Pause › Screens in landscape and
+  remembered for every DS game. Integer and Fill work as for the other fruits.
+- The bottom screen is a touch screen: a finger on it that isn't on a control is the stylus.
+  It works with the touch controls hidden for a game controller too.
+- Pause › Close lid / Open lid: games that support it go to sleep while the lid is shut.
+- DS touch controls with L, R, X and Y. No fast-forward or rewind for DS.
+- Saves restore even before a DS game has said how big its save chip is, and Pause shows
+  ".sav written" once it has. A save of a non-standard size (such as a DeSmuME `.dsv`) is
+  ignored and the game boots without it.
+- The emulation thread runs at a higher priority, for steadier frames on every fruit.
+- The NES core is Crabapple v1.0.0 (no emulation changes from v0.12.1). The DS core is Pear
+  v0.1.1.
 
 ## v0.2.1
 
