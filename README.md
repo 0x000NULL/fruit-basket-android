@@ -9,6 +9,7 @@ it file for file: the same Rust cores, linked in-process through one JNI library
 **Status (2026-10-06):** **v0.2.1** is live on projects.ethanaldrich.net as a signed APK
 (Android 10 or newer, arm64 phones; x86_64 for emulators). No Play Store. v0.2.0 added in-app
 updates, and a phone has updated itself from v0.2.0 to v0.2.1, the end-to-end proof.
+main also pins Crabapple v1.0.0 (unreleased).
 Releases: v0.1.0 (`bdcd88b`), v0.2.0 (`d4335eb`), v0.2.1 (`8af8b55`); notes in
 [CHANGELOG.md](CHANGELOG.md). History, decisions and what's next: [docs/PLAN.md](docs/PLAN.md).
 How to build, test and release: [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -2,6 +2,10 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
+## Unreleased
+
+- The NES core is Crabapple v1.0.0 (no emulation changes from v0.12.1).
+
 ## v0.2.1
 
 - Tests in-app updates: the first release to arrive through v0.2.0's update check, end to end
