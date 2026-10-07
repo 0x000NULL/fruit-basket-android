@@ -42,6 +42,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 /** Marks the screenshot tour, which `connectedDebugAndroidTest` skips (run it with scripts/screenshot-tour.sh). */
 @Retention(AnnotationRetention.RUNTIME)
@@ -335,6 +337,9 @@ class ScreenshotTour {
         shot("40h-pear-library")
     }
 
+    /** A manifest's `generated`: UTC, whole seconds (`YYYY-MM-DDTHH:MM:SSZ`). */
+    private fun generatedAt(t: Instant): String = t.truncatedTo(ChronoUnit.SECONDS).toString()
+
     /** Pause's lid button text ("Close lid" / "Open lid"). */
     private fun lidLabel(): String? =
         compose.onAllNodesWithText("lid", substring = true, ignoreCase = true, useUnmergedTree = true)
@@ -354,7 +359,12 @@ class ScreenshotTour {
         TestServer().use { server ->
             val apk = appApk().readBytes()
             server.serve("app.apk", TestServer.Route({ apk }, slow = true))
-            val json = manifestJson(BuildConfig.VERSION_CODE.toLong(), server.url("app.apk"), apk.size.toLong(), sha256(apk))
+            // Dated now: launch() lets the app's own daily check reach the live site, whose list
+            // then counts as seen, and an older list is refused (a fixed date went stale).
+            val json = manifestJson(
+                BuildConfig.VERSION_CODE.toLong(), server.url("app.apk"), apk.size.toLong(), sha256(apk),
+                generated = generatedAt(Instant.now()),
+            )
             server.serve("update.json", json)
             server.serve("update.json.minisig", key.sign(json).toByteArray())
             val prefs = Prefs(target.getSharedPreferences("settings", Context.MODE_PRIVATE))
@@ -406,9 +416,10 @@ class ScreenshotTour {
             setAppearance("Paper")
 
             // Settings › About › Check now, when the site names the installed version.
+            val tomorrow = generatedAt(Instant.now().plus(1, ChronoUnit.DAYS))
             val current = manifestJson(
                 BuildConfig.VERSION_CODE - 1L, server.url("app.apk"), apk.size.toLong(), sha256(apk),
-                generated = "2026-10-08T12:00:00Z", versionName = "0.2.0",
+                generated = tomorrow, versionName = "0.2.0",
             )
             server.serve("update.json", current)
             server.serve("update.json.minisig", key.sign(current).toByteArray())
@@ -419,7 +430,7 @@ class ScreenshotTour {
             shot("67-update-settings-up-to-date")
 
             // ...and when the list fails its signature: nothing is offered.
-            val forged = current.decodeToString().replace("2026-10-08T12:00:00Z", "2026-10-09T12:00:00Z").toByteArray()
+            val forged = current.decodeToString().replace(tomorrow, generatedAt(Instant.now().plus(2, ChronoUnit.DAYS))).toByteArray()
             server.serve("update.json", forged)
             node("settings.updates.check").performClick()
             awaitUpdate(updater!!) { it is UpdateState.CheckFailed }
