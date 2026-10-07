@@ -134,7 +134,8 @@ abstract class CopyTestRoms : DefaultTask() {
     fun copy() {
         fs.sync {
             from(roms.asFileTree.matching {
-                include("gba/*.gba", "nes/*.nes", "gb/*.gb", "gb/*.gbc", "snes/*.sfc")
+                // The DS ROM carries its notices (the BlocksDS libraries inside the binary).
+                include("gba/*.gba", "nes/*.nes", "gb/*.gb", "gb/*.gbc", "snes/*.sfc", "nds/*.nds", "nds/NOTICE", "nds/LICENSE-pear")
             })
             into(outputDir.dir("test-roms"))
         }

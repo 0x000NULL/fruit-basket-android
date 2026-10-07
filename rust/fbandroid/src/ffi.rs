@@ -1,4 +1,4 @@
-//! One Rust trait over the four `fb_<x>_*` function sets, so the JNI glue (`bridge.rs`) is
+//! One Rust trait over the five `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core), so the JNI glue (`bridge.rs`) is
 //! written once. Each impl maps the trait 1:1 onto its crate's CORE-ABI functions; nothing is
 //! added or reinterpreted here. The crates' own `FbStatus` / `FbInfo` / `FbDisplay` types are
 //! flattened to `u32`s, which `lib.rs` const-asserts are identical across the crates.
@@ -87,6 +87,7 @@ macro_rules! impl_ffi {
         state_save: $state_save:ident, state_load: $state_load:ident,
         buffer_free: $buffer_free:ident
         $(, v1_1 { display: $display:ident, frame_size: $frame_size:ident })?
+        $(, v1_2 { screens: $screens:ident, set_touch: $set_touch:ident, set_lid: $set_lid:ident })?
     ) => {
         pub struct $ty;
 
@@ -176,7 +177,41 @@ macro_rules! impl_ffi {
                 unsafe { $krate::$state_load(core.cast(), ptr_or_null(data), data.len()) as Status }
             }
         }
+
+        $(
+            #[allow(unused_unsafe)]
+            impl FfiV12 for $ty {
+                unsafe fn screens(core: Handle) -> [u32; 21] {
+                    let s = unsafe { $krate::$screens(core.cast()) };
+                    let mut out = [0u32; 21];
+                    out[0] = s.count;
+                    for (i, r) in s.screen.iter().enumerate() {
+                        out[1 + i * 5..6 + i * 5].copy_from_slice(&[r.x, r.y, r.w, r.h, r.touch]);
+                    }
+                    out
+                }
+                unsafe fn set_touch(core: Handle, down: bool, x: i32, y: i32) {
+                    unsafe { $krate::$set_touch(core.cast(), down, x, y) }
+                }
+                unsafe fn set_lid(core: Handle, closed: bool) {
+                    unsafe { $krate::$set_lid(core.cast(), closed) }
+                }
+            }
+        )?
     };
+}
+
+/// CORE-ABI v1.2: multi-screen frames, a touch screen and a lid (Pear).
+///
+/// # Safety
+/// As for [`Ffi`].
+pub trait FfiV12: Ffi {
+    /// `FbScreens` flattened: `count`, then four `FbScreenRect`s of x, y, w, h, touch. Unused
+    /// entries are zero.
+    unsafe fn screens(core: Handle) -> [u32; 21];
+    /// The stylus, in the touch screen's own pixels; `down = false` lifts it.
+    unsafe fn set_touch(core: Handle, down: bool, x: i32, y: i32);
+    unsafe fn set_lid(core: Handle, closed: bool);
 }
 
 impl_ffi!(
@@ -227,6 +262,20 @@ impl_ffi!(
     state_save: fb_snes_state_save, state_load: fb_snes_state_load,
     buffer_free: fb_snes_buffer_free,
     v1_1 { display: fb_snes_display, frame_size: fb_snes_frame_size }
+);
+
+impl_ffi!(
+    Pear, pear_ffi, minor: pear_ffi::fb_pear_abi_minor(),
+    abi_version: fb_pear_abi_version,
+    create: fb_pear_create, destroy: fb_pear_destroy, info: fb_pear_info,
+    reset: fb_pear_reset, run_frame: fb_pear_run_frame, framebuffer: fb_pear_framebuffer,
+    audio_read: fb_pear_audio_read, set_input: fb_pear_set_input,
+    sram_size: fb_pear_sram_size, sram_read: fb_pear_sram_read, sram_write: fb_pear_sram_write,
+    sram_dirty: fb_pear_sram_dirty,
+    state_save: fb_pear_state_save, state_load: fb_pear_state_load,
+    buffer_free: fb_pear_buffer_free,
+    v1_1 { display: fb_pear_display, frame_size: fb_pear_frame_size },
+    v1_2 { screens: fb_pear_screens, set_touch: fb_pear_set_touch, set_lid: fb_pear_set_lid }
 );
 
 /// `fb_snes_cart_chip` as a Rust string ("" for none or a NULL core).

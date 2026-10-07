@@ -104,6 +104,7 @@ dependencies = [
  "minisign-verify",
  "nes-ffi",
  "olive-ffi",
+ "pear-ffi",
  "snes-ffi",
 ]
 
@@ -315,6 +316,32 @@ checksum = "f8ed6a7761f76e3b9f92dfb0a60a6a6477c61024b775147ff0973a02653abaf2"
 dependencies = [
  "digest",
  "hmac",
+]
+
+[[package]]
+name = "pear-arm"
+version = "0.1.1"
+source = "git+https://github.com/0x000NULL/pear?rev=7a3253478b1e300e30f4af49d2029c087a269ed8#7a3253478b1e300e30f4af49d2029c087a269ed8"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "pear-core"
+version = "0.1.1"
+source = "git+https://github.com/0x000NULL/pear?rev=7a3253478b1e300e30f4af49d2029c087a269ed8#7a3253478b1e300e30f4af49d2029c087a269ed8"
+dependencies = [
+ "bincode",
+ "pear-arm",
+ "serde",
+]
+
+[[package]]
+name = "pear-ffi"
+version = "0.1.1"
+source = "git+https://github.com/0x000NULL/pear?rev=7a3253478b1e300e30f4af49d2029c087a269ed8#7a3253478b1e300e30f4af49d2029c087a269ed8"
+dependencies = [
+ "pear-core",
 ]
 
 [[package]]

@@ -5,7 +5,7 @@
 #   scripts/fetch-test-roms.sh /tmp/test-roms && export FB_TEST_ROMS=/tmp/test-roms
 #
 # All are free test ROMs (MIT), the same files and commits fruit-basket-ios/test-roms/README.md
-# lists. They are never committed here.
+# lists. They are never committed here. The Pear ones need $FB_DEPS_TOKEN (read on 0x000NULL/pear).
 set -euo pipefail
 out="${1:-build/test-roms}"
 
@@ -16,6 +16,12 @@ roms=(
   "gb/dmg-acid2.gb|464e14b7d42e7feea0b7ede42be7071dc88913f75b9ffa444299424b63d1dff1|https://github.com/mattcurrie/dmg-acid2/releases/download/v1.0/dmg-acid2.gb"
   "gb/cgb-acid2.gbc|197fb0bcec544f0400527fc707e0a94f55435974986e6986b424ace5de81720e|https://github.com/mattcurrie/cgb-acid2/releases/download/v1.1/cgb-acid2.gbc"
   "snes/hdma-2100-glitch-2ch-0a.sfc|f017025218801ca4bd1ee4369c88921a48678130ef3bf54e15788bd2814f1074|https://gitlab.com/higan/snes-test-roms/-/raw/26e8aa9/undisbeliever-inidisp/hdma-2100-glitch-2ch-0a.sfc"
+  # Pear's own MIT tests/roms/hello (hello.nds), attached to the private pear v0.1.1 release,
+  # so these go through the API with $FB_DEPS_TOKEN. Named as in fruit-basket-ios/test-roms/nds;
+  # NOTICE (the BlocksDS libraries inside the binary) and LICENSE-pear travel with the ROM.
+  "nds/pear-hello.nds|1fc2b9acbdb03ac1967e8506ad8db78e57d25d1dbdef472d64931064d2ceb301|https://api.github.com/repos/0x000NULL/pear/releases/assets/619975051"
+  "nds/NOTICE|b82af700cf5dccca30cd280cb5478f73ffced657700699aad8bc7f793e9b3eea|https://api.github.com/repos/0x000NULL/pear/releases/assets/619975054"
+  "nds/LICENSE-pear|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/pear/releases/assets/619975047"
 )
 
 for entry in "${roms[@]}"; do
@@ -25,7 +31,16 @@ for entry in "${roms[@]}"; do
   if [[ -f "$dest" ]] && echo "$sum  $dest" | sha256sum -c --status; then
     continue
   fi
-  curl -sSfL --retry 3 -o "$dest.part" "$url"
+  if [[ "$url" == https://api.github.com/* ]]; then
+    if [[ -z "${FB_DEPS_TOKEN:-}" ]]; then
+      echo "::error::$path is a private release asset; FB_DEPS_TOKEN is not set" >&2
+      exit 1
+    fi
+    curl -sSfL --retry 3 -o "$dest.part" -H "Accept: application/octet-stream" \
+      -H "Authorization: Bearer $FB_DEPS_TOKEN" "$url"
+  else
+    curl -sSfL --retry 3 -o "$dest.part" "$url"
+  fi
   if ! echo "$sum  $dest.part" | sha256sum -c --status; then
     echo "::error::$path does not match its pinned sha256 ($url)" >&2
     rm -f "$dest.part"

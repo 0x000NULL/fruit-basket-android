@@ -326,6 +326,35 @@ pub mod gb {
     }
 }
 
+pub mod pear {
+    use crate::ffi::FfiV12;
+
+    jni_core!(ffi::Pear, "net.ethanaldrich.fruitbasket.core.PearNative");
+
+    /// `fb_pear_screens` (CORE-ABI v1.2) into `out[0..21]`: count, then four rects of x, y, w,
+    /// h, touch.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.PearNative")]
+    pub fn screens<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, out: JIntArray<'c>) {
+        env.with_env(|env| -> jni::errors::Result<()> {
+            let s = unsafe { ffi::Pear::screens(handle(h)) };
+            out.set_region(env, 0, &s.map(|v| v as jint))
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    /// `fb_pear_set_touch`: the stylus in touch-screen pixels; `down = false` lifts it.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.PearNative")]
+    pub fn set_touch<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, down: jboolean, x: jint, y: jint) {
+        unsafe { ffi::Pear::set_touch(handle(h), down, x, y) }
+    }
+
+    /// `fb_pear_set_lid`: true shuts the lid.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.PearNative")]
+    pub fn set_lid<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, closed: jboolean) {
+        unsafe { ffi::Pear::set_lid(handle(h), closed) }
+    }
+}
+
 pub mod snes {
     jni_core!(ffi::Snes, "net.ethanaldrich.fruitbasket.core.SnesNative");
 

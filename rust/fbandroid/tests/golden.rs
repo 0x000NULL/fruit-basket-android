@@ -3,7 +3,7 @@
 //! `CoreTests.swift`); the instrumented test checks them again on the emulator, so a mismatch
 //! between host and device points at the platform, not the core.
 
-use fbandroid::{gba_ffi, nes_ffi, olive_ffi, snes_ffi};
+use fbandroid::{gba_ffi, nes_ffi, olive_ffi, pear_ffi, snes_ffi};
 use std::path::PathBuf;
 use std::ptr::null;
 
@@ -288,7 +288,157 @@ fn goldens_through_the_ffi_trait() {
             SNES_INIDISP_FRAMES,
             SNES_INIDISP_HASH,
         );
+        check::<ffi::Pear>("nds/pear-hello.nds", NDS_HELLO_FRAMES, NDS_HELLO_HASH);
         assert_eq!(ffi::Gba::create(&[0; 4096], &[]), Err(ffi::ERR_ROM));
         assert!(ffi::Gba::create(&[], &[]).is_err());
+        // pear v0.1.1 accepts 4096 zero bytes (CORE-ABI v1.2, Open points): use the 0xA5 fill.
+        assert_eq!(ffi::Pear::create(&[0xA5; 0x8000], &[]), Err(ffi::ERR_ROM));
+    }
+}
+
+// Pear (Nintendo DS, CORE-ABI v1.2): Pear's own MIT hello.nds, as pear-hello.nds (fetched from
+// the pear v0.1.1 release in CI). The hash is pear's golden over the whole stacked 256x384 frame;
+// the ROM counts frames on the top screen, so the frame count is part of the golden.
+pub const NDS_HELLO_FRAMES: usize = 60;
+pub const NDS_HELLO_HASH: u64 = 0xc3f6_e200_6a48_abcd;
+
+#[test]
+fn nds_hello_framebuffer_hash() {
+    let rom = std::fs::read(test_rom("nds/pear-hello.nds")).unwrap();
+    unsafe {
+        let mut st = pear_ffi::FbStatus::ErrPanic;
+        let core = pear_ffi::fb_pear_create(rom.as_ptr(), rom.len(), null(), 0, &mut st);
+        assert!(!core.is_null(), "{st:?}");
+
+        // CORE-ABI facts for the DS: one stacked frame, fixed size, square pixels.
+        let i = pear_ffi::fb_pear_info(core);
+        assert_eq!(
+            (
+                i.width,
+                i.height,
+                i.fps_num,
+                i.fps_den,
+                i.sample_rate,
+                i.ports
+            ),
+            (256, 384, 16_756_991, 280_095, 48_000, 1)
+        );
+        let d = pear_ffi::fb_pear_display(core);
+        assert_eq!(
+            (
+                d.base_width,
+                d.base_height,
+                d.max_width,
+                d.max_height,
+                d.tv_par_num,
+                d.tv_par_den,
+                d.flags
+            ),
+            (256, 384, 256, 384, 1, 1, 0)
+        );
+        // v1.2: two screens, top then bottom; the bottom one takes touches.
+        let s = pear_ffi::fb_pear_screens(core);
+        assert_eq!(s.count, 2);
+        let rect = |r: pear_ffi::FbScreenRect| (r.x, r.y, r.w, r.h, r.touch);
+        assert_eq!(rect(s.screen[0]), (0, 0, 256, 192, 0));
+        assert_eq!(rect(s.screen[1]), (0, 192, 256, 192, 1));
+        assert_eq!(rect(s.screen[2]), (0, 0, 0, 0, 0));
+        // A DS header doesn't give the save size: 0 until the game touches the chip.
+        assert_eq!(pear_ffi::fb_pear_sram_size(core), 0);
+
+        for _ in 0..NDS_HELLO_FRAMES {
+            assert_eq!(pear_ffi::fb_pear_run_frame(core), pear_ffi::FbStatus::Ok);
+        }
+        let (mut w, mut h) = (0u32, 0u32);
+        pear_ffi::fb_pear_frame_size(core, &mut w, &mut h);
+        assert_eq!((w, h), (256, 384));
+        let px =
+            std::slice::from_raw_parts(pear_ffi::fb_pear_framebuffer(core), (w * h * 4) as usize);
+        let hash = fnv1a64(px);
+        let top = fnv1a64(&px[..px.len() / 2]);
+        let bottom = fnv1a64(&px[px.len() / 2..]);
+        pear_ffi::fb_pear_destroy(core);
+        eprintln!(
+            "pear-hello.nds after {NDS_HELLO_FRAMES} frames: {hash:#018x} (top {top:#018x}, bottom {bottom:#018x})"
+        );
+        assert_ne!(top, bottom, "each screen has its own console");
+        assert_eq!(hash, NDS_HELLO_HASH, "got {hash:#018x}");
+    }
+}
+
+/// v1.2 save restore (rule b): before the first frame a standard size fixes the chip, so the
+/// app restores without waiting for `sram_size`; any other length is refused and leaves the chip
+/// unsized.
+#[test]
+fn nds_save_restores_before_the_size_is_known() {
+    let rom = std::fs::read(test_rom("nds/pear-hello.nds")).unwrap();
+    unsafe {
+        let mut st = pear_ffi::FbStatus::ErrPanic;
+        let core = pear_ffi::fb_pear_create(rom.as_ptr(), rom.len(), null(), 0, &mut st);
+        assert!(!core.is_null(), "{st:?}");
+        let odd = vec![0x5au8; 8192 + 122];
+        assert_eq!(
+            pear_ffi::fb_pear_sram_write(core, odd.as_ptr(), odd.len()),
+            pear_ffi::FbStatus::ErrArg
+        );
+        assert_eq!(pear_ffi::fb_pear_sram_size(core), 0);
+        let save: Vec<u8> = (0..8192u32).map(|i| (i * 7) as u8).collect();
+        assert_eq!(
+            pear_ffi::fb_pear_sram_write(core, save.as_ptr(), save.len()),
+            pear_ffi::FbStatus::Ok
+        );
+        assert_eq!(pear_ffi::fb_pear_sram_size(core), save.len());
+        let mut back = vec![0u8; save.len()];
+        assert_eq!(
+            pear_ffi::fb_pear_sram_read(core, back.as_mut_ptr(), back.len()),
+            save.len()
+        );
+        assert_eq!(back, save);
+        pear_ffi::fb_pear_destroy(core);
+    }
+}
+
+/// The v1.2 calls through `fbandroid::ffi::FfiV12`, the trait the JNI glue calls: the flattened
+/// screens, and the lid (rule e: a black frame while shut, the picture back once open).
+#[test]
+fn nds_v1_2_through_the_ffi_trait() {
+    use fbandroid::ffi::{self, Ffi, FfiV12};
+
+    let rom = std::fs::read(test_rom("nds/pear-hello.nds")).unwrap();
+    unsafe {
+        let core = ffi::Pear::create(&rom, &[]).unwrap();
+        let s = ffi::Pear::screens(core);
+        assert_eq!(s[0], 2);
+        assert_eq!(&s[1..6], &[0, 0, 256, 192, 0]);
+        assert_eq!(&s[6..11], &[0, 192, 256, 192, 1]);
+        assert!(s[11..].iter().all(|&v| v == 0));
+        assert_eq!(ffi::Pear::screens(std::ptr::null_mut())[0], 0);
+
+        for _ in 0..NDS_HELLO_FRAMES {
+            ffi::Pear::run_frame(core);
+        }
+        ffi::Pear::set_touch(core, true, 100, 50);
+        ffi::Pear::set_touch(core, false, 0, 0);
+        ffi::Pear::set_lid(core, true);
+        for _ in 0..10 {
+            assert_eq!(ffi::Pear::run_frame(core), ffi::OK);
+        }
+        assert!(
+            ffi::Pear::frame(core)
+                .chunks(4)
+                .all(|p| p == [0, 0, 0, 255]),
+            "lid shut: black frame"
+        );
+        ffi::Pear::set_lid(core, false);
+        for _ in 0..30 {
+            ffi::Pear::run_frame(core);
+        }
+        assert!(
+            ffi::Pear::frame(core)
+                .chunks(4)
+                .any(|p| p != [0, 0, 0, 255]),
+            "lid open: the picture is back"
+        );
+        ffi::Pear::destroy(core);
     }
 }
