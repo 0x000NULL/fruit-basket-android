@@ -57,6 +57,9 @@ annotation class Tour
  *
  * Each test starts from a clean app: no games, saves or settings, then (except First run) the
  * six free test ROMs copied into `files/<Fruit>/games/`, like iOS `-fb-reset -fb-seed-test-roms`.
+ * The app's own update check never reaches the live site: every launch points it at [site], a
+ * local list signed with a throwaway key that names this build (up to date), so a site deploy
+ * can't change a shot or fail the tour.
  */
 @Tour
 @RunWith(AndroidJUnit4::class)
@@ -70,10 +73,27 @@ class ScreenshotTour {
     private val outDir = File(target.getExternalFilesDir(null), "tour").apply { mkdirs() }
     private var scenario: ActivityScenario<MainActivity>? = null
 
+    /** The stand-in for projects.ethanaldrich.net during every tour. */
+    private val site = TestServer()
+    private val siteKey = ThrowawayKey()
+
+    @Before
+    fun serveSite() {
+        // An hour old, so updateTour's own lists (dated now) are newer than it.
+        val json = manifestJson(
+            BuildConfig.VERSION_CODE.toLong(), site.url("app.apk"), 1, "a".repeat(64),
+            generated = generatedAt(Instant.now().minus(1, ChronoUnit.HOURS)),
+            versionName = BuildConfig.VERSION_NAME,
+        )
+        site.serve("update.json", json)
+        site.serve("update.json.minisig", siteKey.sign(json).toByteArray())
+    }
+
 
     @After
     fun tearDown() {
         scenario?.close()
+        site.close()
         shell("settings put system font_scale 1.0")
     }
 
@@ -359,8 +379,7 @@ class ScreenshotTour {
         TestServer().use { server ->
             val apk = appApk().readBytes()
             server.serve("app.apk", TestServer.Route({ apk }, slow = true))
-            // Dated now: launch() lets the app's own daily check reach the live site, whose list
-            // then counts as seen, and an older list is refused (a fixed date went stale).
+            // Dated now, newer than the launch check's list ([site]): an older list is refused.
             val json = manifestJson(
                 BuildConfig.VERSION_CODE.toLong(), server.url("app.apk"), apk.size.toLong(), sha256(apk),
                 generated = generatedAt(Instant.now()),
@@ -463,6 +482,11 @@ class ScreenshotTour {
     private fun launch(seed: Boolean) {
         target.filesDir.listFiles()?.forEach { it.deleteRecursively() }
         target.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
+        // The launch check reads the local list, never the live site (debug builds only).
+        Prefs(target.getSharedPreferences("settings", Context.MODE_PRIVATE)).apply {
+            debugUpdateUrl = site.url("update.json")
+            debugUpdateKey = siteKey.publicKey
+        }
         if (seed) {
             for ((rom, fruit) in SEEDS) {
                 val folder = File(target.filesDir, "$fruit/games").apply { mkdirs() }
