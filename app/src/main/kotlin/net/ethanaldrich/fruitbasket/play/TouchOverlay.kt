@@ -47,7 +47,8 @@ import net.ethanaldrich.fruitbasket.theme.style
  * from the [OverlayLayout] in shelf ink on the dark Play ground, and one pointer handler tracks
  * every finger. Buttons and the d-pad feed the input mask on every change; Pause, FF and Turbo
  * fire on touch-down; Rewind is active while held. The overlay must fill the full screen, the
- * space the layout's dp coordinates use.
+ * space the layout's dp coordinates use. With a [stylus] (Pear), a finger that lands on no control
+ * goes to the touch screen if it's there.
  */
 @Composable
 fun TouchOverlay(
@@ -59,6 +60,7 @@ fun TouchOverlay(
     modifier: Modifier = Modifier,
     opacity: Float = 1f,
     haptics: Boolean = true,
+    stylus: Stylus? = null,
     onInput: (InputMask) -> Unit,
     onAction: (OverlayControl, began: Boolean) -> Unit,
 ) {
@@ -68,6 +70,7 @@ fun TouchOverlay(
     val currentOnInput by rememberUpdatedState(onInput)
     val currentOnAction by rememberUpdatedState(onAction)
     val currentHaptics by rememberUpdatedState(haptics)
+    val currentStylus by rememberUpdatedState(stylus)
     val measurer = rememberTextMeasurer()
     val nameM = TypeScale.nameM.style()
     val nameS = TypeScale.nameS.style()
@@ -91,10 +94,22 @@ fun TouchOverlay(
                     while (true) {
                         val event = awaitPointerEvent()
                         val lay = currentLayout
+                        val pen = currentStylus
                         for (change in event.changes) {
                             val p = Pt(change.position.x / density.density, change.position.y / density.density)
+                            if (pen != null && pen.owns(change.id)) {
+                                // The stylus finger: it follows the finger until it lifts.
+                                if (change.pressed) pen.move(change.id, p.x, p.y) else pen.up(change.id)
+                                change.consume()
+                                continue
+                            }
                             if (change.pressed && !change.previousPressed) {
                                 val control = lay.control(p)
+                                // A touch no control claims may be the stylus (UI-SPEC 13).
+                                if (control == null && pen != null && pen.down(change.id, p.x, p.y)) {
+                                    change.consume()
+                                    continue
+                                }
                                 val action = when (control) {
                                     OverlayControl.Pause, OverlayControl.FastForward, OverlayControl.Rewind,
                                     is OverlayControl.Turbo -> control

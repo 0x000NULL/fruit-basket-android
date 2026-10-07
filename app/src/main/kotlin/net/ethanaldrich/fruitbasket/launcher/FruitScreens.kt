@@ -110,7 +110,6 @@ enum class GrowingFruit(val title: String, val console: String, val icon: Int) {
     FIG("Fig", "PS1", R.drawable.icon_fig),
     STARFRUIT("Starfruit", "N64", R.drawable.icon_starfruit),
     MANGOSTEEN("Mangosteen", "GameCube", R.drawable.icon_mangosteen),
-    PEAR("Pear", "DS · DSi", R.drawable.icon_pear),
 }
 
 private fun fold(s: String) =

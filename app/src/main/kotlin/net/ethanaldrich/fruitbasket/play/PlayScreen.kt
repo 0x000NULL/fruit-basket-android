@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -52,6 +53,7 @@ import net.ethanaldrich.fruitbasket.layout.Insets
 import net.ethanaldrich.fruitbasket.layout.SymmetricInsets
 import net.ethanaldrich.fruitbasket.render.GameGLView
 import net.ethanaldrich.fruitbasket.render.ScaleMode
+import net.ethanaldrich.fruitbasket.render.ScreenArrangement
 import net.ethanaldrich.fruitbasket.theme.Border
 import net.ethanaldrich.fruitbasket.theme.Control
 import net.ethanaldrich.fruitbasket.theme.Ink
@@ -83,10 +85,15 @@ fun PlayScreen(
     val controlOpacity = prefs?.controlOpacity ?: 1f
     val controlHaptics = prefs?.controlHaptics ?: true
     var showingControls by remember { mutableStateOf(false) }
+    // Pear: the stylus on the bottom screen (UI-SPEC 13).
+    val stylus = remember(session) { if (session.hasTouchScreen) Stylus(session.screenMap, session::setStylus) else null }
 
     LaunchedEffect(showingPause) {
         session.paused = showingPause
-        if (showingPause) session.releaseAll()
+        if (showingPause) {
+            session.releaseAll()
+            stylus?.lift() // Pause and backgrounding lift the pen
+        }
     }
     // The Saved toast lasts 4 s; until then its slot's old files are kept for Undo (UI-SPEC 4.5).
     LaunchedEffect(session.savedToast?.id) {
@@ -132,17 +139,22 @@ fun PlayScreen(
             OverlayLayout.make(session.fruit, fullW, fullH, safe)
         }
         val region = gameRegion(fullW, fullH, safe, landscape, layout, session.mode, controlsHidden = hidden)
+        stylus?.region = region
 
         AndroidView(
             factory = { ctx ->
                 GameGLView(ctx, session.loop.frames).apply {
                     display = session.display
+                    screens = session.screens
+                    screenMap = session.screenMap
                     onScale = session::reportScale
                 }
             },
             update = {
                 it.mode = session.mode
                 it.par = session.par
+                // Portrait stacks the DS screens; landscape uses the Pause › Screens choice.
+                it.arrangement = if (landscape) session.landscapeScreens else ScreenArrangement.STACKED
             },
             modifier = Modifier
                 .offset(region.x.dp, region.y.dp)
@@ -150,13 +162,20 @@ fun PlayScreen(
                 .testTag("play.screen"),
         )
         // A tap on the picture brings hidden touch controls back (UI-SPEC 4.6). The GL view
-        // doesn't take touches, so a transparent layer over it does.
+        // doesn't take touches, so a transparent layer over it does. Pear's touch screen keeps
+        // taking the stylus there; a tap anywhere else brings the controls back.
         if (hidden) {
             Box(
                 Modifier
                     .offset(region.x.dp, region.y.dp)
                     .size(region.width.dp, region.height.dp)
-                    .clickable { session.controlsHidden = false },
+                    .then(
+                        if (stylus == null) {
+                            Modifier.clickable { session.controlsHidden = false }
+                        } else {
+                            Modifier.pointerInput(stylus) { stylusOrShowControls(stylus, region) { session.controlsHidden = false } }
+                        },
+                    ),
             )
         }
 
@@ -170,6 +189,7 @@ fun PlayScreen(
                 // Only Fill lets the picture run under the controls (UI-SPEC 4.2).
                 opacity = controlOpacity * (if (landscape && session.mode == ScaleMode.FILL) 0.75f else 1f),
                 haptics = controlHaptics,
+                stylus = stylus,
                 onInput = session::setTouch,
                 onAction = ::handle,
             )
@@ -243,6 +263,32 @@ fun PlayScreen(
 }
 
 /**
+ * With the touch controls hidden (Pear): a finger on the touch screen is the stylus; a tap
+ * anywhere else brings the controls back. Positions arrive relative to the game region.
+ */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.stylusOrShowControls(
+    stylus: Stylus,
+    region: LBox,
+    showControls: () -> Unit,
+) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent()
+            for (change in event.changes) {
+                // The overlay's full-screen dp space, as the Stylus expects.
+                val x = region.x + change.position.x / density
+                val y = region.y + change.position.y / density
+                when {
+                    stylus.owns(change.id) -> if (change.pressed) stylus.move(change.id, x, y) else stylus.up(change.id)
+                    change.pressed && !change.previousPressed -> if (!stylus.down(change.id, x, y)) showControls()
+                }
+                change.consume()
+            }
+        }
+    }
+}
+
+/**
  * Portrait: below the top bar and above the controls. Landscape: the safe area inside the
  * symmetric inset, narrowed in Integer mode so the controls never cover the picture.
  */
@@ -301,6 +347,8 @@ private fun TopBar(
                     },
                 active = rewinding,
             )
+            // No fast-forward or rewind for DS; keep the title centred (UI-SPEC 13).
+            Fruit.PEAR -> Spacer(Modifier.size(Control.c44.dp, Control.c40.dp))
             else -> ShelfButton(
                 "FF", session::toggleFastForward, Modifier.testTag("play.fastForward"), active = session.fastForward,
             )

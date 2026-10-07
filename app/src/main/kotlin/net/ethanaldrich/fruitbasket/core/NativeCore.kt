@@ -3,7 +3,7 @@ package net.ethanaldrich.fruitbasket.core
 import java.nio.ByteBuffer
 
 /**
- * CORE-ABI v1.0/v1.1 over JNI: one `object` per fruit, each mapping 1:1 onto `fb_<x>_*`
+ * CORE-ABI v1.0/v1.1/v1.2 over JNI: one `object` per fruit, each mapping 1:1 onto `fb_<x>_*`
  * (rust/fbandroid/src/bridge.rs). The `FruitCore` classes wrap these; nothing else should call
  * them.
  *
@@ -16,7 +16,7 @@ import java.nio.ByteBuffer
 interface NativeCore {
     fun abiVersion(): Int
 
-    /** 0 for a v1.0 core, 1 for v1.1. */
+    /** 0 for a v1.0 core, 1 for v1.1, 2 for v1.2. */
     fun abiMinor(): Int
 
     /** The handle, or 0 with the status in `status[0]`. `bios` null or empty selects HLE (GBA). */
@@ -179,4 +179,37 @@ object SnesNative : NativeCore {
 
     /** `fb_snes_cart_chip`: "SuperFX", "SA-1", "DSP-1", ... or "" for none. */
     external fun cartChip(handle: Long): String
+}
+
+/** Pear (Nintendo DS), `fb_pear_*`, CORE-ABI v1.2. */
+object PearNative : NativeCore {
+    init { NativeLib.ensureLoaded() }
+
+    external override fun abiVersion(): Int
+    external override fun abiMinor(): Int
+    external override fun create(rom: ByteArray, bios: ByteArray?, status: IntArray): Long
+    external override fun destroy(handle: Long)
+    external override fun info(handle: Long, out: IntArray)
+    external override fun display(handle: Long, out: IntArray)
+    external override fun frameSize(handle: Long, out: IntArray)
+    external override fun reset(handle: Long): Int
+    external override fun runFrame(handle: Long): Int
+    external override fun copyFramebuffer(handle: Long, dst: ByteBuffer): Int
+    external override fun audioRead(handle: Long, out: ShortArray, maxFrames: Int): Int
+    external override fun setInput(handle: Long, port: Int, mask: Int)
+    external override fun sramSize(handle: Long): Int
+    external override fun sramRead(handle: Long): ByteArray
+    external override fun sramWrite(handle: Long, data: ByteArray): Int
+    external override fun sramDirty(handle: Long): Boolean
+    external override fun stateSave(handle: Long, status: IntArray): ByteArray?
+    external override fun stateLoad(handle: Long, data: ByteArray): Int
+
+    /** `fb_pear_screens` into `out[0..21]`: count, then four rects of x, y, w, h, touch. */
+    external fun screens(handle: Long, out: IntArray)
+
+    /** `fb_pear_set_touch`: the stylus in touch-screen pixels; `down = false` lifts it. */
+    external fun setTouch(handle: Long, down: Boolean, x: Int, y: Int)
+
+    /** `fb_pear_set_lid`: true shuts the lid. */
+    external fun setLid(handle: Long, closed: Boolean)
 }

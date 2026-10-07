@@ -40,6 +40,7 @@ import net.ethanaldrich.fruitbasket.core.PixelAspect
 import net.ethanaldrich.fruitbasket.emulation.PlaySession
 import net.ethanaldrich.fruitbasket.launcher.slotTime
 import net.ethanaldrich.fruitbasket.render.ScaleMode
+import net.ethanaldrich.fruitbasket.render.ScreenArrangement
 import net.ethanaldrich.fruitbasket.storage.Prefs
 import net.ethanaldrich.fruitbasket.storage.StateStore.Companion.SLOT_COUNT
 import net.ethanaldrich.fruitbasket.theme.Border
@@ -60,9 +61,12 @@ import net.ethanaldrich.fruitbasket.ui.rememberPng
 import net.ethanaldrich.fruitbasket.ui.slotAspect
 import net.ethanaldrich.fruitbasket.ui.tag
 
-/** The portrait sheet's height: 600 dp with the palette or Aspect/Cartridge rows, else 520. */
+/**
+ * The portrait sheet's height: 600 dp with the palette, Aspect/Cartridge or (Pear) Screens rows,
+ * else 520.
+ */
 fun pauseSheetHeight(session: PlaySession): Float =
-    if (session.paletteApplies || session.fruit == Fruit.MULBERRY) 600f else 520f
+    if (session.paletteApplies || session.fruit == Fruit.MULBERRY || session.fruit == Fruit.PEAR) 600f else 520f
 
 /**
  * Pause (UI-SPEC 4.3 portrait sheet content, 4.4 landscape side panel), always on the dark
@@ -109,6 +113,7 @@ fun PauseView(
                 if (session.paletteApplies) PaletteRow(session, 16f, paletteEveryGame) { paletteEveryGame = it }
                 ScreenControl(session, Control.c36)
                 if (session.aspectApplies) AspectControl(session, Control.c36)
+                if (session.screens.size > 1) ScreensControl(session, Control.c36)
                 if (session.fruit == Fruit.MULBERRY) CartridgeRow(session)
                 Footer(session, quit)
             }
@@ -127,6 +132,7 @@ fun PauseView(
             if (session.paletteApplies) PaletteRow(session, 22f, paletteEveryGame) { paletteEveryGame = it }
             ScreenControl(session, Control.c40)
             if (session.aspectApplies) AspectControl(session, Control.c40)
+            if (session.screens.size > 1) ScreensControl(session, Control.c40)
             if (session.fruit == Fruit.MULBERRY) CartridgeRow(session)
             Footer(session, quit)
         }
@@ -141,7 +147,7 @@ private fun Title(fruit: Fruit) {
     }
 }
 
-/** Save state, Load state…, Fast forward 2× / Rewind, Controls… in a 2×2 grid (or a column). */
+/** Save state, Load state…, Fast forward 2× / Rewind / Close lid, Controls… in a 2×2 grid (or a column). */
 @Composable
 private fun ActionButtons(
     session: PlaySession,
@@ -176,6 +182,14 @@ private fun ActionButtons(
             SecondaryButton(
                 "Rewind", { session.enableRewind(!session.rewindEnabled) }, m.tag("pause.rewind"),
                 height = height, fullWidth = true, onShelf = true, isOn = session.rewindEnabled,
+            )
+        } else if (session.fruit == Fruit.PEAR) {
+            // The DS hinge, as a player action (CORE-ABI v1.2 set_lid). Games that support it
+            // sleep while it's shut. No fast-forward or rewind for DS (UI-SPEC 13).
+            SecondaryButton(
+                if (session.lidClosed) "Open lid" else "Close lid", { session.setLid(!session.lidClosed) },
+                m.tag("pause.lid"),
+                height = height, fullWidth = true, onShelf = true, isOn = session.lidClosed,
             )
         } else {
             SecondaryButton(
@@ -301,6 +315,25 @@ private fun AspectControl(session: PlaySession, height: Float) {
         height = height,
         onShelf = true,
     )
+}
+
+/**
+ * Pear: how landscape shows the two DS screens, Top large or Side by side. Portrait always stacks
+ * them, so the row says it's for landscape.
+ */
+@Composable
+private fun ScreensControl(session: PlaySession, height: Float) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s6.dp)) {
+        TokenText("Screens in landscape", TypeScale.eyebrow, Ink.shelfMuted)
+        SegmentedControl(
+            ScreenArrangement.LANDSCAPE_CHOICES.map { it to it.title },
+            session.landscapeScreens,
+            session::chooseLandscapeScreens,
+            Modifier.tag("pause.screens"),
+            height = height,
+            onShelf = true,
+        )
+    }
 }
 
 /** Mulberry-Desk-Pause: "Cartridge  [CHIP] · battery save". */

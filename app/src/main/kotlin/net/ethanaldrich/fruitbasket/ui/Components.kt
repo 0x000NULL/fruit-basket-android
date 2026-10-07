@@ -482,6 +482,7 @@ val Fruit.slotAspect: Float
         Fruit.CRABAPPLE -> 256f / 240f
         Fruit.OLIVE -> 160f / 144f
         Fruit.MULBERRY -> 256f / 224f
+        Fruit.PEAR -> 256f / 384f // 2:3, both DS screens as the frame stacks them
     }
 
 /** 16 px pixel mark, with its night variant. */
@@ -493,6 +494,7 @@ val Fruit.spriteRes: Int
             Fruit.CRABAPPLE -> if (night) R.drawable.sprite_crabapple_night else R.drawable.sprite_crabapple
             Fruit.OLIVE -> if (night) R.drawable.sprite_olive_night else R.drawable.sprite_olive
             Fruit.MULBERRY -> if (night) R.drawable.sprite_mulberry_night else R.drawable.sprite_mulberry
+            Fruit.PEAR -> if (night) R.drawable.sprite_pear_night else R.drawable.sprite_pear
         }
     }
 
@@ -503,6 +505,7 @@ val Fruit.shelfSpriteRes: Int
         Fruit.CRABAPPLE -> R.drawable.sprite_crabapple_night
         Fruit.OLIVE -> R.drawable.sprite_olive_night
         Fruit.MULBERRY -> R.drawable.sprite_mulberry_night
+        Fruit.PEAR -> R.drawable.sprite_pear_night
     }
 
 /** 256 px icon for the Basket card. */
@@ -512,6 +515,7 @@ val Fruit.iconRes: Int
         Fruit.CRABAPPLE -> R.drawable.icon_crabapple
         Fruit.OLIVE -> R.drawable.icon_olive
         Fruit.MULBERRY -> R.drawable.icon_mulberry
+        Fruit.PEAR -> R.drawable.icon_pear
     }
 
 /**

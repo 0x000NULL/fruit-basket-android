@@ -29,6 +29,11 @@ class CoreTests {
         const val GB_CGB_ACID2_HASH = 0x71a4_a863_fe5b_cde0UL
         const val SNES_INIDISP_FRAMES = 120
         const val SNES_INIDISP_HASH = 0xdea0_5beb_39c0_2aa9UL
+
+        // Pear: pear's own golden (docs/ffi-v1.2.md). The ROM counts frames on the top screen,
+        // so the frame count is part of it.
+        const val NDS_HELLO_FRAMES = 60
+        const val NDS_HELLO_HASH = 0xc3f6_e200_6a48_abcdUL
     }
 
     // The test APK's own assets (androidTest), not the app's.
@@ -54,6 +59,8 @@ class CoreTests {
         assertEquals("Olive is a CORE-ABI v1.1 core", 1, GbNative.abiMinor())
         assertEquals(1, SnesNative.abiVersion())
         assertEquals(1, SnesNative.abiMinor())
+        assertEquals(1, PearNative.abiVersion())
+        assertEquals("Pear is a CORE-ABI v1.2 core", 2, PearNative.abiMinor())
         for (fruit in Fruit.entries) assertTrue(fruit.coreVersion, "+" in fruit.coreVersion)
     }
 
@@ -89,6 +96,22 @@ class CoreTests {
         assertEquals(hex(hash(core)), SNES_INIDISP_HASH, hash(core))
     }
 
+    /** Pear: the stacked 256x384 frame of both DS screens, and the v1.2 screens. */
+    @Test
+    fun ndsHelloFramebufferHash() = PearCore(rom("nds/pear-hello.nds")).use { core ->
+        assertEquals(CoreInfo(256, 384, 16_756_991, 280_095, 48_000, 1), core.info)
+        assertEquals("fixed size, square pixels", CoreDisplay(256, 384, 256, 384, 1, 1, false), core.display)
+        assertEquals(
+            listOf(CoreScreen(0, 0, 256, 192, false), CoreScreen(0, 192, 256, 192, true)),
+            core.screens,
+        )
+        assertEquals("a DS header doesn't give the save size", 0, core.sramSize)
+        run(core, NDS_HELLO_FRAMES)
+        assertEquals(256 to 384, core.frameSize)
+        assertOpaque(core)
+        assertEquals(hex(hash(core)), NDS_HELLO_HASH, hash(core))
+    }
+
     /**
      * CORE-ABI test 3: about 48000 frames of audio per emulated second (±2%), measured after a
      * warm-up so a core's boot transient doesn't skew a short window.
@@ -99,6 +122,7 @@ class CoreTests {
             GbaCore(rom("gba/hello.gba")),
             NesCore(rom("nes/AccuracyCoin.nes")),
             MulberryCore(rom("snes/hdma-2100-glitch-2ch-0a.sfc")),
+            PearCore(rom("nds/pear-hello.nds")),
         )) core.use {
             val warmUp = 10
             val frames = 120
@@ -125,6 +149,7 @@ class CoreTests {
             NesCore(rom("nes/AccuracyCoin.nes")),
             OliveCore(rom("gb/cgb-acid2.gbc")),
             MulberryCore(rom("snes/hdma-2100-glitch-2ch-0a.sfc")),
+            PearCore(rom("nds/pear-hello.nds")),
         )) core.use {
             run(it, 60)
             val state = it.saveState()
@@ -191,13 +216,16 @@ class CoreTests {
         assertCoreError(null) { OliveCore(ByteArray(0)) }
         assertCoreError(CoreError.ROM) { MulberryCore(garbage) }
         assertCoreError(null) { GbaCore(ByteArray(0)) }
+        // pear v0.1.1 takes an all-zero image (an empty header), so Pear gets pear-ffi's own
+        // 0xA5 junk, which it refuses.
+        assertCoreError(CoreError.ROM) { PearCore(ByteArray(0x8000) { 0xA5.toByte() }) }
     }
 
     /** NULL handles through JNI are harmless (CORE-ABI: every function accepts NULL). */
     @Test
     fun nullHandleIsHarmless() {
         val ints = IntArray(7)
-        for (n in listOf(GbaNative, NesNative, GbNative, SnesNative)) {
+        for (n in listOf(GbaNative, NesNative, GbNative, SnesNative, PearNative)) {
             assertEquals(CoreError.ARGUMENT.status, n.runFrame(0))
             assertEquals(0, n.sramSize(0))
             assertEquals(0, n.sramRead(0).size)
@@ -207,6 +235,11 @@ class CoreTests {
         }
         assertEquals("", SnesNative.cartChip(0))
         assertFalse(GbNative.isColor(0))
+        val screens = IntArray(21) { 7 }
+        PearNative.screens(0, screens)
+        assertEquals(0, screens[0])
+        PearNative.setTouch(0, true, 0, 0)
+        PearNative.setLid(0, true)
     }
 
     private fun assertOpaque(core: FruitCore) {

@@ -13,6 +13,7 @@ import net.ethanaldrich.fruitbasket.core.PixelAspect
 import net.ethanaldrich.fruitbasket.library.LibraryLayout
 import net.ethanaldrich.fruitbasket.library.LibrarySort
 import net.ethanaldrich.fruitbasket.render.ScaleMode
+import net.ethanaldrich.fruitbasket.render.ScreenArrangement
 import net.ethanaldrich.fruitbasket.theme.AppearancePreference
 
 /**
@@ -31,6 +32,7 @@ class Prefs(private val sp: SharedPreferences) {
         const val TURBO_B = "turboDefaultB"
         const val DMG_PALETTE = "dmgPalette"
         const val SNES_ASPECT = "snesPixelAspect"
+        const val PEAR_LANDSCAPE_SCREENS = "pearLandscapeScreens"
         const val HIDE_CONTROLS_WITH_CONTROLLER = "hideControlsWithController"
         const val CONTROL_OPACITY = "controlOpacity"
         const val CONTROL_HAPTICS = "controlHaptics"
@@ -128,6 +130,11 @@ class Prefs(private val sp: SharedPreferences) {
     var aspect: PixelAspect
         get() = PixelAspect.of(sp.getString(SNES_ASPECT, null)) ?: PixelAspect.DEFAULT
         set(value) = write { putString(SNES_ASPECT, value.id) }
+
+    /** Pear: how landscape shows the two DS screens (Pause › Screens in landscape), for every DS game. */
+    var landscapeScreens: ScreenArrangement
+        get() = ScreenArrangement.landscape(sp.getString(PEAR_LANDSCAPE_SCREENS, null))
+        set(value) = write { putString(PEAR_LANDSCAPE_SCREENS, value.id) }
 
     /** NES cheat codes for a game, one per line (Game sheet › Settings…). */
     fun cheats(relativePath: String): List<String> = cheatsText(relativePath).lines().filter { it.isNotBlank() }

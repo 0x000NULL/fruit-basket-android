@@ -133,6 +133,14 @@ class EmulationLoop(val core: FruitCore, val audio: AudioRing) : Choreographer.F
         running = true
         val ready = CountDownLatch(1)
         h.post {
+            // The highest practical priority (the iOS twin runs at QoS user-interactive): Pear's
+            // run_frame waits on its own 3D render threads, so a descheduled loop thread costs a
+            // whole frame. Falls back to the thread's DISPLAY priority if a device refuses it.
+            try {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
+            } catch (e: Exception) {
+                Log.w(TAG, "urgent display priority refused: $e")
+            }
             choreographer = Choreographer.getInstance() // this thread's own instance
             choreographer!!.postFrameCallback(this)
             ready.countDown()

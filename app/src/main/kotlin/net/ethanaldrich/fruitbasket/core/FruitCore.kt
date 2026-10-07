@@ -20,7 +20,13 @@ enum class Fruit(
     OLIVE("olive", "Olive", "GB", 9, listOf("gb", "gbc")),
 
     /** Super Nintendo (CORE-ABI v1.1, `fb_snes_*`): variable frame size, 8:7 pixels. */
-    MULBERRY("mulberry", "Mulberry", "SNES", 8, listOf("sfc", "smc"));
+    MULBERRY("mulberry", "Mulberry", "SNES", 8, listOf("sfc", "smc")),
+
+    /**
+     * Nintendo DS (CORE-ABI v1.2, `fb_pear_*`): two screens stacked in one 256x384 frame, the
+     * bottom one a touch screen.
+     */
+    PEAR("pear", "Pear", "DS", 10, listOf("nds"));
 
     /** Every console the fruit plays, for the Basket and First run ("GB · GBC"). */
     val consoles: String get() = if (this == OLIVE) "GB · GBC" else system
@@ -35,6 +41,7 @@ enum class Fruit(
             CRABAPPLE -> NativeBuild.nesVersion()
             OLIVE -> NativeBuild.gbVersion()
             MULBERRY -> NativeBuild.snesVersion()
+            PEAR -> NativeBuild.pearVersion()
         }
 
     internal val native: NativeCore
@@ -43,6 +50,7 @@ enum class Fruit(
             CRABAPPLE -> NesNative
             OLIVE -> GbNative
             MULBERRY -> SnesNative
+            PEAR -> PearNative
         }
 
     fun makeCore(rom: ByteArray): FruitCore = when (this) {
@@ -50,6 +58,7 @@ enum class Fruit(
         CRABAPPLE -> NesCore(rom)
         OLIVE -> OliveCore(rom)
         MULBERRY -> MulberryCore(rom)
+        PEAR -> PearCore(rom)
     }
 
     companion object {
@@ -113,7 +122,7 @@ data class CoreDisplay(
 
 /**
  * CORE-ABI's input mask: GBA hardware bit order, one layout for every core. NES ignores L/R;
- * X and Y (v1.1, bits 10/11) are SNES only and the v1.0 cores ignore them.
+ * X and Y (v1.1, bits 10/11) are SNES and DS only and the v1.0 cores ignore them.
  */
 @JvmInline
 value class InputMask(val raw: Int) {
@@ -135,6 +144,27 @@ value class InputMask(val raw: Int) {
         val L = InputMask(1 shl 9)
         val X = InputMask(1 shl 10)
         val Y = InputMask(1 shl 11)
+    }
+}
+
+/** One screen inside the frame (CORE-ABI v1.2 `FbScreenRect`), in framebuffer pixels. */
+data class CoreScreen(
+    val x: Int,
+    val y: Int,
+    val width: Int,
+    val height: Int,
+    /** Touches on this screen go to [FruitCore.setTouch], in this screen's own pixels. */
+    val touch: Boolean,
+) {
+    companion object {
+        const val MAX_SCREENS = 4
+
+        /** `FbScreens` flattened as `count`, then four rects of x, y, w, h, touch: the first `count`. */
+        internal fun list(a: IntArray): List<CoreScreen> =
+            (0 until a[0].coerceIn(0, MAX_SCREENS)).map { i ->
+                val o = 1 + i * 5
+                CoreScreen(a[o], a[o + 1], a[o + 2], a[o + 3], a[o + 4] != 0)
+            }
     }
 }
 
@@ -225,12 +255,31 @@ abstract class FruitCore protected constructor(
 
     fun setInput(port: Int, mask: InputMask) = native.setInput(handle, port, mask.raw)
 
+    /**
+     * v1.2 `screens`: the screens a multi-screen frame holds, constant for the core's lifetime.
+     * Empty (the default) means the whole frame is one picture.
+     */
+    open val screens: List<CoreScreen> get() = emptyList()
+
+    /**
+     * v1.2 `set_touch`: the stylus on the touch screen, in its own pixels; null lifts it. Holds
+     * until the next call, so call it per change. A no-op for cores without a touch screen.
+     */
+    open fun setTouch(point: Pair<Int, Int>?) = Unit
+
+    /**
+     * Battery save size, 0 if none. A DS core reports 0 until the game first touches its save
+     * chip (CORE-ABI v1.2 rule a), so re-read it rather than caching it.
+     */
     val sramSize: Int get() = native.sramSize(handle)
 
     /** Exactly the bytes to persist as the save file. A complete read clears [sramDirty]. */
     fun readSram(): ByteArray = native.sramRead(handle)
 
-    /** Call after init, before the first frame, with exactly what [readSram] returned. */
+    /**
+     * Call after init, before the first frame, with exactly what [readSram] returned. A DS core
+     * takes it while [sramSize] is still 0 and sizes its chip from it (v1.2 rule b).
+     */
     fun writeSram(data: ByteArray) = CoreError.check(native.sramWrite(handle, data))
 
     val sramDirty: Boolean get() = native.sramDirty(handle)

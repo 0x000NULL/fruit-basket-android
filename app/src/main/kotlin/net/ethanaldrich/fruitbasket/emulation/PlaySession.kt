@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import net.ethanaldrich.fruitbasket.core.CoreDisplay
 import net.ethanaldrich.fruitbasket.core.CoreError
 import net.ethanaldrich.fruitbasket.core.CoreInfo
+import net.ethanaldrich.fruitbasket.core.CoreScreen
 import net.ethanaldrich.fruitbasket.core.DmgPalette
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.FruitCore
@@ -18,10 +19,13 @@ import net.ethanaldrich.fruitbasket.core.InputMask
 import net.ethanaldrich.fruitbasket.core.MulberryCore
 import net.ethanaldrich.fruitbasket.core.NesCore
 import net.ethanaldrich.fruitbasket.core.OliveCore
+import net.ethanaldrich.fruitbasket.core.PearCore
 import net.ethanaldrich.fruitbasket.core.PixelAspect
 import net.ethanaldrich.fruitbasket.library.LibraryIndex
 import net.ethanaldrich.fruitbasket.library.PlayClock
 import net.ethanaldrich.fruitbasket.render.ScaleMode
+import net.ethanaldrich.fruitbasket.render.ScreenArrangement
+import net.ethanaldrich.fruitbasket.render.ScreenMap
 import net.ethanaldrich.fruitbasket.render.Thumbnail
 import net.ethanaldrich.fruitbasket.storage.Game
 import net.ethanaldrich.fruitbasket.storage.GameStore
@@ -49,7 +53,7 @@ data class SavedToast(
  * Battery saves follow iOS: the `.sav` is read at boot, written within a second of the game
  * changing it, on pause, and unconditionally on suspend and stop, together with `auto.state`,
  * which the next boot continues from. Per fruit: NES gets its Turbo defaults, cheats and the
- * rewind ring; Olive its DMG palette; Mulberry its pixel aspect.
+ * rewind ring; Olive its DMG palette; Mulberry its pixel aspect; Pear its screens, stylus and lid.
  *
  * Main thread, except where noted. Compose reads the `mutableStateOf` fields.
  */
@@ -83,14 +87,16 @@ class PlaySession(
         fun boot(game: Game, rom: ByteArray, store: GameStore, states: StateStore): Pair<FruitCore, Boolean> {
             fun coldBoot(): FruitCore {
                 val core = game.fruit.makeCore(rom)
-                if (core.sramSize > 0) {
-                    store.loadSave(game)?.let { sav ->
-                        try {
-                            core.writeSram(sav)
-                        } catch (e: Exception) {
-                            // Wrong size or a foreign file: boot without it rather than refuse the game.
-                            Log.e(TAG, "ignoring ${game.saveFile.name}: $e")
-                        }
+                // No `sramSize > 0` gate: a DS core reports 0 until its save chip is sized, and a
+                // restored save is what sizes it (CORE-ABI v1.2 rules a and b). A core without
+                // battery memory refuses the write, which is logged and ignored like any other.
+                store.loadSave(game)?.let { sav ->
+                    try {
+                        core.writeSram(sav)
+                    } catch (e: Exception) {
+                        // Wrong size or a foreign file (e.g. a DeSmuME .dsv, which Pear refuses):
+                        // boot without it rather than refuse the game.
+                        Log.e(TAG, "ignoring ${game.saveFile.name}: $e")
                     }
                 }
                 return core
@@ -133,7 +139,23 @@ class PlaySession(
 
     val info: CoreInfo = core.info
     val display: CoreDisplay = core.display
-    val hasBatterySave = core.sramSize > 0
+
+    /**
+     * The cartridge has battery-backed save memory (a `.sav` / `.srm` is kept). A DS cartridge
+     * only reports its save chip once the game first uses it (CORE-ABI v1.2 rule a), so this can
+     * turn true while playing; the save flushes update it.
+     */
+    var hasBatterySave by mutableStateOf(core.sramSize > 0)
+        private set
+
+    /** Pear: the two DS screens in the frame (CORE-ABI v1.2); empty for one-screen fruits. */
+    val screens: List<CoreScreen> = core.screens
+
+    /** The frame has a touch screen (Pear's bottom screen). */
+    val hasTouchScreen: Boolean get() = screens.any { it.touch }
+
+    /** The renderer's latest screen layout, for mapping stylus touches to the touch screen. */
+    val screenMap = ScreenMap()
 
     /** Olive: the cartridge runs in Game Boy Color mode. */
     val isColor = (core as? OliveCore)?.isColor ?: false
@@ -186,6 +208,17 @@ class PlaySession(
 
     /** Horizontal stretch for the renderer: 1, or the core's tv_par in the TV aspect. */
     val par: Double get() = aspect.par(display)
+
+    /** Pear: how landscape shows the two screens (Pause › Screens). Portrait always stacks them. */
+    var landscapeScreens by mutableStateOf(prefs?.landscapeScreens ?: ScreenArrangement.TOP_LARGE)
+        private set
+
+    /**
+     * Pear: the lid is shut (Pause › Close lid). Games that support it sleep; opening wakes them.
+     * A player action only, never automatic; a new session starts with it open.
+     */
+    var lidClosed by mutableStateOf(false)
+        private set
 
     /** NES: keep the rewind ring (Pause › Rewind). */
     var rewindEnabled by mutableStateOf(true)
@@ -304,6 +337,26 @@ class PlaySession(
             (c as? OliveCore)?.setPalette(p)
             loop.republish()
         }
+    }
+
+    /** Pear: Top large or Side by side in landscape, remembered for every DS game. */
+    fun chooseLandscapeScreens(a: ScreenArrangement) {
+        landscapeScreens = a
+        prefs?.landscapeScreens = a
+    }
+
+    /** Pear: shuts or opens the lid (CORE-ABI v1.2 `set_lid`). */
+    fun setLid(closed: Boolean) {
+        lidClosed = closed
+        loop.perform { c -> (c as? PearCore)?.setLid(closed) }
+    }
+
+    /**
+     * The stylus on the touch screen, in its own pixels; null lifts it. Call per change: the core
+     * holds the last position (CORE-ABI v1.2 `set_touch`).
+     */
+    fun setStylus(point: Pair<Int, Int>?) {
+        loop.perform { c -> c.setTouch(point) }
     }
 
     /** Mulberry: 8:7 or 4:3 TV, saved as the Settings default too (as on iOS). */
@@ -493,12 +546,20 @@ class PlaySession(
 
     /** Reads SRAM on the loop thread and writes the `.sav` from there. */
     private fun flushSave(onlyIfDirty: Boolean) = loop.perform { c ->
+        if (c.sramSize <= 0) return@perform
+        noteBatterySave()
         if (!onlyIfDirty || c.sramDirty) writeSave(c)
     }
 
-    /** Loop thread. Exact bytes, atomically. */
+    /** Loop thread: a DS save chip is sized when the game first uses it; the Pause line follows. */
+    private fun noteBatterySave() {
+        if (!hasBatterySave) main.post { hasBatterySave = true }
+    }
+
+    /** Loop thread. Exact bytes, atomically. Re-reads `sram_size` every time (v1.2 rule a). */
     private fun writeSave(c: FruitCore) {
         if (c.sramSize <= 0) return
+        noteBatterySave()
         try {
             store.writeSave(c.readSram(), game)
         } catch (e: Exception) {

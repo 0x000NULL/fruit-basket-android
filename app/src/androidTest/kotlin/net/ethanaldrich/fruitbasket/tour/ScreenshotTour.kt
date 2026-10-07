@@ -6,10 +6,15 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -30,6 +35,7 @@ import net.ethanaldrich.fruitbasket.update.appApk
 import net.ethanaldrich.fruitbasket.update.manifestJson
 import net.ethanaldrich.fruitbasket.update.sha256
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -48,7 +54,7 @@ annotation class Tour
  * (`Android/data/net.ethanaldrich.fruitbasket/files/tour/`); scripts/screenshot-tour.sh pulls them.
  *
  * Each test starts from a clean app: no games, saves or settings, then (except First run) the
- * five free test ROMs copied into `files/<Fruit>/games/`, like iOS `-fb-reset -fb-seed-test-roms`.
+ * six free test ROMs copied into `files/<Fruit>/games/`, like iOS `-fb-reset -fb-seed-test-roms`.
  */
 @Tour
 @RunWith(AndroidJUnit4::class)
@@ -274,6 +280,68 @@ class ScreenshotTour {
     }
 
     /**
+     * Pear (DS): both screens stacked in portrait with the DS overlay, a stylus tap, Pause with
+     * the lid and Screens rows, the lid shut, landscape Top large and Side by side, and the fruit
+     * library. The iOS testPearTour's shots.
+     */
+    @Test
+    fun pearTour() {
+        launch(seed = true)
+        waitFor("library.sortLink")
+
+        tapCover("pear-hello")
+        shot("40a-pear-game-sheet")
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.x")
+        waitFor("overlay.l")
+        settle(2000)
+        shot("40b-pear-portrait")
+        // Portrait stacks the screens centred in the game region, so just below its middle is
+        // the bottom (touch) screen. hello.nds doesn't draw touches; this checks the stylus path
+        // doesn't upset the game.
+        val region = node("play.screen").fetchSemanticsNode().boundsInRoot
+        node("play.root").performTouchInput { click(Offset(region.center.x, region.center.y + 40f)) }
+        settle(500)
+        assertTrue("the stylus tap didn't open anything", exists("play.pause") && !exists("pause.resume"))
+
+        tap("play.pause", expecting = "pause.screens")
+        shot("40c-pear-pause")
+        assertFalse("no fast-forward for DS", exists("pause.fastForward"))
+        tap("pause.lid", expecting = "pause.lid")
+        compose.waitUntil(5000) { lidLabel().equals("Open lid", ignoreCase = true) }
+        tap("pause.resume", expecting = "play.pause")
+        settle(1000)
+        shot("40d-pear-lid-shut")
+        tap("play.pause", expecting = "pause.lid")
+        tap("pause.lid", expecting = "pause.lid")
+        compose.waitUntil(5000) { lidLabel().equals("Close lid", ignoreCase = true) }
+        tap("pause.resume", expecting = "play.pause")
+
+        rotate(LANDSCAPE)
+        shot("40e-pear-landscape-top-large")
+        tap("overlay.pause", expecting = "pause.screens")
+        node("segment.Side by side").performScrollTo().performClick()
+        settle(500)
+        shot("40f-pear-pause-landscape")
+        tap("pause.resume", expecting = "overlay.pause")
+        settle(1500)
+        shot("40g-pear-landscape-side-by-side")
+        tap("overlay.pause", expecting = "pause.quit")
+        quitToLibrary()
+
+        tap("tab.basket", expecting = "basket.fruit.pear")
+        node("basket.fruit.pear").performScrollTo()
+        tap("basket.fruit.pear", expecting = "fruitLibrary.back")
+        shot("40h-pear-library")
+    }
+
+    /** Pause's lid button text ("Close lid" / "Open lid"). */
+    private fun lidLabel(): String? =
+        compose.onAllNodesWithText("lid", substring = true, ignoreCase = true, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .firstNotNullOfOrNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text } }
+
+    /**
      * The app's own update (v0.2.0): the Basket card, Settings › About, downloading, verified,
      * Android's install permission walkthrough, a dropped download, then Settings when up to date
      * and when the list's signature fails. A local server and a throwaway key stand in for the
@@ -380,7 +448,7 @@ class ScreenshotTour {
 
     // ---- Helpers ----
 
-    /** A clean app, optionally seeded with the five test ROMs, then MainActivity. */
+    /** A clean app, optionally seeded with the six test ROMs, then MainActivity. */
     private fun launch(seed: Boolean) {
         target.filesDir.listFiles()?.forEach { it.deleteRecursively() }
         target.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
@@ -516,6 +584,7 @@ class ScreenshotTour {
             "gb/dmg-acid2.gb" to "Olive",
             "gb/cgb-acid2.gbc" to "Olive",
             "snes/hdma-2100-glitch-2ch-0a.sfc" to "Mulberry",
+            "nds/pear-hello.nds" to "Pear",
         )
     }
 }

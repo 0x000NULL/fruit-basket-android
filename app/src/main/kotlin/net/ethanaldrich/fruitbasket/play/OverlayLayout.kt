@@ -167,6 +167,7 @@ data class OverlayLayout(
                 Fruit.OLIVE -> if (landscape) gbLandscape(width, height, safe) else gbPortrait(width, height, safe)
                 Fruit.CRABAPPLE -> if (landscape) nesLandscape(width, height, safe) else nesPortrait(width, height, safe)
                 Fruit.MULBERRY -> if (landscape) snesLandscape(width, height, safe) else snesPortrait(width, height, safe)
+                Fruit.PEAR -> if (landscape) pearLandscape(width, height, safe) else pearPortrait(width, height, safe)
             }
         }
 
@@ -337,7 +338,55 @@ data class OverlayLayout(
             )
         }
 
-        /** SNES face buttons in a diamond filling `box`: X north, A east, B south, Y west. */
+        /**
+         * Pear (DS) portrait (UI-SPEC 13): the two stacked screens need the height, so the
+         * controls fit in 200 dp above the safe-area bottom. Top row: L, Select, Start, R; below
+         * it the d-pad (132) at left 16 and the four faces (48, DS order: X north, A east, B
+         * south, Y west) in a 148 diamond at right 12. Nothing covers the bottom screen, which
+         * takes the stylus. (A diamond needs its box at least 3x the button, so 48.)
+         */
+        private fun pearPortrait(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val sb = h - safe.bottom
+            val l = safe.leading + 16
+            val r = w - safe.trailing - 16
+            val rowY = sb - 196
+            return OverlayLayout(
+                listOf(
+                    button(InputMask.L, l, rowY, 88f, 40f, OverlayShape.SHOULDER_LEFT, "L"),
+                    button(InputMask.R, r - 88, rowY, 88f, 40f, OverlayShape.SHOULDER_RIGHT, "R"),
+                    button(InputMask.SELECT, w / 2 - 6 - 72, rowY + 2, 72f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, w / 2 + 6, rowY + 2, 72f, 36f, OverlayShape.RECT, "Start"),
+                    item(OverlayControl.Dpad, l, sb - 148, 132f, 132f, OverlayShape.CROSS, ""),
+                ) + diamond(Box(w - safe.trailing - 12 - 148, sb - 156, 148f, 148f), 48f),
+                reservedBottom = 196f + 4,
+            )
+        }
+
+        /**
+         * Pear (DS) landscape: L/R 120x40 on top, the d-pad (132) and the face diamond (148, 48
+         * faces) at the sides, Pause + Select bottom left, Start bottom right, all inside the
+         * symmetric inset and at most 148 dp in from it, so the screens get the middle. No
+         * fast-forward: a DS frame takes too long to run two per tick.
+         */
+        private fun pearLandscape(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 12f)
+            val l = i
+            val r = w - i
+            val bottomRow = h - maxOf(safe.bottom, 8f) - 36 - 6
+            return OverlayLayout(
+                listOf(
+                    button(InputMask.L, l, 14f, 120f, 40f, OverlayShape.SHOULDER_LEFT, "L"),
+                    button(InputMask.R, r - 120, 14f, 120f, 40f, OverlayShape.SHOULDER_RIGHT, "R"),
+                    item(OverlayControl.Dpad, l, 120f, 132f, 132f, OverlayShape.CROSS, ""),
+                    item(OverlayControl.Pause, l, bottomRow, 44f, 36f, OverlayShape.RECT, "Pause"),
+                    button(InputMask.SELECT, l + 44 + 8, bottomRow, 64f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, r - 64, bottomRow, 64f, 36f, OverlayShape.RECT, "Start"),
+                ) + diamond(Box(r - 148, 108f, 148f, 148f), 48f),
+                reservedBottom = 0f,
+            )
+        }
+
+        /** SNES (and DS) face buttons in a diamond filling `box`: X north, A east, B south, Y west. */
         private fun diamond(box: Box, d: Float): List<OverlayItem> {
             val midX = box.midX - d / 2
             val midY = box.midY - d / 2

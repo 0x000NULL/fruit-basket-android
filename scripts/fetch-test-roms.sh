@@ -20,8 +20,8 @@ roms=(
   # so these go through the API with $FB_DEPS_TOKEN. Named as in fruit-basket-ios/test-roms/nds;
   # NOTICE (the BlocksDS libraries inside the binary) and LICENSE-pear travel with the ROM.
   "nds/pear-hello.nds|1fc2b9acbdb03ac1967e8506ad8db78e57d25d1dbdef472d64931064d2ceb301|https://api.github.com/repos/0x000NULL/pear/releases/assets/619975051"
-  "nds/NOTICE|b82af700cf5dccca30cd280cb5478f73ffced657700699aad8bc7f793e9b3eea|https://api.github.com/repos/0x000NULL/pear/releases/assets/619975054"
-  "nds/LICENSE-pear|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/pear/releases/assets/619975047"
+  "nds/NOTICE|064560a4677c6230fa5647e6eb69364390a07dbd5612e88fc7c1f08b39c2af70|https://api.github.com/repos/0x000NULL/pear/releases/assets/620019093"
+  "nds/LICENSE-pear|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/pear/releases/assets/620019092"
 )
 
 for entry in "${roms[@]}"; do
