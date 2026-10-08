@@ -2,6 +2,11 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
+## Unreleased
+
+- The PS1 core is Fig v0.2.0. Its save states have a new format, so PS1 resume points and state
+  slots from v0.4.0 reset: those games start fresh once. Memory cards (`.mcd`) are kept.
+
 ## v0.4.0
 
 Fig, No. 4: the PlayStation, the sixth fruit in the basket.
