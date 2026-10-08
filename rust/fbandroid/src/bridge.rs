@@ -355,6 +355,161 @@ pub mod pear {
     }
 }
 
+pub mod fig {
+    use crate::disc::DiscSet;
+    use crate::ffi::FfiV13;
+    use jni::objects::JShortArray;
+
+    jni_core!(ffi::Fig, "net.ethanaldrich.fruitbasket.core.FigNative");
+
+    fn disc<'a>(d: jlong) -> Option<&'a DiscSet> {
+        if d == 0 { None } else { Some(unsafe { &*(d as usize as *const DiscSet) }) }
+    }
+
+    /// Takes ownership of `fds` (detached descriptors of the app's own files, one per name;
+    /// `names` is newline-separated) and returns a `DiscSet` handle, or 0 if a descriptor isn't
+    /// usable (every descriptor is closed then). The app frees it with `free_disc` when CORE-ABI
+    /// v1.3 §4 says the core is done with it.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn open_disc<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, names: JString<'c>, fds: JIntArray<'c>) -> jlong {
+        env.with_env(|env| -> jni::errors::Result<jlong> {
+            let names = names.try_to_string(env)?;
+            let mut raw = vec![0; fds.len(env)?];
+            fds.get_region(env, 0, &mut raw)?;
+            Ok(open_fds(names.split('\n').collect(), &raw))
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[cfg(unix)]
+    fn open_fds(names: Vec<&str>, fds: &[i32]) -> jlong {
+        use crate::disc::DiscFile;
+        use std::os::fd::FromRawFd;
+        // Own every descriptor first, so all of them are closed on any failure.
+        let files: Vec<std::fs::File> = fds.iter().map(|&fd| unsafe { std::fs::File::from_raw_fd(fd) }).collect();
+        if files.len() != names.len() || files.is_empty() {
+            return 0;
+        }
+        let mut set = Vec::with_capacity(files.len());
+        for (name, file) in names.into_iter().zip(files) {
+            match DiscFile::new(name, file) {
+                Ok(f) => set.push(f),
+                Err(_) => return 0,
+            }
+        }
+        Box::into_raw(Box::new(DiscSet::new(set))) as usize as jlong
+    }
+
+    #[cfg(not(unix))]
+    fn open_fds(_names: Vec<&str>, _fds: &[i32]) -> jlong {
+        0
+    }
+
+    /// Closes a `DiscSet`'s files. 0 is a no-op.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn free_disc<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, d: jlong) {
+        if d != 0 {
+            drop(unsafe { Box::from_raw(d as usize as *mut DiscSet) });
+        }
+    }
+
+    /// `fb_fig_create_disc`: the handle, or 0 with the status in `status[0]`. On failure the
+    /// core kept nothing of the set; the app frees it.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn create_disc<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, d: jlong, status: JIntArray<'c>) -> jlong {
+        env.with_env(|env| -> jni::errors::Result<jlong> {
+            let (h, st) = match disc(d).map(|set| unsafe { ffi::Fig::create_disc(set) }) {
+                Some(Ok(h)) => (h as usize as jlong, ffi::OK),
+                Some(Err(st)) => (0, st),
+                None => (0, ffi::ERR_ARG),
+            };
+            if !status.is_null() {
+                status.set_region(env, 0, &[st as jint])?;
+            }
+            Ok(h)
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    /// `fb_fig_set_disc`; `d` 0 opens the lid and leaves the drive empty.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn set_disc<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, d: jlong) -> jint {
+        unsafe { ffi::Fig::set_disc(handle(h), disc(d)) as jint }
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn disc_id<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong) -> JString<'c> {
+        env.with_env(|env| -> jni::errors::Result<JString<'c>> {
+            JString::from_str(env, unsafe { ffi::Fig::disc_id(handle(h)) })
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn set_pad<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, port: jint, kind: jint) {
+        unsafe { ffi::Fig::set_pad(handle(h), port as u32, kind as u32) }
+    }
+
+    /// Left X, left Y, right X, right Y.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn set_axes<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, port: jint, axes: JShortArray<'c>) {
+        env.with_env(|env| -> jni::errors::Result<()> {
+            let mut v = vec![0i16; axes.len(env)?.min(4)];
+            axes.get_region(env, 0, &mut v)?;
+            unsafe { ffi::Fig::set_axes(handle(h), port as u32, &v) };
+            Ok(())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn pad_analog<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, port: jint) -> jboolean {
+        unsafe { ffi::Fig::pad_analog(handle(h), port as u32) }
+    }
+
+    /// The small and large motors into `out[0..2]`.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn rumble<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, port: jint, out: JIntArray<'c>) {
+        env.with_env(|env| -> jni::errors::Result<()> {
+            let r = unsafe { ffi::Fig::rumble(handle(h), port as u32) };
+            out.set_region(env, 0, &[r[0] as jint, r[1] as jint])
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn card_size<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, slot: jint) -> jint {
+        unsafe { ffi::Fig::card_size(handle(h), slot as u32) as jint }
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn card_read<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, slot: jint) -> JByteArray<'c> {
+        env.with_env(|env| -> jni::errors::Result<JByteArray<'c>> {
+            env.byte_array_from_slice(&unsafe { ffi::Fig::card_read(handle(h), slot as u32) })
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn card_write<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, slot: jint, data: JByteArray<'c>) -> jint {
+        env.with_env(|env| -> jni::errors::Result<jint> {
+            let data = bytes(env, &data)?;
+            Ok(unsafe { ffi::Fig::card_write(handle(h), slot as u32, &data) } as jint)
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn card_dirty<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, slot: jint) -> jboolean {
+        unsafe { ffi::Fig::card_dirty(handle(h), slot as u32) }
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
+    pub fn card_insert<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, slot: jint, inserted: jboolean) {
+        unsafe { ffi::Fig::card_insert(handle(h), slot as u32, inserted) }
+    }
+}
+
 pub mod snes {
     jni_core!(ffi::Snes, "net.ethanaldrich.fruitbasket.core.SnesNative");
 

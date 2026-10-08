@@ -1,9 +1,12 @@
-//! One Rust trait over the five `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core), so the JNI glue (`bridge.rs`) is
+//! One Rust trait over the six `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core and
+//! [`FfiV13`] for the v1.3 one), so the JNI glue (`bridge.rs`) is
 //! written once. Each impl maps the trait 1:1 onto its crate's CORE-ABI functions; nothing is
 //! added or reinterpreted here. The crates' own `FbStatus` / `FbInfo` / `FbDisplay` types are
 //! flattened to `u32`s, which `lib.rs` const-asserts are identical across the crates.
 
 use std::ffi::{CStr, c_void};
+
+use crate::disc::{DiscSet, read_trampoline};
 use std::ptr;
 
 /// An `FbStatus` as its `u32` value (`FB_OK` = 0).
@@ -12,6 +15,7 @@ pub const OK: Status = 0;
 pub const ERR_ARG: Status = 1;
 pub const ERR_ROM: Status = 2;
 pub const ERR_STATE: Status = 4;
+pub const ERR_SAVE: Status = 5;
 
 /// An opaque core handle (`FbCore*`), as the app holds it.
 pub type Handle = *mut c_void;
@@ -88,6 +92,13 @@ macro_rules! impl_ffi {
         buffer_free: $buffer_free:ident
         $(, v1_1 { display: $display:ident, frame_size: $frame_size:ident })?
         $(, v1_2 { screens: $screens:ident, set_touch: $set_touch:ident, set_lid: $set_lid:ident })?
+        $(, v1_3 {
+            create_disc: $create_disc:ident, set_disc: $set_disc:ident, disc_id: $disc_id:ident,
+            set_pad: $set_pad:ident, set_axes: $set_axes:ident, pad_analog: $pad_analog:ident,
+            rumble: $rumble:ident,
+            card_size: $card_size:ident, card_read: $card_read:ident, card_write: $card_write:ident,
+            card_dirty: $card_dirty:ident, card_insert: $card_insert:ident
+        })?
     ) => {
         pub struct $ty;
 
@@ -198,7 +209,105 @@ macro_rules! impl_ffi {
                 }
             }
         )?
+
+        $(
+            #[allow(unused_unsafe)]
+            impl FfiV13 for $ty {
+                unsafe fn create_disc(disc: &DiscSet) -> Result<Handle, Status> {
+                    let files: Vec<$krate::FbFile> = disc
+                        .entries()
+                        .map(|(name, size, ctx)| $krate::FbFile { name, size, ctx, read: Some(read_trampoline) })
+                        .collect();
+                    let mut st = $krate::FbStatus::ErrPanic;
+                    let core = unsafe { $krate::$create_disc(ptr_or_null(&files), files.len(), &mut st) };
+                    if core.is_null() {
+                        Err(match st as Status { OK => ERR_ROM, s => s })
+                    } else {
+                        Ok(core.cast())
+                    }
+                }
+                unsafe fn set_disc(core: Handle, disc: Option<&DiscSet>) -> Status {
+                    let files: Vec<$krate::FbFile> = disc
+                        .into_iter()
+                        .flat_map(|d| d.entries())
+                        .map(|(name, size, ctx)| $krate::FbFile { name, size, ctx, read: Some(read_trampoline) })
+                        .collect();
+                    unsafe { $krate::$set_disc(core.cast(), ptr_or_null(&files), files.len()) as Status }
+                }
+                unsafe fn disc_id(core: Handle) -> String {
+                    let n = unsafe { $krate::$disc_id(core.cast(), ptr::null_mut(), 0) };
+                    if n == 0 {
+                        return String::new();
+                    }
+                    let mut buf = vec![0u8; n + 1];
+                    let n = unsafe { $krate::$disc_id(core.cast(), buf.as_mut_ptr().cast(), buf.len()) };
+                    buf.truncate(n.min(buf.len() - 1));
+                    String::from_utf8_lossy(&buf).into_owned()
+                }
+                unsafe fn set_pad(core: Handle, port: u32, kind: u32) {
+                    unsafe { $krate::$set_pad(core.cast(), port, kind) }
+                }
+                unsafe fn set_axes(core: Handle, port: u32, axes: &[i16]) {
+                    unsafe { $krate::$set_axes(core.cast(), port, ptr_or_null(axes), axes.len() as u32) }
+                }
+                unsafe fn pad_analog(core: Handle, port: u32) -> bool {
+                    unsafe { $krate::$pad_analog(core.cast(), port) }
+                }
+                unsafe fn rumble(core: Handle, port: u32) -> [u8; 2] {
+                    let mut out = [0u8; 2];
+                    unsafe { $krate::$rumble(core.cast(), port, out.as_mut_ptr()) };
+                    out
+                }
+                unsafe fn card_size(core: Handle, slot: u32) -> usize {
+                    unsafe { $krate::$card_size(core.cast(), slot) }
+                }
+                unsafe fn card_read(core: Handle, slot: u32) -> Vec<u8> {
+                    let size = unsafe { $krate::$card_size(core.cast(), slot) };
+                    let mut v = vec![0u8; size];
+                    let n = unsafe { $krate::$card_read(core.cast(), slot, v.as_mut_ptr(), v.len()) };
+                    v.truncate(n.min(size));
+                    v
+                }
+                unsafe fn card_write(core: Handle, slot: u32, data: &[u8]) -> Status {
+                    unsafe { $krate::$card_write(core.cast(), slot, ptr_or_null(data), data.len()) as Status }
+                }
+                unsafe fn card_dirty(core: Handle, slot: u32) -> bool {
+                    unsafe { $krate::$card_dirty(core.cast(), slot) }
+                }
+                unsafe fn card_insert(core: Handle, slot: u32, inserted: bool) {
+                    unsafe { $krate::$card_insert(core.cast(), slot, inserted) }
+                }
+            }
+        )?
     };
+}
+
+/// CORE-ABI v1.3 (Fig): discs read through callbacks, memory-card slots, pads and analog sticks.
+///
+/// # Safety
+/// As for [`Ffi`]. A [`DiscSet`] handed to `create_disc` / `set_disc` must outlive its use by the
+/// core (v1.3 §4): until `destroy`, until a later `set_disc` that replaces it returns `OK`, and
+/// not at all after the call that was given it fails.
+pub trait FfiV13: Ffi {
+    /// `fb_<x>_create_disc`: boots the disc. On `Err` the core kept nothing of `disc`.
+    unsafe fn create_disc(disc: &DiscSet) -> Result<Handle, Status>;
+    /// `fb_<x>_set_disc`; `None` opens the lid and leaves the drive empty.
+    unsafe fn set_disc(core: Handle, disc: Option<&DiscSet>) -> Status;
+    /// The boot file's name ("SCUS_941.63"), "" for none.
+    unsafe fn disc_id(core: Handle) -> String;
+    /// `FbPadKind` as u32: 0 none, 1 digital, 2 DualShock.
+    unsafe fn set_pad(core: Handle, port: u32, kind: u32);
+    /// left X, left Y, right X, right Y; -32768..32767, Y positive down.
+    unsafe fn set_axes(core: Handle, port: u32, axes: &[i16]);
+    unsafe fn pad_analog(core: Handle, port: u32) -> bool;
+    /// The small motor (0 or 255) and the large one (0-255) after the last frame.
+    unsafe fn rumble(core: Handle, port: u32) -> [u8; 2];
+    unsafe fn card_size(core: Handle, slot: u32) -> usize;
+    /// The whole card (empty when none is inserted); clears its dirty flag.
+    unsafe fn card_read(core: Handle, slot: u32) -> Vec<u8>;
+    unsafe fn card_write(core: Handle, slot: u32, data: &[u8]) -> Status;
+    unsafe fn card_dirty(core: Handle, slot: u32) -> bool;
+    unsafe fn card_insert(core: Handle, slot: u32, inserted: bool);
 }
 
 /// CORE-ABI v1.2: multi-screen frames, a touch screen and a lid (Pear).
@@ -276,6 +385,26 @@ impl_ffi!(
     buffer_free: fb_pear_buffer_free,
     v1_1 { display: fb_pear_display, frame_size: fb_pear_frame_size },
     v1_2 { screens: fb_pear_screens, set_touch: fb_pear_set_touch, set_lid: fb_pear_set_lid }
+);
+
+impl_ffi!(
+    Fig, fig_ffi, minor: fig_ffi::fb_fig_abi_minor(),
+    abi_version: fb_fig_abi_version,
+    create: fb_fig_create, destroy: fb_fig_destroy, info: fb_fig_info,
+    reset: fb_fig_reset, run_frame: fb_fig_run_frame, framebuffer: fb_fig_framebuffer,
+    audio_read: fb_fig_audio_read, set_input: fb_fig_set_input,
+    sram_size: fb_fig_sram_size, sram_read: fb_fig_sram_read, sram_write: fb_fig_sram_write,
+    sram_dirty: fb_fig_sram_dirty,
+    state_save: fb_fig_state_save, state_load: fb_fig_state_load,
+    buffer_free: fb_fig_buffer_free,
+    v1_1 { display: fb_fig_display, frame_size: fb_fig_frame_size },
+    v1_3 {
+        create_disc: fb_fig_create_disc, set_disc: fb_fig_set_disc, disc_id: fb_fig_disc_id,
+        set_pad: fb_fig_set_pad, set_axes: fb_fig_set_axes, pad_analog: fb_fig_pad_analog,
+        rumble: fb_fig_rumble,
+        card_size: fb_fig_card_size, card_read: fb_fig_card_read, card_write: fb_fig_card_write,
+        card_dirty: fb_fig_card_dirty, card_insert: fb_fig_card_insert
+    }
 );
 
 /// `fb_snes_cart_chip` as a Rust string ("" for none or a NULL core).

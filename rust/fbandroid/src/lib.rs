@@ -1,7 +1,7 @@
 //! fbandroid: the one Rust cdylib the Android app loads (`libfbandroid.so`).
 //!
 //! The Android twin of `fruit-basket-ios/rust/fbcore`. It links `gba-ffi`, `nes-ffi` (CORE-ABI
-//! v1.0), `olive-ffi`, `snes-ffi` (v1.1) and `pear-ffi` (v1.2) as rlibs and exposes them to Kotlin through JNI
+//! v1.0), `olive-ffi`, `snes-ffi` (v1.1), `pear-ffi` (v1.2) and `fig-ffi` (v1.3) as rlibs and exposes them to Kotlin through JNI
 //! (`jni` 0.22). Kotlin never sees the C ABI; each `Java_*` function here maps onto one
 //! `fb_<x>_*` call.
 
@@ -11,9 +11,11 @@ use jni::objects::{JClass, JString};
 use jni::sys::jint;
 
 pub mod bridge;
+pub mod disc;
 pub mod ffi;
 pub mod update;
 
+pub use fig_ffi;
 pub use gba_ffi;
 pub use nes_ffi;
 pub use olive_ffi;
@@ -85,9 +87,32 @@ macro_rules! assert_v1_2_types {
     };
 }
 
-assert_v1_types!(gba_ffi, nes_ffi, olive_ffi, snes_ffi, pear_ffi);
-assert_v1_1_types!(olive_ffi, snes_ffi, pear_ffi);
+/// v1.3 shared types: `FbFile` (name, size, ctx, read: 32 bytes on the 64-bit targets the app
+/// ships), `FbPadKind` (u32-sized) and the 4:3 display flag.
+macro_rules! assert_v1_3_types {
+    ($($krate:ident),+) => {
+        const _: () = {
+            use std::mem::{offset_of, size_of};
+            $(
+                assert!(size_of::<$krate::FbFile>() == 32);
+                assert!(offset_of!($krate::FbFile, name) == 0);
+                assert!(offset_of!($krate::FbFile, size) == 8);
+                assert!(offset_of!($krate::FbFile, ctx) == 16);
+                assert!(offset_of!($krate::FbFile, read) == 24);
+                assert!(size_of::<$krate::FbPadKind>() == size_of::<u32>());
+                assert!($krate::FbPadKind::PadNone as u32 == 0);
+                assert!($krate::FbPadKind::PadDigital as u32 == 1);
+                assert!($krate::FbPadKind::PadDualshock as u32 == 2);
+                assert!($krate::FB_DISPLAY_ASPECT_4_3 == 2);
+            )+
+        };
+    };
+}
+
+assert_v1_types!(gba_ffi, nes_ffi, olive_ffi, snes_ffi, pear_ffi, fig_ffi);
+assert_v1_1_types!(olive_ffi, snes_ffi, pear_ffi, fig_ffi);
 assert_v1_2_types!(pear_ffi);
+assert_v1_3_types!(fig_ffi);
 
 /// fbandroid's own ABI version, the same number as fbcore's. Bumped together with CORE-ABI.
 pub const ABI_VERSION: u32 = 1;
@@ -108,6 +133,9 @@ pub fn snes_version() -> &'static str {
 }
 pub fn pear_version() -> &'static str {
     versions::PEAR_FFI.trim_end_matches('\0')
+}
+pub fn fig_version() -> &'static str {
+    versions::FIG_FFI.trim_end_matches('\0')
 }
 
 // ---- JNI: net.ethanaldrich.fruitbasket.core.NativeBuild ----------------------------------
@@ -168,6 +196,14 @@ pub extern "system" fn Java_net_ethanaldrich_fruitbasket_core_NativeBuild_pearVe
     version_string(env, pear_version())
 }
 
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_ethanaldrich_fruitbasket_core_NativeBuild_figVersion<'c>(
+    env: EnvUnowned<'c>,
+    _class: JClass<'c>,
+) -> JString<'c> {
+    version_string(env, fig_version())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -176,7 +212,7 @@ mod tests {
 
     #[test]
     fn versions_name_the_pinned_revs() {
-        for v in [gba_version(), nes_version(), gb_version(), snes_version(), pear_version()] {
+        for v in [gba_version(), nes_version(), gb_version(), snes_version(), pear_version(), fig_version()] {
             // All are pinned by git rev, so all carry "+<short sha>".
             assert!(v.contains('+'), "{v}");
             assert!(!v.contains('\0'), "{v:?}");
@@ -186,6 +222,7 @@ mod tests {
         assert!(gb_version().ends_with("+ac01397"), "{}", gb_version());
         assert!(snes_version().ends_with("+fbb2790"), "{}", snes_version());
         assert_eq!(pear_version(), "0.2.0+0610ea7");
+        assert_eq!(fig_version(), "0.1.0+8363b62");
     }
 
     #[test]
@@ -198,6 +235,8 @@ mod tests {
         assert_eq!(snes_ffi::fb_snes_abi_minor(), 1);
         assert_eq!(pear_ffi::fb_pear_abi_version(), ABI_VERSION);
         assert_eq!(pear_ffi::fb_pear_abi_minor(), 2);
+        assert_eq!(fig_ffi::fb_fig_abi_version(), ABI_VERSION);
+        assert_eq!(fig_ffi::fb_fig_abi_minor(), 3);
     }
 
     #[test]
@@ -254,6 +293,10 @@ mod tests {
             pear_ffi::fb_pear_set_touch(ptr::null_mut(), true, 0, 0);
             pear_ffi::fb_pear_set_lid(ptr::null_mut(), true);
             pear_ffi::fb_pear_destroy(ptr::null_mut());
+            assert_eq!(fig_ffi::fb_fig_disc_id(ptr::null(), ptr::null_mut(), 0), 0);
+            assert!(!fig_ffi::fb_fig_pad_analog(ptr::null(), 0));
+            fig_ffi::fb_fig_card_insert(ptr::null_mut(), 1, true);
+            fig_ffi::fb_fig_destroy(ptr::null_mut());
         }
     }
 }

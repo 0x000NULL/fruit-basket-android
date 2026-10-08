@@ -5,7 +5,7 @@
 #   scripts/fetch-test-roms.sh /tmp/test-roms && export FB_TEST_ROMS=/tmp/test-roms
 #
 # All are free test ROMs (MIT), the same files and commits fruit-basket-ios/test-roms/README.md
-# lists. They are never committed here. The Pear ones need $FB_DEPS_TOKEN (read on 0x000NULL/pear).
+# lists. They are never committed here. The Pear and Fig ones need $FB_DEPS_TOKEN (read on 0x000NULL/pear, 0x000NULL/fig).
 set -euo pipefail
 out="${1:-build/test-roms}"
 
@@ -22,6 +22,15 @@ roms=(
   "nds/pear-hello.nds|1fc2b9acbdb03ac1967e8506ad8db78e57d25d1dbdef472d64931064d2ceb301|https://api.github.com/repos/0x000NULL/pear/releases/assets/620506319"
   "nds/NOTICE|064560a4677c6230fa5647e6eb69364390a07dbd5612e88fc7c1f08b39c2af70|https://api.github.com/repos/0x000NULL/pear/releases/assets/620506321"
   "nds/LICENSE-pear|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/pear/releases/assets/620506313"
+  # Fig's own MIT test program (tests/roms/hello) and the test disc built from it (a cue, a
+  # MODE2 data track and an audio track), from the private fig v0.1.0 release. The disc sits in
+  # its own folder, as a disc game does in the library. NOTICE covers libpsn00b inside HELLO.EXE.
+  "ps1/hello.exe|d1884142e58b63df5ce8b0b7e9f4fe074a067f7ad91f688cb42f904af1838b4e|https://api.github.com/repos/0x000NULL/fig/releases/assets/620497152"
+  "ps1/fig-test-disc/fig-test-disc.cue|0fdfc2e36e18bdae80906e8cba24bdecff37a8b05a53c2c01cbe5b1293c5c242|https://api.github.com/repos/0x000NULL/fig/releases/assets/620497159"
+  "ps1/fig-test-disc/fig-test-disc.track1.bin|c25e1a1ecd403cc0f1b142dfc4c485418bc56e6bfb9527215c6c6b6a5fd321b8|https://api.github.com/repos/0x000NULL/fig/releases/assets/620497160"
+  "ps1/fig-test-disc/fig-test-disc.track2.bin|3a1d1a712de3ce2f1273e4f4c15afc172bbd3c2093306ae2c0df2983e77ccd12|https://api.github.com/repos/0x000NULL/fig/releases/assets/620497164"
+  "ps1/NOTICE|0f9b87d2f7438ae519efbdf885f200f377c4cf562bb01775d4d65855d5f0302a|https://api.github.com/repos/0x000NULL/fig/releases/assets/620497166"
+  "ps1/LICENSE-fig|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/fig/releases/assets/620497161"
 )
 
 for entry in "${roms[@]}"; do
