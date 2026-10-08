@@ -138,9 +138,9 @@ class PlaySession(
             }
         }
 
-        /** A Fig state key: the disc's disc_id, or the game's path for a disc without one. */
+        /** A Fig state key: the disc's disc_id, or "<Title>.disc<N>" for a disc without SYSTEM.CNF (UI-SPEC 14). */
         private fun figStateKey(core: FruitCore, game: Game, disc: Int): String =
-            (core as FigCore).discId.ifEmpty { StateStore.sha1Hex("${game.relativePath}#$disc".toByteArray()) }
+            (core as FigCore).discId.ifEmpty { "${game.title}.disc${disc + 1}" }
     }
 
     val fruit: Fruit get() = game.fruit
@@ -462,7 +462,7 @@ class PlaySession(
                     prefs?.setFigDisc(game.relativePath, index)
                     states = s
                     slots = s.allInfo()
-                    notice = "${disc.label} is in"
+                    notice = "${disc.label} inserted"
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "swapping to ${disc.label}: $e")

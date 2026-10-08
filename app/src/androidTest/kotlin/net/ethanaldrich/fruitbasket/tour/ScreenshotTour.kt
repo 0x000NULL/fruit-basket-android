@@ -360,6 +360,45 @@ class ScreenshotTour {
     /** A manifest's `generated`: UTC, whole seconds (`YYYY-MM-DDTHH:MM:SSZ`). */
     private fun generatedAt(t: Instant): String = t.truncatedTo(ChronoUnit.SECONDS).toString()
 
+    /**
+     * Fig (PS1): the test disc booted from its folder (cue + two tracks, through the fd
+     * trampoline) in portrait with L2/R2 and the Analog key, Analog lit, Pause, landscape, the
+     * fruit library with its disc game and the loose .exe. No commercial discs.
+     */
+    @Test
+    fun figTour() {
+        launch(seed = true)
+        waitFor("library.sortLink")
+
+        tapCover("fig-test-disc")
+        shot("50a-fig-game-sheet")
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.l2")
+        waitFor("overlay.analog")
+        settle(2000)
+        shot("50b-fig-portrait")
+        node("overlay.analog").performClick()
+        settle(800)
+        shot("50c-fig-analog-on")
+
+        tap("play.pause", expecting = "pause.resume")
+        shot("50d-fig-pause")
+        assertFalse("no rewind for PS1", exists("pause.rewind"))
+        assertFalse("one disc: no Swap disc", exists("pause.swapDisc"))
+        tap("pause.resume", expecting = "play.pause")
+
+        rotate(LANDSCAPE)
+        shot("50e-fig-landscape")
+        tap("overlay.pause", expecting = "pause.quit")
+        shot("50f-fig-pause-landscape")
+        quitToLibrary()
+
+        tap("tab.basket", expecting = "basket.fruit.fig")
+        node("basket.fruit.fig").performScrollTo()
+        tap("basket.fruit.fig", expecting = "fruitLibrary.back")
+        shot("50g-fig-library")
+    }
+
     /** Pause's lid button text ("Close lid" / "Open lid"). */
     private fun lidLabel(): String? =
         compose.onAllNodesWithText("lid", substring = true, ignoreCase = true, useUnmergedTree = true)
@@ -494,6 +533,13 @@ class ScreenshotTour {
                     File(folder, File(rom).name).outputStream().use { input.copyTo(it) }
                 }
             }
+            // Fig's test disc, as a disc game's folder.
+            val disc = File(target.filesDir, "Fig/games/fig-test-disc").apply { mkdirs() }
+            for (name in instrumentation.context.assets.list("test-roms/ps1/fig-test-disc")!!) {
+                instrumentation.context.assets.open("test-roms/ps1/fig-test-disc/$name").use { input ->
+                    File(disc, name).outputStream().use { input.copyTo(it) }
+                }
+            }
         }
         scenario = ActivityScenario.launch(MainActivity::class.java)
         rotate(PORTRAIT)
@@ -620,6 +666,7 @@ class ScreenshotTour {
             "gb/cgb-acid2.gbc" to "Olive",
             "snes/hdma-2100-glitch-2ch-0a.sfc" to "Mulberry",
             "nds/pear-hello.nds" to "Pear",
+            "ps1/hello.exe" to "Fig",
         )
     }
 }

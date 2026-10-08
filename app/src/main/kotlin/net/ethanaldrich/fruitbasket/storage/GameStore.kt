@@ -199,7 +199,7 @@ class GameStore(val root: File) {
             if (FigLayout.discs(folder).isNotEmpty()) {
                 imported += folder.name
             } else {
-                skipped += "${folder.name}: ${figMissing(folder) ?: "no disc image"}"
+                skipped += figMissing(folder) ?: "${folder.name}: no disc image"
                 folder.deleteRecursively()
             }
         } catch (_: Exception) {
@@ -208,13 +208,13 @@ class GameStore(val root: File) {
         }
     }
 
-    /** What the first incomplete cue in a folder lacks, for the import result. */
+    /** What the first incomplete cue in a folder lacks, for the import result: "Quest.cue: missing X.bin". */
     private fun figMissing(folder: File): String? = folder.walkTopDown()
         .filter { it.isFile && it.extension.equals("cue", true) }
         .firstNotNullOfOrNull { cue ->
             val names = cue.parentFile?.list()?.toList() ?: emptyList()
             FigLayout.missing(cue.readText(), names).takeIf { it.isNotEmpty() }
-                ?.let { "${cue.name} is missing ${it.joinToString(", ")}" }
+                ?.let { "${cue.name}: missing ${it.joinToString(", ")}" }
         }
 
     /**
@@ -228,14 +228,14 @@ class GameStore(val root: File) {
             }
         }
         if (disc) {
-            // A zip whose files all sit in one top folder unpacks without it.
+            // A zip whose files all sit in one top folder unpacks without it, unless that's a "Disc N".
             val names = ZipInputStream(f.open()).use { zip ->
                 generateSequence { zip.nextEntry }
                     .filter { !it.isDirectory && !it.name.startsWith("__MACOSX/") && ".." !in it.name.split('/') }
                     .map { it.name }.toList()
             }
             val tops = names.map { it.substringBefore('/', "") }.toSet()
-            val strip = tops.singleOrNull()?.takeIf { it.isNotEmpty() }?.let { "$it/" } ?: ""
+            val strip = tops.singleOrNull()?.takeIf { it.isNotEmpty() && !FigLayout.isDiscFolder(it) }?.let { "$it/" } ?: ""
             importFigFolder(f.name.substringBeforeLast('.'), imported, skipped) { folder ->
                 ZipInputStream(f.open()).use { zip ->
                     while (true) {

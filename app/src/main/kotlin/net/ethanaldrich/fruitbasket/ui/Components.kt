@@ -496,7 +496,7 @@ val Fruit.spriteRes: Int
             Fruit.OLIVE -> if (night) R.drawable.sprite_olive_night else R.drawable.sprite_olive
             Fruit.MULBERRY -> if (night) R.drawable.sprite_mulberry_night else R.drawable.sprite_mulberry
             Fruit.PEAR -> if (night) R.drawable.sprite_pear_night else R.drawable.sprite_pear
-            Fruit.FIG -> if (night) R.drawable.sprite_fig_night else R.drawable.sprite_fig
+            Fruit.FIG -> R.drawable.sprite_fig // fig's 16 px favicon, Paper and Night alike (UI-SPEC 14)
         }
     }
 
@@ -508,7 +508,7 @@ val Fruit.shelfSpriteRes: Int
         Fruit.OLIVE -> R.drawable.sprite_olive_night
         Fruit.MULBERRY -> R.drawable.sprite_mulberry_night
         Fruit.PEAR -> R.drawable.sprite_pear_night
-        Fruit.FIG -> R.drawable.sprite_fig_night
+        Fruit.FIG -> R.drawable.sprite_fig
     }
 
 /** 256 px icon for the Basket card. */

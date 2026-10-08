@@ -358,13 +358,12 @@ private fun DiscControl(session: PlaySession, height: Float, resume: () -> Unit)
                     if (current) "${disc.label} · in" else disc.label,
                     {
                         open = false
-                        if (!current) {
-                            session.swapDisc(i)
-                            resume()
-                        }
+                        session.swapDisc(i)
+                        resume()
                     },
                     Modifier.tag("pause.disc.$i"),
-                    height = height, fullWidth = true, onShelf = true, isOn = current,
+                    // The inserted disc is marked and disabled (UI-SPEC 14).
+                    height = height, fullWidth = true, onShelf = true, isOn = current, enabled = !current,
                 )
             }
         }

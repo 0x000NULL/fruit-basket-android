@@ -5,6 +5,15 @@ Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes
 ## Unreleased
 
 - The DS core is Pear v0.2.0: more accurate 3D, and a file that isn't a DS game is refused.
+- Fig, No. 4: the PlayStation. A game is a folder holding a .cue with its .bin files or a lone
+  .iso/.bin, with a "Disc N" folder per disc (or an .m3u) for multi-disc games; loose .exe
+  homebrew plays too. Add games… groups a cue with its tracks, unpacks disc zips and names a
+  missing track; Add a folder… copies a game's folder whole. Discs are read from storage, never
+  loaded into memory. Memory card 1 sits beside the game as .mcd; states are kept per disc, and
+  Pause has Swap disc… for multi-disc games. The pad adds L2/R2, the △○✕□ faces and an Analog
+  key lit while the pad is in analog mode; a controller's sticks are the DualShock's sticks,
+  the triggers L2/R2 and the stick clicks L3/R3. Fast forward 2×, no rewind. The picture is
+  4:3 at integer scale.
 
 ## v0.3.0
 

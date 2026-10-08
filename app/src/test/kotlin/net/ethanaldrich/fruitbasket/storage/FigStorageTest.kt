@@ -184,6 +184,26 @@ class FigStorageTest {
         assertFalse(File(folder, "__MACOSX").exists())
     }
 
+    /** A zip's lone top folder is lifted, unless it's a "Disc N" (UI-SPEC 14). */
+    @Test
+    fun aZipsLoneDiscFolderStays() {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { z ->
+            for ((name, data) in listOf(
+                "Disc 1/Quest.cue" to cue("Quest.bin").toByteArray(),
+                "Disc 1/Quest.bin" to ByteArray(64),
+            )) {
+                z.putNextEntry(ZipEntry(name))
+                z.write(data)
+                z.closeEntry()
+            }
+        }
+        assertEquals(listOf("Quest"), store.importFiles(listOf(picked("Quest.zip", out.toByteArray()))).imported)
+        val folder = File(store.gamesFolder(Fruit.FIG), "Quest")
+        assertTrue(File(folder, "Disc 1/Quest.cue").isFile)
+        assertEquals(listOf("Disc 1"), FigLayout.discs(folder).map { it.label })
+    }
+
     @Test
     fun removingAFolderGameDeletesItAll() {
         store.importFiles(listOf(picked("Racer.iso")))

@@ -21,6 +21,9 @@ object FigLayout {
     private val DISC_N = Regex("""disc\s*(\d+)""", RegexOption.IGNORE_CASE)
     private val IMAGE_EXTENSIONS = setOf("iso", "bin")
 
+    /** A folder name that marks one disc of a multi-disc game ("Disc 2", "CD1 - disc 1"). */
+    fun isDiscFolder(name: String) = DISC_N.containsMatchIn(name)
+
     /** The discs of a game folder, in order; empty if it holds no complete disc. */
     fun discs(folder: File): List<Disc> {
         if (!folder.isDirectory) return emptyList()
@@ -40,7 +43,7 @@ object FigLayout {
     /** The playlist's cues, each with its files; empty if any is missing. */
     private fun fromM3u(m3u: File): List<Disc> {
         val discs = m3u.readLines()
-            .map { it.trim().removePrefix("﻿") }
+            .map { it.trim().removePrefix("\uFEFF") }
             .filter { it.isNotEmpty() && !it.startsWith("#") }
             .map { line ->
                 val cue = File(m3u.parentFile, line.replace('\\', '/'))

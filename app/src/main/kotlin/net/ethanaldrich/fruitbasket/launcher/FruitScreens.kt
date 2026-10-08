@@ -282,7 +282,7 @@ fun FruitLibraryScreen(fruit: Fruit, backTitle: String, launcher: GameLauncher, 
             }
             TokenText("01", TypeScale.section, Ink.shelfSeed)
             TokenText("Library", TypeScale.nameM, Ink.shelfInk, Modifier.weight(1f))
-            TokenText("${counted(allGames.size, "cartridge")} · ${fruit.title}/games", TypeScale.dataS, Ink.shelfMuted)
+            TokenText("${counted(allGames.size, if (fruit == Fruit.FIG) "game" else "cartridge")} · ${fruit.title}/games", TypeScale.dataS, Ink.shelfMuted)
         }
         if (fruit == Fruit.OLIVE && allGames.isNotEmpty()) {
             val color = allGames.count { store.isColor(it) }
@@ -392,7 +392,7 @@ private fun Console(game: Game, fruit: Fruit, launcher: GameLauncher) {
                 onShelf = true,
             )
         }
-        FactRow("Saves", "Battery saves sit beside the game as .${fruit.saveExtension}.", onShelf = true)
+        FactRow("Saves", savesFact(fruit), onShelf = true)
         PrimaryButton(
             if (record.lastPlayed == null) "Play" else "Continue",
             { launcher.play(game) },
@@ -401,6 +401,14 @@ private fun Console(game: Game, fruit: Fruit, launcher: GameLauncher) {
         )
     }
 }
+
+/** The Saves fact: PS1 games keep memory card 1, the others a battery save. */
+private fun savesFact(fruit: Fruit): String =
+    if (fruit == Fruit.FIG) {
+        "Memory card 1 sits beside the game as .mcd."
+    } else {
+        "Battery saves sit beside the game as .${fruit.saveExtension}."
+    }
 
 @Composable
 private fun EmptyFacts(fruit: Fruit) {
@@ -414,15 +422,7 @@ private fun EmptyFacts(fruit: Fruit) {
         }
         FactRow("Games", "${fruit.title}/games · empty", onShelf = true)
         FactRow("System program", if (fruit == Fruit.STRAWBERRY) "Not needed — built-in BIOS" else "Not needed", onShelf = true)
-        FactRow(
-            "Saves",
-            if (fruit == Fruit.FIG) {
-                "Memory card 1 sits beside the game as .mcd."
-            } else {
-                "Battery saves sit beside the game as .${fruit.saveExtension}."
-            },
-            onShelf = true,
-        )
+        FactRow("Saves", savesFact(fruit), onShelf = true)
         TokenText(
             if (fruit == Fruit.FIG) {
                 "Add a disc's .cue with its .bin files, an .iso, a zip, or a game's folder (with a folder per disc); they're copied into Fruit Basket."
