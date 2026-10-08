@@ -28,6 +28,11 @@ data class PadSnapshot(
     val rightShoulder: Boolean = false,
     /** Xbox View / PlayStation Share-Create (KEYCODE_BUTTON_SELECT): iOS's Options. */
     val options: Boolean = false,
+    /**
+     * Xbox Menu / PlayStation Options (KEYCODE_BUTTON_START): iOS's Menu. Only held as a button
+     * on a PS1 pad with Home ([ControllerMapping.pauseKey]); otherwise it's Pause.
+     */
+    val menu: Boolean = false,
     val leftStickClick: Boolean = false,
     /** The right stick, up positive like the left. */
     val rightStickX: Float = 0f,
@@ -52,9 +57,10 @@ object ControllerMapping {
      * The mask for a pad. `ps1` (Fig, CORE-ABI v1.3 bits 12-15): the stick clicks are L3 and R3
      * and the triggers L2 and R2, rather than the left click being Select. `sticksAsDpad`: the
      * left stick also drives the d-pad; Fig turns it off while the pad is in analog mode, where
-     * the sticks go to `set_axes` ([axes]) instead.
+     * the sticks go to `set_axes` ([axes]) instead. `homePad`: the pad has a Home button
+     * (KEYCODE_BUTTON_MODE); on PS1 its Options is then Select and Menu is Start (UI-SPEC 14).
      */
-    fun mask(p: PadSnapshot, ps1: Boolean = false, sticksAsDpad: Boolean = true): InputMask {
+    fun mask(p: PadSnapshot, ps1: Boolean = false, sticksAsDpad: Boolean = true, homePad: Boolean = false): InputMask {
         var m = InputMask.NONE
         val sx = if (sticksAsDpad) p.stickX else 0f
         val sy = if (sticksAsDpad) p.stickY else 0f
@@ -68,7 +74,12 @@ object ControllerMapping {
         if (p.west) m += InputMask.Y
         if (p.leftShoulder) m += InputMask.L
         if (p.rightShoulder) m += InputMask.R
-        if (p.options) m += InputMask.START
+        if (ps1 && homePad) {
+            if (p.options) m += InputMask.SELECT
+            if (p.menu) m += InputMask.START
+        } else if (p.options) {
+            m += InputMask.START
+        }
         if (ps1) {
             if (p.leftStickClick) m += InputMask.L3
             if (p.rightStickClick) m += InputMask.R3
@@ -84,6 +95,14 @@ object ControllerMapping {
      * CORE-ABI v1.3 `set_axes`: left X, left Y, right X, right Y in -32768..32767, Y positive
      * down (the snapshot's Y is up positive).
      */
+    /**
+     * The key that asks for Pause: Home (KEYCODE_BUTTON_MODE) on a PS1 pad that has one, where
+     * Menu is Start (Metal Gear Solid's codec needs Select, UI-SPEC 14); otherwise Menu
+     * (KEYCODE_BUTTON_START), as for every fruit.
+     */
+    fun pauseKey(ps1: Boolean, homePad: Boolean): Int =
+        if (ps1 && homePad) KeyEvent.KEYCODE_BUTTON_MODE else KeyEvent.KEYCODE_BUTTON_START
+
     fun axes(p: PadSnapshot): ShortArray =
         shortArrayOf(axis(p.stickX), axis(-p.stickY), axis(p.rightStickX), axis(-p.rightStickY))
 
@@ -133,6 +152,10 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
             republish()
         }
 
+    /** The active pad has a Home button (KEYCODE_BUTTON_MODE), which pauses a PS1 game. */
+    var homePad = false
+        private set
+
     /** The left stick drives the d-pad too (off while a PS1 pad is in analog mode). */
     var sticksAsDpad = true
         set(value) {
@@ -174,6 +197,7 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
         if (device?.id == activeId) return
         activeId = device?.id
         connectedName = device?.name
+        homePad = device?.hasKeys(KeyEvent.KEYCODE_BUTTON_MODE)?.firstOrNull() == true
         pad = PadSnapshot()
         publish(InputMask.NONE)
         onConnection?.invoke(connectedName)
@@ -184,11 +208,12 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
         if (event.deviceId != activeId) return false
         val down = event.action == KeyEvent.ACTION_DOWN
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return false
+        if (event.keyCode == ControllerMapping.pauseKey(ps1, homePad)) {
+            if (down && event.repeatCount == 0) onMenu?.invoke()
+            return true
+        }
         pad = when (event.keyCode) {
-            KeyEvent.KEYCODE_BUTTON_START -> {
-                if (down && event.repeatCount == 0) onMenu?.invoke()
-                return true
-            }
+            KeyEvent.KEYCODE_BUTTON_START -> pad.copy(menu = down)
             KeyEvent.KEYCODE_BUTTON_A -> pad.copy(south = down)
             KeyEvent.KEYCODE_BUTTON_B -> pad.copy(east = down)
             KeyEvent.KEYCODE_BUTTON_X -> pad.copy(west = down)
@@ -208,7 +233,7 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
             else -> return false
         }
         onActivity?.invoke()
-        publish(ControllerMapping.mask(pad, ps1, sticksAsDpad))
+        publish(ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad))
         return true
     }
 
@@ -226,13 +251,13 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
             leftTrigger = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)),
             rightTrigger = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)),
         )
-        val mask = ControllerMapping.mask(pad, ps1, sticksAsDpad)
+        val mask = ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad)
         if (mask != lastMask) onActivity?.invoke()
         publish(mask)
         return true
     }
 
-    private fun republish() = publish(ControllerMapping.mask(pad, ps1, sticksAsDpad))
+    private fun republish() = publish(ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad))
 
     private fun publish(mask: InputMask) {
         if (ps1) {

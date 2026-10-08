@@ -1,5 +1,6 @@
 package net.ethanaldrich.fruitbasket.storage
 
+import android.view.KeyEvent
 import net.ethanaldrich.fruitbasket.core.CoreDisplay
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.InputMask
@@ -184,6 +185,22 @@ class FigStorageTest {
         assertFalse(File(folder, "__MACOSX").exists())
     }
 
+    /** UI-SPEC 14: a disc zip over 1.5 GB is refused (its entries aren't read). */
+    @Test
+    fun aHugeDiscZipIsRefused() {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { z ->
+            z.putNextEntry(ZipEntry("Quest.iso"))
+            z.write(ByteArray(64))
+            z.closeEntry()
+        }
+        val data = out.toByteArray()
+        val result = store.importFiles(listOf(PickedFile("Quest.zip", size = MAX_DISC_ZIP_BYTES + 1) { data.inputStream() }))
+        assertEquals(listOf("Quest.zip: unzip it in Files, then add the folder"), result.skipped)
+        assertTrue(result.imported.isEmpty())
+        assertEquals(listOf("Quest"), store.importFiles(listOf(PickedFile("Quest.zip", size = MAX_DISC_ZIP_BYTES) { data.inputStream() })).imported)
+    }
+
     /** A zip's lone top folder is lifted, unless it's a "Disc N" (UI-SPEC 14). */
     @Test
     fun aZipsLoneDiscFolderStays() {
@@ -242,6 +259,24 @@ class FigStorageTest {
         assertTrue("other fruits keep L3 as Select", InputMask.SELECT in ControllerMapping.mask(p))
         val axes = ControllerMapping.axes(PadSnapshot(stickX = 1f, stickY = 1f, rightStickX = -1f, rightStickY = -0.5f))
         assertArrayEquals("Y positive down", shortArrayOf(32767, -32767, -32767, 16383), axes)
+    }
+
+    /** UI-SPEC 14: on a pad with Home, PS1 gets Select (Options) and Start (Menu); Home pauses. */
+    @Test
+    fun ps1SelectOnAPadWithHome() {
+        val options = PadSnapshot(options = true)
+        val menu = PadSnapshot(menu = true)
+        assertEquals(InputMask.SELECT, ControllerMapping.mask(options, ps1 = true, homePad = true))
+        assertEquals(InputMask.START, ControllerMapping.mask(menu, ps1 = true, homePad = true))
+        assertEquals(KeyEvent.KEYCODE_BUTTON_MODE, ControllerMapping.pauseKey(ps1 = true, homePad = true))
+        // Without Home, and for every other fruit: Options is Start, Menu is Pause.
+        for ((ps1, home) in listOf(true to false, false to true, false to false)) {
+            assertEquals(InputMask.START, ControllerMapping.mask(options, ps1 = ps1, homePad = home))
+            assertEquals(InputMask.NONE, ControllerMapping.mask(menu, ps1 = ps1, homePad = home))
+            assertEquals(KeyEvent.KEYCODE_BUTTON_START, ControllerMapping.pauseKey(ps1, home))
+        }
+        val clicks = PadSnapshot(leftStickClick = true, rightStickClick = true)
+        assertEquals("L3 stays L3 with Home", InputMask.L3 + InputMask.R3, ControllerMapping.mask(clicks, ps1 = true, homePad = true))
     }
 
     @Test

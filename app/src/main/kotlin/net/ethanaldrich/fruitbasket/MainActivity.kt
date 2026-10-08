@@ -107,11 +107,11 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && savedInstanceState == null) {
             intent.getStringExtra("fb.import")?.let { dir ->
                 val files = File(dir).listFiles()?.filter { it.isFile }.orEmpty()
-                launcher.import(files.map { f -> PickedFile(f.name) { f.inputStream() } })
+                launcher.import(files.map { f -> PickedFile(f.name, size = f.length()) { f.inputStream() } })
             }
             intent.getStringExtra("fb.rom")?.let { path ->
                 val file = File(path)
-                launcher.import(listOf(PickedFile(file.name) { file.inputStream() }))
+                launcher.import(listOf(PickedFile(file.name, size = file.length()) { file.inputStream() }))
                 launcher.games.firstOrNull { it.title == file.nameWithoutExtension }?.let(launcher::play)
             }
         }
@@ -217,7 +217,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun picked(uri: Uri) = PickedFile(displayName(uri) ?: "game") { contentResolver.openInputStream(uri)!! }
+    private fun picked(uri: Uri) =
+        PickedFile(displayName(uri) ?: "game", size = size(uri)) { contentResolver.openInputStream(uri)!! }
+
+    /** The picked document's size in bytes, or -1 if the provider doesn't say. */
+    private fun size(uri: Uri): Long =
+        contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else -1
+        } ?: -1
 
     /** Every file under a picked folder, each with its path inside the pick ("Quest/Disc 1/Quest.cue"). */
     private fun pickedTree(tree: Uri): List<PickedFile> {

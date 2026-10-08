@@ -530,7 +530,7 @@ class ScreenshotTour {
             for ((rom, fruit) in SEEDS) {
                 val folder = File(target.filesDir, "$fruit/games").apply { mkdirs() }
                 instrumentation.context.assets.open("test-roms/$rom").use { input ->
-                    File(folder, File(rom).name).outputStream().use { input.copyTo(it) }
+                    File(folder, SEED_NAMES[rom] ?: File(rom).name).outputStream().use { input.copyTo(it) }
                 }
             }
             // Fig's test disc, as a disc game's folder.
@@ -668,5 +668,8 @@ class ScreenshotTour {
             "nds/pear-hello.nds" to "Pear",
             "ps1/hello.exe" to "Fig",
         )
+
+        /** Seeds copied under another name: two "hello" covers would share a test tag. */
+        val SEED_NAMES = mapOf("ps1/hello.exe" to "fig-hello.exe")
     }
 }

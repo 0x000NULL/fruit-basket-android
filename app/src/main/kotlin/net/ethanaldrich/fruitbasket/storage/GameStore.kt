@@ -40,7 +40,10 @@ data class ImportResult(
  * One file the user picked: its display name and a way to open it. From a picked folder, `path`
  * is its path inside the pick, starting with the folder's name ("Quest/Disc 1/Quest.cue").
  */
-class PickedFile(val name: String, val path: String = name, val open: () -> InputStream)
+class PickedFile(val name: String, val path: String = name, val size: Long = -1, val open: () -> InputStream)
+
+/** The largest disc zip the importer takes (UI-SPEC 14; iOS unpacks entries in memory). */
+const val MAX_DISC_ZIP_BYTES = 1_500_000_000L
 
 /**
  * `<root>/<Fruit>/games/` (the iOS Documents layout), import, and the battery-save files. iOS
@@ -219,13 +222,17 @@ class GameStore(val root: File) {
 
     /**
      * A zip: one holding a cue, .iso or .bin is unpacked whole into a Fig game folder named after
-     * it; otherwise its first ROM entry (macOS resource forks skipped) under its own name.
+     * it (refused over 1.5 GB, as on iOS); otherwise its first ROM entry (macOS resource forks skipped) under its own name.
      */
     private fun importZip(f: PickedFile, imported: MutableList<String>, skipped: MutableList<String>) {
         val disc = ZipInputStream(f.open()).use { zip ->
             generateSequence { zip.nextEntry }.any { e ->
                 !e.isDirectory && e.name.substringAfterLast('.', "").lowercase() in FIG_DISC_EXTENSIONS
             }
+        }
+        if (disc && f.size > MAX_DISC_ZIP_BYTES) {
+            skipped += "${f.name}: unzip it in Files, then add the folder"
+            return
         }
         if (disc) {
             // A zip whose files all sit in one top folder unpacks without it, unless that's a "Disc N".

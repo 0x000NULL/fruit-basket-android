@@ -12,8 +12,9 @@ Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes
   loaded into memory. Memory card 1 sits beside the game as .mcd; states are kept per disc, and
   Pause has Swap disc… for multi-disc games. The pad adds L2/R2, the △○✕□ faces and an Analog
   key lit while the pad is in analog mode; a controller's sticks are the DualShock's sticks,
-  the triggers L2/R2 and the stick clicks L3/R3. Fast forward 2×, no rewind. The picture is
-  4:3 at integer scale.
+  the triggers L2/R2 and the stick clicks L3/R3. On a pad with a Home button, View/Share is
+  Select, Menu is Start and Home pauses. Fast forward 2×, no rewind. The picture is 4:3 at
+  integer scale. A disc zip over 1.5 GB is refused: unzip it in Files, then add the folder.
 
 ## v0.3.0
 
