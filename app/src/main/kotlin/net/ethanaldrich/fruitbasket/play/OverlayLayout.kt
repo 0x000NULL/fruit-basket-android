@@ -61,6 +61,11 @@ sealed interface OverlayControl {
             InputMask.L -> "l"
             InputMask.X -> "x"
             InputMask.Y -> "y"
+            InputMask.L2 -> "l2"
+            InputMask.R2 -> "r2"
+            InputMask.L3 -> "l3"
+            InputMask.R3 -> "r3"
+            InputMask.ANALOG -> "analog"
             else -> "mask${bit.raw}"
         }
     }
@@ -168,6 +173,7 @@ data class OverlayLayout(
                 Fruit.CRABAPPLE -> if (landscape) nesLandscape(width, height, safe) else nesPortrait(width, height, safe)
                 Fruit.MULBERRY -> if (landscape) snesLandscape(width, height, safe) else snesPortrait(width, height, safe)
                 Fruit.PEAR -> if (landscape) pearLandscape(width, height, safe) else pearPortrait(width, height, safe)
+                Fruit.FIG -> if (landscape) figLandscape(width, height, safe) else figPortrait(width, height, safe)
             }
         }
 
@@ -339,6 +345,67 @@ data class OverlayLayout(
         }
 
         /**
+         * Fig (PS1) portrait: Mulberry's pad with the PlayStation's four shoulders in one row
+         * (L2, L1 ... R1, R2, 72x44) and Select, Analog, Start centred below the faces. Analog
+         * sends bit 16 and lights while the pad is in analog mode. Faces by position (A east =
+         * Circle, B south = Cross, X north = Triangle, Y west = Square), labelled as on the pad.
+         */
+        private fun figPortrait(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val sb = h - safe.bottom
+            val l = safe.leading + 16
+            val r = w - safe.trailing - 16
+            val face = Box(r - 184, sb - 302, 184f, 184f)
+            val ssY = sb - 86
+            val rowY = sb - 378
+            return OverlayLayout(
+                listOf(
+                    button(InputMask.L2, l, rowY, 72f, 44f, OverlayShape.SHOULDER_LEFT, "L2"),
+                    button(InputMask.L, l + 72 + 8, rowY, 72f, 44f, OverlayShape.SHOULDER_LEFT, "L1"),
+                    button(InputMask.R, r - 72 - 8 - 72, rowY, 72f, 44f, OverlayShape.SHOULDER_RIGHT, "R1"),
+                    button(InputMask.R2, r - 72, rowY, 72f, 44f, OverlayShape.SHOULDER_RIGHT, "R2"),
+                    item(OverlayControl.Dpad, safe.leading + 20, sb - 288, 156f, 156f, OverlayShape.CROSS, ""),
+                ) + diamond(face, 60f, PS_LABELS) + listOf(
+                    button(InputMask.SELECT, w / 2 - 36 - 12 - 72, ssY, 72f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.ANALOG, w / 2 - 36, ssY, 72f, 36f, OverlayShape.RECT, "Analog"),
+                    button(InputMask.START, w / 2 + 36 + 12, ssY, 72f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 378f + 8,
+            )
+        }
+
+        /**
+         * Fig (PS1) landscape: Mulberry's, with Pause + FF top left and Analog top right, the
+         * shoulders in pairs (L2 L1, R1 R2, 64x44), the d-pad (140) and the faces (52) in a 168
+         * diamond, Select/Start in the bottom corners. Inside the symmetric inset.
+         */
+        private fun figLandscape(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 12f)
+            val l = i
+            val r = w - i
+            val bottomRow = h - maxOf(safe.bottom, 8f) - 36 - 6
+            val face = Box(r - 168, 130f, 168f, 168f)
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Pause, l, 16f, 44f, 44f, OverlayShape.RECT, "Pause"),
+                    item(OverlayControl.FastForward, l + 44 + 8, 16f, 44f, 44f, OverlayShape.RECT, "FF"),
+                    button(InputMask.ANALOG, r - 72, 16f, 72f, 44f, OverlayShape.RECT, "Analog"),
+                    button(InputMask.L2, l, 72f, 64f, 44f, OverlayShape.SHOULDER_LEFT, "L2"),
+                    button(InputMask.L, l + 64 + 8, 72f, 64f, 44f, OverlayShape.SHOULDER_LEFT, "L1"),
+                    button(InputMask.R, r - 64 - 8 - 64, 72f, 64f, 44f, OverlayShape.SHOULDER_RIGHT, "R1"),
+                    button(InputMask.R2, r - 64, 72f, 64f, 44f, OverlayShape.SHOULDER_RIGHT, "R2"),
+                    item(OverlayControl.Dpad, l, 140f, 140f, 140f, OverlayShape.CROSS, ""),
+                ) + diamond(face, 52f, PS_LABELS) + listOf(
+                    button(InputMask.SELECT, l, bottomRow, 76f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, r - 76, bottomRow, 76f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 0f,
+            )
+        }
+
+        /** The PlayStation's face symbols for the diamond's north, east, south and west. */
+        private val PS_LABELS = listOf("△", "○", "✕", "□")
+
+        /**
          * Pear (DS) portrait (UI-SPEC 13): the two stacked screens need the height, so the
          * controls fit in 200 dp above the safe-area bottom. Top row: L, Select, Start, R; below
          * it the d-pad (132) at left 16 and the four faces (48, DS order: X north, A east, B
@@ -386,15 +453,18 @@ data class OverlayLayout(
             )
         }
 
-        /** SNES (and DS) face buttons in a diamond filling `box`: X north, A east, B south, Y west. */
-        private fun diamond(box: Box, d: Float): List<OverlayItem> {
+        /**
+         * SNES (and DS, PS1) face buttons in a diamond filling `box`: X north, A east, B south,
+         * Y west. `labels` in that order (north, east, south, west).
+         */
+        private fun diamond(box: Box, d: Float, labels: List<String> = listOf("X", "A", "B", "Y")): List<OverlayItem> {
             val midX = box.midX - d / 2
             val midY = box.midY - d / 2
             return listOf(
-                button(InputMask.X, midX, box.minY, d, d, OverlayShape.CIRCLE, "X"),
-                button(InputMask.A, box.maxX - d, midY, d, d, OverlayShape.CIRCLE, "A"),
-                button(InputMask.B, midX, box.maxY - d, d, d, OverlayShape.CIRCLE, "B"),
-                button(InputMask.Y, box.minX, midY, d, d, OverlayShape.CIRCLE, "Y"),
+                button(InputMask.X, midX, box.minY, d, d, OverlayShape.CIRCLE, labels[0]),
+                button(InputMask.A, box.maxX - d, midY, d, d, OverlayShape.CIRCLE, labels[1]),
+                button(InputMask.B, midX, box.maxY - d, d, d, OverlayShape.CIRCLE, labels[2]),
+                button(InputMask.Y, box.minX, midY, d, d, OverlayShape.CIRCLE, labels[3]),
             )
         }
 

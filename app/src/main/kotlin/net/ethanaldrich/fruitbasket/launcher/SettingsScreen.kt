@@ -265,9 +265,10 @@ fun LicencesScreen(ui: LauncherUi) {
         Item("Olive (Game Boy core)", "MIT · Ethan Aldrich", null),
         Item("Mulberry (SNES core)", "MIT · Ethan Aldrich", null),
         Item("Pear (DS core)", "MIT · Ethan Aldrich", null),
+        Item("Fig (PlayStation core)", "MIT · Ethan Aldrich", null),
         Item(
             "Test ROMs (tests only, not in the app)",
-            "jsmolka/gba-tests (MIT, Julian Smolka) · 100thCoin/AccuracyCoin (MIT, Chris Siebert) · dmg-acid2, cgb-acid2 (MIT, Matt Currie) · undisbeliever INIDISP tests (MIT, Marcus Rowe) · Pear's hello.nds as pear-hello.nds (MIT, Ethan Aldrich; built with BlocksDS, notices in test-roms/nds/NOTICE)",
+            "jsmolka/gba-tests (MIT, Julian Smolka) · 100thCoin/AccuracyCoin (MIT, Chris Siebert) · dmg-acid2, cgb-acid2 (MIT, Matt Currie) · undisbeliever INIDISP tests (MIT, Marcus Rowe) · Pear's hello.nds as pear-hello.nds (MIT, Ethan Aldrich; built with BlocksDS, notices in test-roms/nds/NOTICE) · Fig's hello.exe and fig-test-disc (MIT, Ethan Aldrich; with libpsn00b, MPL 2.0, notices in test-roms/ps1/NOTICE)",
             null,
         ),
     )

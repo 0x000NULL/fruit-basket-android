@@ -190,6 +190,7 @@ fun PlayScreen(
                 opacity = controlOpacity * (if (landscape && session.mode == ScaleMode.FILL) 0.75f else 1f),
                 haptics = controlHaptics,
                 stylus = stylus,
+                analogOn = session.padAnalog,
                 onInput = session::setTouch,
                 onAction = ::handle,
             )

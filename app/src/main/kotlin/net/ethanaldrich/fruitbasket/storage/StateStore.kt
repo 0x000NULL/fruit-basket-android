@@ -24,6 +24,9 @@ data class SlotInfo(val slot: Int, val savedAt: Long, val thumbnail: File?)
  * Undo can restore them.
  */
 class StateStore(root: File, fruit: Fruit, romSha1: String) {
+    /** What the states are keyed by: the ROM's SHA-1, or a Fig disc's disc_id. */
+    val key: String = romSha1
+
     companion object {
         const val SLOT_COUNT = 4
         private val MAGIC = "FBZ1".toByteArray()

@@ -2,6 +2,7 @@ package net.ethanaldrich.fruitbasket
 
 import android.net.Uri
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -18,6 +19,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.InputMask
 import net.ethanaldrich.fruitbasket.emulation.PlaySession
 import net.ethanaldrich.fruitbasket.launcher.GameLauncher
@@ -64,6 +66,11 @@ class MainActivity : ComponentActivity() {
         if (uris.isNotEmpty()) launcher.import(uris.map(::picked))
     }
 
+    /** Fig: a disc game's folder, copied whole with its subfolders (UI-SPEC §14). */
+    private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) launcher.import(pickedTree(tree))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -82,9 +89,11 @@ class MainActivity : ComponentActivity() {
         updater.startActivity = { startActivity(it) }
         launcher = GameLauncher(GameStore(filesDir), LibraryIndex(File(filesDir, "Library")), prefs, updater)
         ui.requestImport = { picker.launch(arrayOf("*/*")) }
+        ui.requestFolderImport = { folderPicker.launch(null) }
         controller = ControllerInput(this).apply {
             // Pad input is OR'd with touch; while Pause is open the session doesn't forward it.
             onMask = { mask -> session?.setPad(mask) }
+            onAxes = { axes -> session?.setAxes(axes) }
             // Menu toggles Pause, on press only, and doesn't count as activity.
             onMenu = { session?.let { it.pauseShown = !it.pauseShown } }
             // After a tap brought the overlay back, the next pad input hides it again.
@@ -118,6 +127,11 @@ class MainActivity : ComponentActivity() {
                         isAppearanceLightStatusBars = !night
                         isAppearanceLightNavigationBars = !night
                     }
+                }
+                // Fig: the PS1 mapping, and the left stick off the d-pad while the pad is analog.
+                LaunchedEffect(s, s?.padAnalog) {
+                    controller.ps1 = s?.fruit == Fruit.FIG
+                    controller.sticksAsDpad = s?.padAnalog != true
                 }
                 LaunchedEffect(s) {
                     immersive(s != null)
@@ -204,6 +218,36 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun picked(uri: Uri) = PickedFile(displayName(uri) ?: "game") { contentResolver.openInputStream(uri)!! }
+
+    /** Every file under a picked folder, each with its path inside the pick ("Quest/Disc 1/Quest.cue"). */
+    private fun pickedTree(tree: Uri): List<PickedFile> {
+        val out = mutableListOf<PickedFile>()
+        fun walk(docId: String, path: String, depth: Int) {
+            if (depth > 4) return
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId)
+            val cols = arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
+            )
+            contentResolver.query(children, cols, null, null, null)?.use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getString(0)
+                    val name = c.getString(1) ?: continue
+                    if (c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) {
+                        walk(id, "$path/$name", depth + 1)
+                    } else {
+                        val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+                        out += PickedFile(name, "$path/$name") { contentResolver.openInputStream(uri)!! }
+                    }
+                }
+            }
+        }
+        val rootId = DocumentsContract.getTreeDocumentId(tree)
+        val rootName = displayName(DocumentsContract.buildDocumentUriUsingTree(tree, rootId)) ?: "Game"
+        walk(rootId, rootName, 0)
+        return out
+    }
 
     private fun displayName(uri: Uri): String? =
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->

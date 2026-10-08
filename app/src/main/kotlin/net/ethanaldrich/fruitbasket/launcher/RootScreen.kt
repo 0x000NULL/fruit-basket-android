@@ -74,6 +74,9 @@ class LauncherUi {
     /** Opens the system file picker (set by the activity). */
     var requestImport: () -> Unit = {}
 
+    /** Opens the system folder picker, for a disc game's folder (Fig; set by the activity). */
+    var requestFolderImport: () -> Unit = {}
+
     fun present(sheet: LauncherSheet) {
         sheets += sheet
     }

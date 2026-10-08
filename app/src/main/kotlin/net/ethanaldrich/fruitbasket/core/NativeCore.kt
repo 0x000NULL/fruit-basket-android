@@ -3,7 +3,7 @@ package net.ethanaldrich.fruitbasket.core
 import java.nio.ByteBuffer
 
 /**
- * CORE-ABI v1.0/v1.1/v1.2 over JNI: one `object` per fruit, each mapping 1:1 onto `fb_<x>_*`
+ * CORE-ABI v1.0-v1.3 over JNI: one `object` per fruit, each mapping 1:1 onto `fb_<x>_*`
  * (rust/fbandroid/src/bridge.rs). The `FruitCore` classes wrap these; nothing else should call
  * them.
  *
@@ -16,7 +16,7 @@ import java.nio.ByteBuffer
 interface NativeCore {
     fun abiVersion(): Int
 
-    /** 0 for a v1.0 core, 1 for v1.1, 2 for v1.2. */
+    /** 0 for a v1.0 core, 1 for v1.1, 2 for v1.2, 3 for v1.3. */
     fun abiMinor(): Int
 
     /** The handle, or 0 with the status in `status[0]`. `bios` null or empty selects HLE (GBA). */
@@ -212,4 +212,56 @@ object PearNative : NativeCore {
 
     /** `fb_pear_set_lid`: true shuts the lid. */
     external fun setLid(handle: Long, closed: Boolean)
+}
+
+/** Fig (PlayStation), `fb_fig_*`, CORE-ABI v1.3. `create` boots a PS-X EXE; discs go through [createDisc]. */
+object FigNative : NativeCore {
+    init { NativeLib.ensureLoaded() }
+
+    external override fun abiVersion(): Int
+    external override fun abiMinor(): Int
+    external override fun create(rom: ByteArray, bios: ByteArray?, status: IntArray): Long
+    external override fun destroy(handle: Long)
+    external override fun info(handle: Long, out: IntArray)
+    external override fun display(handle: Long, out: IntArray)
+    external override fun frameSize(handle: Long, out: IntArray)
+    external override fun reset(handle: Long): Int
+    external override fun runFrame(handle: Long): Int
+    external override fun copyFramebuffer(handle: Long, dst: ByteBuffer): Int
+    external override fun audioRead(handle: Long, out: ShortArray, maxFrames: Int): Int
+    external override fun setInput(handle: Long, port: Int, mask: Int)
+    external override fun sramSize(handle: Long): Int
+    external override fun sramRead(handle: Long): ByteArray
+    external override fun sramWrite(handle: Long, data: ByteArray): Int
+    external override fun sramDirty(handle: Long): Boolean
+    external override fun stateSave(handle: Long, status: IntArray): ByteArray?
+    external override fun stateLoad(handle: Long, data: ByteArray): Int
+
+    /**
+     * A disc's files for [createDisc] / [setDisc]: takes ownership of `fds` (detached
+     * descriptors, one per newline-separated name) and returns a handle, or 0 if one isn't
+     * usable (all are closed then). Freed with [freeDisc] when CORE-ABI v1.3 §4 allows.
+     */
+    external fun openDisc(names: String, fds: IntArray): Long
+    external fun freeDisc(disc: Long)
+
+    /** `fb_fig_create_disc`: the handle, or 0 with the status in `status[0]`. */
+    external fun createDisc(disc: Long, status: IntArray): Long
+
+    /** `fb_fig_set_disc`; `disc` 0 opens the lid and leaves the drive empty. */
+    external fun setDisc(handle: Long, disc: Long): Int
+    external fun discId(handle: Long): String
+    external fun setPad(handle: Long, port: Int, kind: Int)
+
+    /** Left X, left Y, right X, right Y; -32768..32767, Y positive down. */
+    external fun setAxes(handle: Long, port: Int, axes: ShortArray)
+    external fun padAnalog(handle: Long, port: Int): Boolean
+
+    /** The small motor (0 or 255) and the large one (0-255) into `out[0..2]`. */
+    external fun rumble(handle: Long, port: Int, out: IntArray)
+    external fun cardSize(handle: Long, slot: Int): Int
+    external fun cardRead(handle: Long, slot: Int): ByteArray
+    external fun cardWrite(handle: Long, slot: Int, data: ByteArray): Int
+    external fun cardDirty(handle: Long, slot: Int): Boolean
+    external fun cardInsert(handle: Long, slot: Int, inserted: Boolean)
 }

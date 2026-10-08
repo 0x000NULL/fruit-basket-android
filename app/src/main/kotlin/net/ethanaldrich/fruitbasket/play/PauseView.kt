@@ -66,7 +66,7 @@ import net.ethanaldrich.fruitbasket.ui.tag
  * else 520.
  */
 fun pauseSheetHeight(session: PlaySession): Float =
-    if (session.paletteApplies || session.fruit == Fruit.MULBERRY || session.fruit == Fruit.PEAR) 600f else 520f
+    if (session.paletteApplies || session.fruit == Fruit.MULBERRY || session.fruit == Fruit.PEAR || session.discs.size > 1) 600f else 520f
 
 /**
  * Pause (UI-SPEC 4.3 portrait sheet content, 4.4 landscape side panel), always on the dark
@@ -114,6 +114,7 @@ fun PauseView(
                 ScreenControl(session, Control.c36)
                 if (session.aspectApplies) AspectControl(session, Control.c36)
                 if (session.screens.size > 1) ScreensControl(session, Control.c36)
+                if (session.discs.size > 1) DiscControl(session, Control.c36, resume)
                 if (session.fruit == Fruit.MULBERRY) CartridgeRow(session)
                 Footer(session, quit)
             }
@@ -133,6 +134,7 @@ fun PauseView(
             ScreenControl(session, Control.c40)
             if (session.aspectApplies) AspectControl(session, Control.c40)
             if (session.screens.size > 1) ScreensControl(session, Control.c40)
+            if (session.discs.size > 1) DiscControl(session, Control.c40, resume)
             if (session.fruit == Fruit.MULBERRY) CartridgeRow(session)
             Footer(session, quit)
         }
@@ -333,6 +335,39 @@ private fun ScreensControl(session: PlaySession, height: Float) {
             height = height,
             onShelf = true,
         )
+    }
+}
+
+/**
+ * Fig, multi-disc games only: "Swap disc…" opens the list of discs with the inserted one marked.
+ * Picking one swaps it and resumes; the core holds the lid open for 60 frames first, so the new
+ * disc is read once the game runs again (UI-SPEC §14).
+ */
+@Composable
+private fun DiscControl(session: PlaySession, height: Float, resume: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s6.dp)) {
+        SecondaryButton(
+            "Swap disc…", { open = !open }, Modifier.tag("pause.swapDisc"),
+            height = height, fullWidth = true, onShelf = true, isOn = open,
+        )
+        if (open) {
+            session.discs.forEachIndexed { i, disc ->
+                val current = i == session.discIndex
+                SecondaryButton(
+                    if (current) "${disc.label} · in" else disc.label,
+                    {
+                        open = false
+                        if (!current) {
+                            session.swapDisc(i)
+                            resume()
+                        }
+                    },
+                    Modifier.tag("pause.disc.$i"),
+                    height = height, fullWidth = true, onShelf = true, isOn = current,
+                )
+            }
+        }
     }
 }
 

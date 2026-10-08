@@ -29,6 +29,13 @@ data class PadSnapshot(
     /** Xbox View / PlayStation Share-Create (KEYCODE_BUTTON_SELECT): iOS's Options. */
     val options: Boolean = false,
     val leftStickClick: Boolean = false,
+    /** The right stick, up positive like the left. */
+    val rightStickX: Float = 0f,
+    val rightStickY: Float = 0f,
+    val rightStickClick: Boolean = false,
+    /** Analog triggers, 0..1 (or 0 / 1 from pads that send them as keys). */
+    val leftTrigger: Float = 0f,
+    val rightTrigger: Float = 0f,
 )
 
 /**
@@ -39,13 +46,22 @@ data class PadSnapshot(
  */
 object ControllerMapping {
     const val STICK_THRESHOLD = 0.5f
+    const val TRIGGER_THRESHOLD = 0.5f
 
-    fun mask(p: PadSnapshot): InputMask {
+    /**
+     * The mask for a pad. `ps1` (Fig, CORE-ABI v1.3 bits 12-15): the stick clicks are L3 and R3
+     * and the triggers L2 and R2, rather than the left click being Select. `sticksAsDpad`: the
+     * left stick also drives the d-pad; Fig turns it off while the pad is in analog mode, where
+     * the sticks go to `set_axes` ([axes]) instead.
+     */
+    fun mask(p: PadSnapshot, ps1: Boolean = false, sticksAsDpad: Boolean = true): InputMask {
         var m = InputMask.NONE
-        if (p.dpadX > 0.5f || p.stickX > STICK_THRESHOLD) m += InputMask.RIGHT
-        if (p.dpadX < -0.5f || p.stickX < -STICK_THRESHOLD) m += InputMask.LEFT
-        if (p.dpadY > 0.5f || p.stickY > STICK_THRESHOLD) m += InputMask.UP
-        if (p.dpadY < -0.5f || p.stickY < -STICK_THRESHOLD) m += InputMask.DOWN
+        val sx = if (sticksAsDpad) p.stickX else 0f
+        val sy = if (sticksAsDpad) p.stickY else 0f
+        if (p.dpadX > 0.5f || sx > STICK_THRESHOLD) m += InputMask.RIGHT
+        if (p.dpadX < -0.5f || sx < -STICK_THRESHOLD) m += InputMask.LEFT
+        if (p.dpadY > 0.5f || sy > STICK_THRESHOLD) m += InputMask.UP
+        if (p.dpadY < -0.5f || sy < -STICK_THRESHOLD) m += InputMask.DOWN
         if (p.east) m += InputMask.A
         if (p.south) m += InputMask.B
         if (p.north) m += InputMask.X
@@ -53,9 +69,25 @@ object ControllerMapping {
         if (p.leftShoulder) m += InputMask.L
         if (p.rightShoulder) m += InputMask.R
         if (p.options) m += InputMask.START
-        if (p.leftStickClick) m += InputMask.SELECT
+        if (ps1) {
+            if (p.leftStickClick) m += InputMask.L3
+            if (p.rightStickClick) m += InputMask.R3
+            if (p.leftTrigger > TRIGGER_THRESHOLD) m += InputMask.L2
+            if (p.rightTrigger > TRIGGER_THRESHOLD) m += InputMask.R2
+        } else if (p.leftStickClick) {
+            m += InputMask.SELECT
+        }
         return m
     }
+
+    /**
+     * CORE-ABI v1.3 `set_axes`: left X, left Y, right X, right Y in -32768..32767, Y positive
+     * down (the snapshot's Y is up positive).
+     */
+    fun axes(p: PadSnapshot): ShortArray =
+        shortArrayOf(axis(p.stickX), axis(-p.stickY), axis(p.rightStickX), axis(-p.rightStickY))
+
+    private fun axis(v: Float): Short = (v.coerceIn(-1f, 1f) * 32767f).toInt().coerceIn(-32768, 32767).toShort()
 }
 
 /**
@@ -90,6 +122,23 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
         private set
 
     var onMask: ((InputMask) -> Unit)? = null
+
+    /** Fig: both sticks, as [ControllerMapping.axes], when they change. */
+    var onAxes: ((ShortArray) -> Unit)? = null
+
+    /** Fig's mapping (L2/R2/L3/R3); set while a PS1 game is playing. */
+    var ps1 = false
+        set(value) {
+            field = value
+            republish()
+        }
+
+    /** The left stick drives the d-pad too (off while a PS1 pad is in analog mode). */
+    var sticksAsDpad = true
+        set(value) {
+            field = value
+            republish()
+        }
     var onMenu: (() -> Unit)? = null
 
     /** Called on every input from the controller (the overlay hides again after a tap). */
@@ -101,6 +150,7 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
     private var activeId: Int? = null
     private var pad = PadSnapshot()
     private var lastMask = InputMask.NONE
+    private var lastAxes = ShortArray(4)
 
     fun start() {
         input.registerInputDeviceListener(this, main)
@@ -147,6 +197,9 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
             KeyEvent.KEYCODE_BUTTON_R1 -> pad.copy(rightShoulder = down)
             KeyEvent.KEYCODE_BUTTON_SELECT -> pad.copy(options = down)
             KeyEvent.KEYCODE_BUTTON_THUMBL -> pad.copy(leftStickClick = down)
+            KeyEvent.KEYCODE_BUTTON_THUMBR -> pad.copy(rightStickClick = down)
+            KeyEvent.KEYCODE_BUTTON_L2 -> pad.copy(leftTrigger = if (down) 1f else 0f)
+            KeyEvent.KEYCODE_BUTTON_R2 -> pad.copy(rightTrigger = if (down) 1f else 0f)
             // Pads without a hat axis send the d-pad as keys.
             KeyEvent.KEYCODE_DPAD_LEFT -> pad.copy(dpadX = if (down) -1f else 0f)
             KeyEvent.KEYCODE_DPAD_RIGHT -> pad.copy(dpadX = if (down) 1f else 0f)
@@ -155,11 +208,11 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
             else -> return false
         }
         onActivity?.invoke()
-        publish(ControllerMapping.mask(pad))
+        publish(ControllerMapping.mask(pad, ps1, sticksAsDpad))
         return true
     }
 
-    /** The hat (d-pad) and left stick. True if consumed. */
+    /** The hat (d-pad), both sticks and the triggers. True if consumed. */
     fun onMotion(event: MotionEvent): Boolean {
         if (event.deviceId != activeId || event.action != MotionEvent.ACTION_MOVE) return false
         pad = pad.copy(
@@ -167,14 +220,28 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
             dpadY = -event.getAxisValue(MotionEvent.AXIS_HAT_Y),
             stickX = event.getAxisValue(MotionEvent.AXIS_X),
             stickY = -event.getAxisValue(MotionEvent.AXIS_Y),
+            // The standard gamepad's right stick is Z / RZ.
+            rightStickX = event.getAxisValue(MotionEvent.AXIS_Z),
+            rightStickY = -event.getAxisValue(MotionEvent.AXIS_RZ),
+            leftTrigger = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)),
+            rightTrigger = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)),
         )
-        val mask = ControllerMapping.mask(pad)
+        val mask = ControllerMapping.mask(pad, ps1, sticksAsDpad)
         if (mask != lastMask) onActivity?.invoke()
         publish(mask)
         return true
     }
 
+    private fun republish() = publish(ControllerMapping.mask(pad, ps1, sticksAsDpad))
+
     private fun publish(mask: InputMask) {
+        if (ps1) {
+            val axes = ControllerMapping.axes(pad)
+            if (!axes.contentEquals(lastAxes)) {
+                lastAxes = axes
+                onAxes?.invoke(axes)
+            }
+        }
         if (mask == lastMask) return
         lastMask = mask
         onMask?.invoke(mask)

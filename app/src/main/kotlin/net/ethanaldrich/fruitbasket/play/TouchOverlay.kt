@@ -61,6 +61,8 @@ fun TouchOverlay(
     opacity: Float = 1f,
     haptics: Boolean = true,
     stylus: Stylus? = null,
+    /** Fig: the pad is in analog mode, so the Analog key is lit. */
+    analogOn: Boolean = false,
     onInput: (InputMask) -> Unit,
     onAction: (OverlayControl, began: Boolean) -> Unit,
 ) {
@@ -147,7 +149,7 @@ fun TouchOverlay(
             for (item in layout.items) {
                 val active = when (val c = item.control) {
                     OverlayControl.Dpad -> (pressed.raw and DIRECTIONS) != 0
-                    is OverlayControl.Button -> c.bit in pressed
+                    is OverlayControl.Button -> c.bit in pressed || (c.bit == InputMask.ANALOG && analogOn)
                     is OverlayControl.Turbo -> c.bit in turbo
                     OverlayControl.FastForward -> fastForward
                     OverlayControl.Rewind -> rewinding

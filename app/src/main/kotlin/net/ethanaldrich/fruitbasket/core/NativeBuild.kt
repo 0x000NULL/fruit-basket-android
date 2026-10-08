@@ -14,4 +14,5 @@ object NativeBuild {
     @JvmStatic external fun gbVersion(): String
     @JvmStatic external fun snesVersion(): String
     @JvmStatic external fun pearVersion(): String
+    @JvmStatic external fun figVersion(): String
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -107,7 +108,6 @@ fun FirstRunScreen(launcher: GameLauncher, ui: LauncherUi) {
 
 /** Fruits not in the app yet, shown as "Still growing" in the Basket (UI-SPEC 3.5). No Pomegranate. */
 enum class GrowingFruit(val title: String, val console: String, val icon: Int) {
-    FIG("Fig", "PS1", R.drawable.icon_fig),
     STARFRUIT("Starfruit", "N64", R.drawable.icon_starfruit),
     MANGOSTEEN("Mangosteen", "GameCube", R.drawable.icon_mangosteen),
 }
@@ -303,6 +303,11 @@ fun FruitLibraryScreen(fruit: Fruit, backTitle: String, launcher: GameLauncher, 
         if (current != null) Console(current, fruit, launcher) else EmptyFacts(fruit)
         Row(verticalAlignment = Alignment.CenterVertically) {
             SecondaryButton("Add games…", ui.requestImport, Modifier.tag("fruitLibrary.add"), onShelf = true, isOn = games.isEmpty())
+            if (fruit == Fruit.FIG) {
+                // A disc game's folder, whole: multi-disc games keep their "Disc N" folders.
+                Spacer(Modifier.width(Spacing.s8.dp))
+                SecondaryButton("Add a folder…", ui.requestFolderImport, Modifier.tag("fruitLibrary.addFolder"), onShelf = true)
+            }
             Spacer(Modifier.weight(1f))
             TokenText("${fruit.id} ${fruit.coreVersion}", TypeScale.dataS, Ink.shelfMuted)
         }
@@ -409,9 +414,21 @@ private fun EmptyFacts(fruit: Fruit) {
         }
         FactRow("Games", "${fruit.title}/games · empty", onShelf = true)
         FactRow("System program", if (fruit == Fruit.STRAWBERRY) "Not needed — built-in BIOS" else "Not needed", onShelf = true)
-        FactRow("Saves", "Battery saves sit beside the game as .${fruit.saveExtension}.", onShelf = true)
+        FactRow(
+            "Saves",
+            if (fruit == Fruit.FIG) {
+                "Memory card 1 sits beside the game as .mcd."
+            } else {
+                "Battery saves sit beside the game as .${fruit.saveExtension}."
+            },
+            onShelf = true,
+        )
         TokenText(
-            "Add .${fruit.romExtensions.joinToString(" or .")} files with Add games…; they're copied into Fruit Basket.",
+            if (fruit == Fruit.FIG) {
+                "Add a disc's .cue with its .bin files, an .iso, a zip, or a game's folder (with a folder per disc); they're copied into Fruit Basket."
+            } else {
+                "Add .${fruit.romExtensions.joinToString(" or .")} files with Add games…; they're copied into Fruit Basket."
+            },
             TypeScale.bodyS,
             Ink.shelfMuted,
         )

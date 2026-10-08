@@ -135,7 +135,11 @@ abstract class CopyTestRoms : DefaultTask() {
         fs.sync {
             from(roms.asFileTree.matching {
                 // The DS ROM carries its notices (the BlocksDS libraries inside the binary).
-                include("gba/*.gba", "nes/*.nes", "gb/*.gb", "gb/*.gbc", "snes/*.sfc", "nds/*.nds", "nds/NOTICE", "nds/LICENSE-pear")
+                include(
+                    "gba/*.gba", "nes/*.nes", "gb/*.gb", "gb/*.gbc", "snes/*.sfc", "nds/*.nds", "nds/NOTICE", "nds/LICENSE-pear",
+                    // Fig: the EXE and the test disc's folder, with their notices.
+                    "ps1/*.exe", "ps1/fig-test-disc/*", "ps1/NOTICE", "ps1/LICENSE-fig",
+                )
             })
             into(outputDir.dir("test-roms"))
         }

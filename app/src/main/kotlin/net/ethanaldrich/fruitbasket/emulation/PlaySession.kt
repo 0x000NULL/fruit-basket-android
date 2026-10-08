@@ -13,6 +13,8 @@ import net.ethanaldrich.fruitbasket.core.CoreError
 import net.ethanaldrich.fruitbasket.core.CoreInfo
 import net.ethanaldrich.fruitbasket.core.CoreScreen
 import net.ethanaldrich.fruitbasket.core.DmgPalette
+import net.ethanaldrich.fruitbasket.core.FigCore
+import net.ethanaldrich.fruitbasket.core.CoreException
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.FruitCore
 import net.ethanaldrich.fruitbasket.core.InputMask
@@ -27,6 +29,8 @@ import net.ethanaldrich.fruitbasket.render.ScaleMode
 import net.ethanaldrich.fruitbasket.render.ScreenArrangement
 import net.ethanaldrich.fruitbasket.render.ScreenMap
 import net.ethanaldrich.fruitbasket.render.Thumbnail
+import net.ethanaldrich.fruitbasket.storage.Disc
+import net.ethanaldrich.fruitbasket.storage.FigLayout
 import net.ethanaldrich.fruitbasket.storage.Game
 import net.ethanaldrich.fruitbasket.storage.GameStore
 import net.ethanaldrich.fruitbasket.storage.Prefs
@@ -84,9 +88,21 @@ class PlaySession(
          * one (UI-SPEC 6). An `auto.state` that won't load (FB_ERR_STATE after an update changed
          * a core's state format) is discarded and the game cold-boots from the `.sav`, silently.
          */
-        fun boot(game: Game, rom: ByteArray, store: GameStore, states: StateStore): Pair<FruitCore, Boolean> {
+        fun boot(game: Game, rom: ByteArray, store: GameStore, states: StateStore): Pair<FruitCore, Boolean> =
+            boot(game, store, { game.fruit.makeCore(rom) }) { states }.let { (core, resumed) -> core to resumed }
+
+        /**
+         * [boot] with the core made by `make` and the state store chosen once the core is up:
+         * a Fig disc's states are keyed by its disc_id, which only the core knows.
+         */
+        fun boot(
+            game: Game,
+            store: GameStore,
+            make: () -> FruitCore,
+            statesFor: (FruitCore) -> StateStore,
+        ): Triple<FruitCore, Boolean, StateStore> {
             fun coldBoot(): FruitCore {
-                val core = game.fruit.makeCore(rom)
+                val core = make()
                 // No `sramSize > 0` gate: a DS core reports 0 until its save chip is sized, and a
                 // restored save is what sizes it (CORE-ABI v1.2 rules a and b). A core without
                 // battery memory refuses the write, which is logged and ignored like any other.
@@ -103,38 +119,90 @@ class PlaySession(
             }
 
             val core = coldBoot()
-            val auto = states.readAuto() ?: return core to false
+            val states = try {
+                statesFor(core)
+            } catch (e: Exception) {
+                core.close()
+                throw e
+            }
+            val auto = states.readAuto() ?: return Triple(core, false, states)
             return try {
                 core.loadState(auto)
-                core to true
+                Triple(core, true, states)
             } catch (e: Exception) {
                 Log.i(TAG, "auto.state didn't load ($e); cold boot from .sav")
                 states.deleteAuto()
                 // A failed load may have touched the core; start over from a fresh one.
                 core.close()
-                coldBoot() to false
+                Triple(coldBoot(), false, states)
             }
         }
+
+        /** A Fig state key: the disc's disc_id, or the game's path for a disc without one. */
+        private fun figStateKey(core: FruitCore, game: Game, disc: Int): String =
+            (core as FigCore).discId.ifEmpty { StateStore.sha1Hex("${game.relativePath}#$disc".toByteArray()) }
     }
 
     val fruit: Fruit get() = game.fruit
     val title: String get() = game.title
     val relativePath: String get() = game.relativePath
 
+    /**
+     * The game's key for covers, play time and the library: the ROM's SHA-1, or for a Fig disc
+     * game its first disc's disc_id (UI-SPEC §14).
+     */
     val romSha1: String
-    val states: StateStore
+
+    /** This game's save states: for Fig, the inserted disc's (each disc has its own slots). */
+    var states: StateStore
+        private set
     val core: FruitCore
 
     /** Continued from `auto.state` rather than cold-booted. */
     val resumed: Boolean
 
+    /** Fig: the game's discs (one for most games); empty for other fruits and .exe games. */
+    val discs: List<Disc> = if (game.fruit == Fruit.FIG && game.isFolder) FigLayout.discs(game.file) else emptyList()
+
+    /** Fig: the inserted disc, an index into [discs]. */
+    var discIndex by mutableIntStateOf(0)
+        private set
+
     init {
-        val rom = game.file.readBytes()
-        romSha1 = StateStore.sha1Hex(rom)
-        states = StateStore(store.root, game.fruit, romSha1)
-        val (c, r) = boot(game, rom, store, states)
-        core = c
-        resumed = r
+        if (discs.isNotEmpty()) {
+            val disc = (prefs?.figDisc(game.relativePath) ?: 0).coerceIn(discs.indices)
+            discIndex = disc
+            val (c, r, s) = boot(game, store, { FigCore.boot(discs[disc].files) }) { figStates(it, disc) }
+            core = c
+            resumed = r
+            states = s
+            romSha1 = prefs?.figDiscId(game.relativePath, 0)
+                ?: if (disc == 0) s.key else firstDiscId()
+        } else {
+            if (game.fruit == Fruit.FIG && game.isFolder) throw CoreException(CoreError.ROM) // no complete disc
+            val rom = game.file.readBytes()
+            romSha1 = StateStore.sha1Hex(rom)
+            val s = StateStore(store.root, game.fruit, romSha1)
+            val (c, r) = boot(game, rom, store, s)
+            core = c
+            resumed = r
+            states = s
+        }
+    }
+
+    /** Fig: the states of `disc`, now inserted in `core`; remembers its disc_id. */
+    private fun figStates(core: FruitCore, disc: Int): StateStore {
+        val key = figStateKey(core, game, disc)
+        prefs?.setFigDiscId(game.relativePath, disc, key)
+        return StateStore(store.root, game.fruit, key)
+    }
+
+    /** Fig: disc 1's disc_id when play starts on a later disc, read once from a throwaway core. */
+    private fun firstDiscId(): String = try {
+        FigCore.boot(discs[0].files).use { figStateKey(it, game, 0) }.also { prefs?.setFigDiscId(game.relativePath, 0, it) }
+    } catch (e: Exception) {
+        Log.e(TAG, "reading disc 1's id: $e")
+        states.key
     }
 
     val info: CoreInfo = core.info
@@ -180,6 +248,15 @@ class PlaySession(
         override fun run() {
             flushSave(onlyIfDirty = true)
             main.postDelayed(this, 1000)
+        }
+    }
+    private val analogTick = object : Runnable {
+        override fun run() {
+            loop.perform { c ->
+                val on = (c as? FigCore)?.padAnalog() ?: false
+                main.post { if (padAnalog != on) padAnalog = on }
+            }
+            main.postDelayed(this, 200)
         }
     }
     private val clock = PlayClock()
@@ -228,6 +305,10 @@ class PlaySession(
     var rewinding by mutableStateOf(false)
         private set
 
+    /** Fig: the pad on port 0 is in analog mode (its LED); polled while playing. */
+    var padAnalog by mutableStateOf(false)
+        private set
+
     /** Pause is showing (PlayScreen); the activity sets it when the app goes to the background. */
     var pauseShown by mutableStateOf(false)
 
@@ -262,6 +343,7 @@ class PlaySession(
         audio.start()
         loop.start()
         main.postDelayed(saveTick, 1000)
+        if (fruit == Fruit.FIG) main.post(analogTick)
         index?.markStarted(game, romSha1)
         clock.resume()
         scheduleCoverCapture()
@@ -357,6 +439,36 @@ class PlaySession(
      */
     fun setStylus(point: Pair<Int, Int>?) {
         loop.perform { c -> c.setTouch(point) }
+    }
+
+    /** Fig: the analog sticks (left X, left Y, right X, right Y; Y positive down) on port 0. */
+    fun setAxes(axes: ShortArray) {
+        loop.perform { c -> (c as? FigCore)?.setAxes(0, axes) }
+    }
+
+    /**
+     * Fig: swaps to disc `index` (Pause › Swap disc…). The core holds the lid open for 60
+     * emulated frames, so the new disc is read after Resume. The disc's own state slots follow.
+     */
+    fun swapDisc(index: Int) {
+        if (index !in discs.indices || index == discIndex) return
+        val disc = discs[index]
+        loop.perform { c ->
+            try {
+                (c as FigCore).setDisc(disc.files)
+                val s = figStates(c, index)
+                main.post {
+                    discIndex = index
+                    prefs?.setFigDisc(game.relativePath, index)
+                    states = s
+                    slots = s.allInfo()
+                    notice = "${disc.label} is in"
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "swapping to ${disc.label}: $e")
+                main.post { notice = "${disc.label} couldn't be read" }
+            }
+        }
     }
 
     /** Mulberry: 8:7 or 4:3 TV, saved as the Settings default too (as on iOS). */

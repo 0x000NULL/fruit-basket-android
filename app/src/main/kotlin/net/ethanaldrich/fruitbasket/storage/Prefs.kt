@@ -56,6 +56,8 @@ class Prefs(private val sp: SharedPreferences) {
         fun scaleModeKey(relativePath: String) = "scaleMode.$relativePath"
         fun cheatsKey(relativePath: String) = "cheats.$relativePath"
         fun paletteKey(relativePath: String) = "dmgPalette.$relativePath"
+        fun figDiscKey(relativePath: String) = "figDisc.$relativePath"
+        fun figDiscIdKey(relativePath: String, disc: Int) = "figDiscId.$disc.$relativePath"
 
         fun parseHidden(raw: String): Set<Fruit> =
             raw.split(',').mapNotNull { id -> Fruit.entries.firstOrNull { it.id == id } }.toSet()
@@ -135,6 +137,16 @@ class Prefs(private val sp: SharedPreferences) {
     var landscapeScreens: ScreenArrangement
         get() = ScreenArrangement.landscape(sp.getString(PEAR_LANDSCAPE_SCREENS, null))
         set(value) = write { putString(PEAR_LANDSCAPE_SCREENS, value.id) }
+
+    /** Fig: the disc a multi-disc game is on (0-based); a cold boot or Continue starts there. */
+    fun figDisc(relativePath: String): Int = sp.getInt(figDiscKey(relativePath), 0)
+
+    fun setFigDisc(relativePath: String, disc: Int) = write { putInt(figDiscKey(relativePath), disc) }
+
+    /** Fig: a disc's disc_id once it has been booted (keys its states; disc 0's keys the game). */
+    fun figDiscId(relativePath: String, disc: Int): String? = sp.getString(figDiscIdKey(relativePath, disc), null)
+
+    fun setFigDiscId(relativePath: String, disc: Int, id: String) = write { putString(figDiscIdKey(relativePath, disc), id) }
 
     /** NES cheat codes for a game, one per line (Game sheet › Settings…). */
     fun cheats(relativePath: String): List<String> = cheatsText(relativePath).lines().filter { it.isNotBlank() }

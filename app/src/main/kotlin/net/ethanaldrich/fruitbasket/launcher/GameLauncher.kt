@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import net.ethanaldrich.fruitbasket.core.CoreError
+import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.CoreException
 import net.ethanaldrich.fruitbasket.emulation.PlaySession
 import net.ethanaldrich.fruitbasket.library.LibraryIndex
@@ -72,8 +73,18 @@ class GameLauncher(
         return index.cover(game)
     }
 
-    /** The game's save states, once it has been played (its SHA-1 is known). */
-    fun states(game: Game): StateStore? = record(game).sha1?.let { StateStore(store.root, game.fruit, it) }
+    /**
+     * The game's save states, once it has been played (its key is known): for a Fig disc game,
+     * the states of the disc it's on.
+     */
+    fun states(game: Game): StateStore? = stateKey(game)?.let { StateStore(store.root, game.fruit, it) }
+
+    private fun stateKey(game: Game): String? =
+        if (game.fruit == Fruit.FIG && game.isFolder) {
+            prefs.figDiscId(game.relativePath, prefs.figDisc(game.relativePath)) ?: record(game).sha1
+        } else {
+            record(game).sha1
+        }
 
     /**
      * Continue/Play: resumes from auto.state when there is one (PlaySession.boot), optionally
@@ -110,8 +121,10 @@ class GameLauncher(
 
     /** Remove… (UI-SPEC 3.2): the ROM, and optionally its battery save and save states. */
     fun remove(game: Game, alsoSaves: Boolean) {
-        val states = index.record(game).sha1?.let { StateStore.folder(store.root, game.fruit, it) }
-        store.remove(game, alsoSaves, states)
+        // Every disc of a Fig game has its own states.
+        val keys = listOfNotNull(index.record(game).sha1) +
+            if (game.fruit == Fruit.FIG && game.isFolder) (0 until 16).mapNotNull { prefs.figDiscId(game.relativePath, it) } else emptyList()
+        store.remove(game, alsoSaves, keys.distinct().map { StateStore.folder(store.root, game.fruit, it) })
         index.remove(game)
         rescan()
     }

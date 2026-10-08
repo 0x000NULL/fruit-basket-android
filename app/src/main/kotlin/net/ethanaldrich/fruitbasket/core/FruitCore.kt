@@ -26,13 +26,27 @@ enum class Fruit(
      * Nintendo DS (CORE-ABI v1.2, `fb_pear_*`): two screens stacked in one 256x384 frame, the
      * bottom one a touch screen.
      */
-    PEAR("pear", "Pear", "DS", 10, listOf("nds"));
+    PEAR("pear", "Pear", "DS", 10, listOf("nds")),
+
+    /**
+     * PlayStation (CORE-ABI v1.3, `fb_fig_*`): a 4:3 picture whatever the frame size. A game is
+     * a folder of disc images (cue + bins, or a lone .iso / .bin) or a loose PS-X .exe; see
+     * `FigLayout`.
+     */
+    FIG("fig", "Fig", "PS1", 4, listOf("cue", "iso", "bin", "exe"));
 
     /** Every console the fruit plays, for the Basket and First run ("GB · GBC"). */
     val consoles: String get() = if (this == OLIVE) "GB · GBC" else system
 
-    /** The battery save's extension beside the ROM: `.srm` for SNES, `.sav` otherwise. */
-    val saveExtension: String get() = if (this == MULBERRY) "srm" else "sav"
+    /**
+     * The battery save's extension beside the ROM: `.srm` for SNES, `.mcd` (memory card 1, the
+     * raw image other PS1 emulators use) for Fig, `.sav` otherwise.
+     */
+    val saveExtension: String get() = when (this) {
+        MULBERRY -> "srm"
+        FIG -> "mcd"
+        else -> "sav"
+    }
 
     /** The linked FFI crate's version, e.g. "1.7.1+064d643". */
     val coreVersion: String
@@ -42,6 +56,7 @@ enum class Fruit(
             OLIVE -> NativeBuild.gbVersion()
             MULBERRY -> NativeBuild.snesVersion()
             PEAR -> NativeBuild.pearVersion()
+            FIG -> NativeBuild.figVersion()
         }
 
     internal val native: NativeCore
@@ -51,6 +66,7 @@ enum class Fruit(
             OLIVE -> GbNative
             MULBERRY -> SnesNative
             PEAR -> PearNative
+            FIG -> FigNative
         }
 
     fun makeCore(rom: ByteArray): FruitCore = when (this) {
@@ -59,6 +75,7 @@ enum class Fruit(
         OLIVE -> OliveCore(rom)
         MULBERRY -> MulberryCore(rom)
         PEAR -> PearCore(rom)
+        FIG -> FigCore(rom)
     }
 
     companion object {
@@ -97,6 +114,11 @@ data class CoreDisplay(
     val tvParDen: Int,
     /** The frame size can change between frames (`fb_<x>_frame_size`). */
     val variableSize: Boolean,
+    /**
+     * v1.3 `FB_DISPLAY_ASPECT_4_3`: every frame fills a 4:3 picture, whatever its size (Fig).
+     * It wins over [logicalSize]'s hi-res and interlace rules.
+     */
+    val aspect43: Boolean = false,
 ) {
     val tvPar: Double get() = tvParNum.toDouble() / tvParDen
 
@@ -105,6 +127,9 @@ data class CoreDisplay(
      * interlaced frames (taller than any progressive one) as half their height.
      */
     fun logicalSize(frameWidth: Int, frameHeight: Int): Pair<Int, Int> {
+        // The 4:3 picture on the base height: integer scale means N times the base height
+        // (CORE-ABI v1.3 §1), and every frame is drawn into it as it is.
+        if (aspect43) return maxOf(Math.round(baseHeight * 4.0 / 3).toInt(), 1) to maxOf(baseHeight, 1)
         if (!variableSize) return maxOf(frameWidth, 1) to maxOf(frameHeight, 1)
         val width = if (frameWidth > baseWidth) baseWidth else frameWidth
         val height = if (frameHeight > maxHeight / 2 + 1) frameHeight / 2 else frameHeight
@@ -114,15 +139,20 @@ data class CoreDisplay(
     companion object {
         const val FLAG_VARIABLE_SIZE = 1
 
+        /** v1.3, a constant rather than an `FbDisplayFlags` variant. */
+        const val FLAG_ASPECT_4_3 = 2
+
         internal fun from(a: IntArray) = CoreDisplay(
             a[0], a[1], a[2], a[3], maxOf(a[4], 1), maxOf(a[5], 1), a[6] and FLAG_VARIABLE_SIZE != 0,
+            a[6] and FLAG_ASPECT_4_3 != 0,
         )
     }
 }
 
 /**
  * CORE-ABI's input mask: GBA hardware bit order, one layout for every core. NES ignores L/R;
- * X and Y (v1.1, bits 10/11) are SNES and DS only and the v1.0 cores ignore them.
+ * X and Y (v1.1, bits 10/11) are SNES, DS and PS1 only and the v1.0 cores ignore them; bits
+ * 12-16 (v1.3) are the PS1's L2, R2, L3, R3 and the DualShock's Analog button.
  */
 @JvmInline
 value class InputMask(val raw: Int) {
@@ -144,6 +174,13 @@ value class InputMask(val raw: Int) {
         val L = InputMask(1 shl 9)
         val X = InputMask(1 shl 10)
         val Y = InputMask(1 shl 11)
+        val L2 = InputMask(1 shl 12)
+        val R2 = InputMask(1 shl 13)
+        val L3 = InputMask(1 shl 14)
+        val R3 = InputMask(1 shl 15)
+
+        /** The DualShock's mode button: a press toggles analog mode unless the game locked it. */
+        val ANALOG = InputMask(1 shl 16)
     }
 }
 
@@ -194,23 +231,35 @@ class CoreException(val error: CoreError, val status: Int = error.status) :
  */
 abstract class FruitCore protected constructor(
     val fruit: Fruit,
-    rom: ByteArray,
-    bios: ByteArray? = null,
+    /** A live core from `create` (or v1.3's `create_disc`); this object owns it. */
+    handle: Long,
 ) : AutoCloseable {
+    protected constructor(fruit: Fruit, rom: ByteArray, bios: ByteArray? = null) :
+        this(fruit, create(fruit.native, rom, bios))
+
     protected val native: NativeCore = fruit.native
     private val ints = IntArray(7)
 
-    protected var handle: Long = run {
-        val status = IntArray(1)
-        val h = native.create(rom, bios, status)
-        if (h == 0L) {
-            // A NULL core with FB_OK would be a core bug; report it as a bad ROM, as Swift does.
-            val s = if (status[0] == CoreError.OK) CoreError.ROM.status else status[0]
-            throw CoreException(CoreError.of(s), s)
-        }
-        h
-    }
+    protected var handle: Long = handle
         private set
+
+    companion object {
+        /** `create`'s handle, or the status as a [CoreException]. */
+        internal fun create(native: NativeCore, rom: ByteArray, bios: ByteArray?): Long {
+            val status = IntArray(1)
+            val h = native.create(rom, bios, status)
+            return checkCreated(h, status[0])
+        }
+
+        /** A NULL core with FB_OK would be a core bug; report it as a bad ROM, as Swift does. */
+        internal fun checkCreated(h: Long, status: Int): Long {
+            if (h == 0L) {
+                val s = if (status == CoreError.OK) CoreError.ROM.status else status
+                throw CoreException(CoreError.of(s), s)
+            }
+            return h
+        }
+    }
 
     val info: CoreInfo = native.info(handle, ints).let { CoreInfo(ints) }
 
