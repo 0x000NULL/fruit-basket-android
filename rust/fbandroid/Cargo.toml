@@ -23,10 +23,10 @@ nes-ffi = { git = "https://github.com/0x000NULL/crabapple", rev = "78914213976bd
 olive-ffi = { git = "https://github.com/0x000NULL/olive", rev = "100f8e33a0f3daa6b132625305f0c77fc5bcea78" }
 # Mulberry (SNES), CORE-ABI v1.1 (prefix fb_snes_), v0.3.1.
 snes-ffi = { git = "https://github.com/0x000NULL/mulberry", rev = "53fe9bcb963cde06715880afcf90e4f768616e98" }
-# Pear (Nintendo DS), CORE-ABI v1.2 (prefix fb_pear_), v0.2.0.
-pear-ffi = { git = "https://github.com/0x000NULL/pear", rev = "83ae31cb7cfa3ef019fca82c999e326c61f9a28b" }
-# Fig (PlayStation), CORE-ABI v1.3 (prefix fb_fig_), v0.2.0.
-fig-ffi = { git = "https://github.com/0x000NULL/fig", rev = "8323ba187be46c1cfaab39f1e537f1c325199e49" }
+# Pear (Nintendo DS), CORE-ABI v1.2 (prefix fb_pear_), v1.0.0.
+pear-ffi = { git = "https://github.com/0x000NULL/pear", rev = "da3b6033ef4f6d8124d56d9b364fcbe4c0f26a61" }
+# Fig (PlayStation), CORE-ABI v1.3 (prefix fb_fig_), v1.0.0.
+fig-ffi = { git = "https://github.com/0x000NULL/fig", rev = "56726e7680e7425e34ccad69d0431e5f55b4abdf" }
 # On the 0.22 line (fruit-basket/docs/DEPS.md). 0.22 changed the API from 0.21.
 jni = "0.22"
 # Checks the signed update.json (fruit-basket/docs/DEPS.md, "Outside the table"); the desktop

@@ -221,8 +221,8 @@ mod tests {
         assert!(nes_version().ends_with("+a1e3fab"), "{}", nes_version());
         assert!(gb_version().ends_with("+ac01397"), "{}", gb_version());
         assert!(snes_version().ends_with("+fbb2790"), "{}", snes_version());
-        assert_eq!(pear_version(), "0.2.0+0610ea7");
-        assert_eq!(fig_version(), "0.2.0+14f6a23");
+        assert_eq!(pear_version(), "1.0.0+af9fb81");
+        assert_eq!(fig_version(), "1.0.0+2521759");
     }
 
     #[test]

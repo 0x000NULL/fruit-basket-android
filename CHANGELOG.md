@@ -4,8 +4,9 @@ Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes
 
 ## Unreleased
 
-- The PS1 core is Fig v0.2.0. Its save states have a new format, so PS1 resume points and state
-  slots from v0.4.0 reset: those games start fresh once. Memory cards (`.mcd`) are kept.
+- The DS core is Pear v1.0.0 and the PS1 core is Fig v1.0.0.
+- PS1 save states have a new format, so PS1 resume points and state slots from v0.4.0 reset:
+  those games start fresh once. Memory cards (`.mcd`) are kept. DS states carry over.
 
 ## v0.4.0
 
