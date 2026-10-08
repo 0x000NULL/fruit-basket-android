@@ -2,7 +2,9 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
-## Unreleased
+## v0.5.0 (2026-10-08)
+
+Pear and Fig reach 1.0.
 
 - The DS core is Pear v1.0.0 and the PS1 core is Fig v1.0.0.
 - PS1 save states have a new format, so PS1 resume points and state slots from v0.4.0 reset:
