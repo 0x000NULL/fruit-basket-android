@@ -2,19 +2,30 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
-## Unreleased
+## v0.4.0
 
-- The DS core is Pear v0.2.0: more accurate 3D, and a file that isn't a DS game is refused.
-- Fig, No. 4: the PlayStation. A game is a folder holding a .cue with its .bin files or a lone
-  .iso/.bin, with a "Disc N" folder per disc (or an .m3u) for multi-disc games; loose .exe
-  homebrew plays too. Add games… groups a cue with its tracks, unpacks disc zips and names a
-  missing track; Add a folder… copies a game's folder whole. Discs are read from storage, never
-  loaded into memory. Memory card 1 sits beside the game as .mcd; states are kept per disc, and
-  Pause has Swap disc… for multi-disc games. The pad adds L2/R2, the △○✕□ faces and an Analog
-  key lit while the pad is in analog mode; a controller's sticks are the DualShock's sticks,
-  the triggers L2/R2 and the stick clicks L3/R3. On a pad with a Home button, View/Share is
-  Select, Menu is Start and Home pauses. Fast forward 2×, no rewind. The picture is 4:3 at
-  integer scale. A disc zip over 1.5 GB is refused: unzip it in Files, then add the folder.
+Fig, No. 4: the PlayStation, the sixth fruit in the basket.
+
+- A PS1 game is a folder: a `.cue` with the `.bin` files it names, or a lone `.iso` / `.bin`.
+  Multi-disc games keep a "Disc N" folder per disc, or an `.m3u` playlist. Loose `.exe`
+  homebrew plays too.
+- Add games… groups a cue with its tracks, gives a lone image its own folder, unpacks a zip
+  holding a disc and names a missing track ("Quest.cue: missing Quest (Track 2).bin"). Add a
+  folder… copies a game's folder whole. A disc zip over 1.5 GB is refused: unzip it in Files,
+  then add the folder.
+- Discs are read from storage as the game asks, never loaded into memory.
+- Memory card 1 sits beside the game as `.mcd`, shared by every disc. States are kept per disc,
+  and Pause has Swap disc… for multi-disc games; the game boots on the disc it was last on.
+- PS1 touch controls with L1/L2/R1/R2, the △ ○ ✕ □ faces and an Analog key, lit while the pad
+  is in analog mode.
+- Game controllers: the sticks are the DualShock's sticks, the triggers L2/R2 and the stick
+  clicks L3/R3. On a pad with a Home button, View/Share is Select, Menu is Start and Home
+  pauses; other pads keep Start on View/Share and Pause on Menu.
+- The picture is 4:3 at integer scale whatever the game's resolution. Fast forward 2×, no
+  rewind.
+- The DS core is Pear v0.2.0: more accurate 3D, and a file that isn't a DS game is refused. The
+  PS1 core is Fig v0.1.1.
+- The screenshot tour no longer reaches the live site: every launch checks a local signed list.
 
 ## v0.3.0
 
