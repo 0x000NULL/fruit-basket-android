@@ -8,13 +8,16 @@ import net.ethanaldrich.fruitbasket.core.CoreException
 import net.ethanaldrich.fruitbasket.core.CoreInfo
 import net.ethanaldrich.fruitbasket.core.FigCore
 import net.ethanaldrich.fruitbasket.core.FigNative
+import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.InputMask
 import net.ethanaldrich.fruitbasket.core.fnv1a64
 import net.ethanaldrich.fruitbasket.storage.Prefs
+import net.ethanaldrich.fruitbasket.storage.StateStore
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -132,6 +135,39 @@ class FigTest {
             s.stop()
         }
         assertArrayEquals("the card went back to the .mcd as it came", card, game.saveFile.readBytes())
+    }
+
+    /**
+     * A state from an older Fig (v0.4.0 shipped fig v0.1.1, STATE_VERSION 1) is refused after an
+     * update: the session starts fresh, drops the stale auto.state, and keeps memory card 1.
+     */
+    @Test
+    fun anOlderFigStateStartsFreshAndKeepsTheCard() {
+        val game = games.discGame()
+        val card = ByteArray(131_072) { (it * 11).toByte() }
+        game.saveFile.writeBytes(card)
+        // This core's own state, rewritten as STATE_VERSION 1: "FIG\0", then the version (LE u32).
+        val old = FigCore.boot(games.discFiles()).use { core ->
+            run(core, 30)
+            core.saveState()
+        }
+        assertArrayEquals("FIG\u0000".toByteArray(), old.copyOf(4))
+        assertEquals("this core writes STATE_VERSION 2", 2, old[4].toInt())
+        old[4] = 1
+        val states = StateStore(games.store.root, Fruit.FIG, "HELLO.EXE")
+        states.writeAuto(old)
+        val s = PlaySession(game, games.store, prefs)
+        s.start()
+        try {
+            assertFalse("an old state doesn't resume", s.resumed)
+            assertEquals("HELLO.EXE", s.states.key)
+            assertNull("the stale auto.state is dropped", states.readAuto())
+            assertTrue(s.hasBatterySave)
+            Thread.sleep(1000)
+        } finally {
+            s.stop()
+        }
+        assertArrayEquals("card 1 is kept as it was", card, game.saveFile.readBytes())
     }
 
     /** Multi-disc: Swap disc moves to disc 2 and the next session starts there. */

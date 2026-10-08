@@ -222,7 +222,7 @@ mod tests {
         assert!(gb_version().ends_with("+ac01397"), "{}", gb_version());
         assert!(snes_version().ends_with("+fbb2790"), "{}", snes_version());
         assert_eq!(pear_version(), "0.2.0+0610ea7");
-        assert_eq!(fig_version(), "0.1.1+535fb12");
+        assert_eq!(fig_version(), "0.2.0+14f6a23");
     }
 
     #[test]
