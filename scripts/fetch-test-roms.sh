@@ -16,12 +16,12 @@ roms=(
   "gb/dmg-acid2.gb|464e14b7d42e7feea0b7ede42be7071dc88913f75b9ffa444299424b63d1dff1|https://github.com/mattcurrie/dmg-acid2/releases/download/v1.0/dmg-acid2.gb"
   "gb/cgb-acid2.gbc|197fb0bcec544f0400527fc707e0a94f55435974986e6986b424ace5de81720e|https://github.com/mattcurrie/cgb-acid2/releases/download/v1.1/cgb-acid2.gbc"
   "snes/hdma-2100-glitch-2ch-0a.sfc|f017025218801ca4bd1ee4369c88921a48678130ef3bf54e15788bd2814f1074|https://gitlab.com/higan/snes-test-roms/-/raw/26e8aa9/undisbeliever-inidisp/hdma-2100-glitch-2ch-0a.sfc"
-  # Pear's own MIT tests/roms/hello (hello.nds), attached to the private pear v0.1.1 release,
+  # Pear's own MIT tests/roms/hello (hello.nds), attached to the private pear v0.2.0 release,
   # so these go through the API with $FB_DEPS_TOKEN. Named as in fruit-basket-ios/test-roms/nds;
   # NOTICE (the BlocksDS libraries inside the binary) and LICENSE-pear travel with the ROM.
-  "nds/pear-hello.nds|1fc2b9acbdb03ac1967e8506ad8db78e57d25d1dbdef472d64931064d2ceb301|https://api.github.com/repos/0x000NULL/pear/releases/assets/619975051"
-  "nds/NOTICE|064560a4677c6230fa5647e6eb69364390a07dbd5612e88fc7c1f08b39c2af70|https://api.github.com/repos/0x000NULL/pear/releases/assets/620019093"
-  "nds/LICENSE-pear|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/pear/releases/assets/620019092"
+  "nds/pear-hello.nds|1fc2b9acbdb03ac1967e8506ad8db78e57d25d1dbdef472d64931064d2ceb301|https://api.github.com/repos/0x000NULL/pear/releases/assets/620506319"
+  "nds/NOTICE|064560a4677c6230fa5647e6eb69364390a07dbd5612e88fc7c1f08b39c2af70|https://api.github.com/repos/0x000NULL/pear/releases/assets/620506321"
+  "nds/LICENSE-pear|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/pear/releases/assets/620506313"
 )
 
 for entry in "${roms[@]}"; do

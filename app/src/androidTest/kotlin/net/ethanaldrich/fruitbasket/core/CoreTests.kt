@@ -216,9 +216,8 @@ class CoreTests {
         assertCoreError(null) { OliveCore(ByteArray(0)) }
         assertCoreError(CoreError.ROM) { MulberryCore(garbage) }
         assertCoreError(null) { GbaCore(ByteArray(0)) }
-        // pear v0.1.1 takes an all-zero image (an empty header), so Pear gets pear-ffi's own
-        // 0xA5 junk, which it refuses.
-        assertCoreError(CoreError.ROM) { PearCore(ByteArray(0x8000) { 0xA5.toByte() }) }
+        // pear v0.2.0 checks the header, so the same 4096 zero bytes are refused.
+        assertCoreError(CoreError.ROM) { PearCore(garbage) }
     }
 
     /** NULL handles through JNI are harmless (CORE-ABI: every function accepts NULL). */

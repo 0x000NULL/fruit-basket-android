@@ -320,16 +320,16 @@ dependencies = [
 
 [[package]]
 name = "pear-arm"
-version = "0.1.1"
-source = "git+https://github.com/0x000NULL/pear?rev=7a3253478b1e300e30f4af49d2029c087a269ed8#7a3253478b1e300e30f4af49d2029c087a269ed8"
+version = "0.2.0"
+source = "git+https://github.com/0x000NULL/pear?rev=83ae31cb7cfa3ef019fca82c999e326c61f9a28b#83ae31cb7cfa3ef019fca82c999e326c61f9a28b"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "pear-core"
-version = "0.1.1"
-source = "git+https://github.com/0x000NULL/pear?rev=7a3253478b1e300e30f4af49d2029c087a269ed8#7a3253478b1e300e30f4af49d2029c087a269ed8"
+version = "0.2.0"
+source = "git+https://github.com/0x000NULL/pear?rev=83ae31cb7cfa3ef019fca82c999e326c61f9a28b#83ae31cb7cfa3ef019fca82c999e326c61f9a28b"
 dependencies = [
  "bincode",
  "pear-arm",
@@ -338,8 +338,8 @@ dependencies = [
 
 [[package]]
 name = "pear-ffi"
-version = "0.1.1"
-source = "git+https://github.com/0x000NULL/pear?rev=7a3253478b1e300e30f4af49d2029c087a269ed8#7a3253478b1e300e30f4af49d2029c087a269ed8"
+version = "0.2.0"
+source = "git+https://github.com/0x000NULL/pear?rev=83ae31cb7cfa3ef019fca82c999e326c61f9a28b#83ae31cb7cfa3ef019fca82c999e326c61f9a28b"
 dependencies = [
  "pear-core",
 ]

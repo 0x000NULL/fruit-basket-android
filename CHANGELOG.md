@@ -2,6 +2,10 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
+## Unreleased
+
+- The DS core is Pear v0.2.0: more accurate 3D, and a file that isn't a DS game is refused.
+
 ## v0.3.0
 
 Pear, No. 10: the Nintendo DS, the fifth fruit in the basket.

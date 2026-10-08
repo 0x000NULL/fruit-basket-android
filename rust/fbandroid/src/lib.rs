@@ -185,7 +185,7 @@ mod tests {
         assert!(nes_version().ends_with("+a1e3fab"), "{}", nes_version());
         assert!(gb_version().ends_with("+ac01397"), "{}", gb_version());
         assert!(snes_version().ends_with("+fbb2790"), "{}", snes_version());
-        assert_eq!(pear_version(), "0.1.1+bdeb233");
+        assert_eq!(pear_version(), "0.2.0+0610ea7");
     }
 
     #[test]
@@ -221,9 +221,7 @@ mod tests {
             assert!(s.is_null());
             assert_eq!(st, snes_ffi::FbStatus::ErrRom);
 
-            // pear v0.1.1 accepts an all-zero image (an empty header), so use the 0xA5 fill
-            // from pear-ffi's own garbage test, as fbcore and CoreTests.swift do.
-            let rom = vec![0xA5u8; 0x8000];
+            // pear v0.2.0 checks the header, so the same 4096 zero bytes are refused.
             let mut st = pear_ffi::FbStatus::Ok;
             let p = pear_ffi::fb_pear_create(rom.as_ptr(), rom.len(), ptr::null(), 0, &mut st);
             assert!(p.is_null());

@@ -291,13 +291,13 @@ fn goldens_through_the_ffi_trait() {
         check::<ffi::Pear>("nds/pear-hello.nds", NDS_HELLO_FRAMES, NDS_HELLO_HASH);
         assert_eq!(ffi::Gba::create(&[0; 4096], &[]), Err(ffi::ERR_ROM));
         assert!(ffi::Gba::create(&[], &[]).is_err());
-        // pear v0.1.1 accepts 4096 zero bytes (CORE-ABI v1.2, Open points): use the 0xA5 fill.
-        assert_eq!(ffi::Pear::create(&[0xA5; 0x8000], &[]), Err(ffi::ERR_ROM));
+        // pear v0.2.0 checks the header: an all-zero image is not a DS game.
+        assert_eq!(ffi::Pear::create(&[0; 4096], &[]), Err(ffi::ERR_ROM));
     }
 }
 
 // Pear (Nintendo DS, CORE-ABI v1.2): Pear's own MIT hello.nds, as pear-hello.nds (fetched from
-// the pear v0.1.1 release in CI). The hash is pear's golden over the whole stacked 256x384 frame;
+// the pear v0.2.0 release in CI). The hash is pear's golden over the whole stacked 256x384 frame;
 // the ROM counts frames on the top screen, so the frame count is part of the golden.
 pub const NDS_HELLO_FRAMES: usize = 60;
 pub const NDS_HELLO_HASH: u64 = 0xc3f6_e200_6a48_abcd;
