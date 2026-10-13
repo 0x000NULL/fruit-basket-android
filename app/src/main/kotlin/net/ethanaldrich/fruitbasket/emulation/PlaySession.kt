@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import net.ethanaldrich.fruitbasket.core.CherryCore
 import net.ethanaldrich.fruitbasket.core.CoconutCore
 import net.ethanaldrich.fruitbasket.core.ConsoleSwitch
 import net.ethanaldrich.fruitbasket.core.CoreDisplay
@@ -189,10 +190,11 @@ class PlaySession(
             romSha1 = StateStore.sha1Hex(rom)
             val s = StateStore(store.root, game.fruit, romSha1)
             // Kiwi's region and pad are set right after create, before the save and the first frame.
-            val make = if (game.fruit == Fruit.KIWI) {
-                { KiwiCore(rom, KiwiRegion.isUs(game.file.name), prefs?.sixButton(game.relativePath) ?: false) }
-            } else {
-                { game.fruit.makeCore(rom) }
+            // Cherry is always created with its file name (UI-SPEC 17).
+            val make = when (game.fruit) {
+                Fruit.KIWI -> { { KiwiCore(rom, KiwiRegion.isUs(game.file.name), prefs?.sixButton(game.relativePath) ?: false) } }
+                Fruit.CHERRY -> { { CherryCore(rom, game.file.name) } }
+                else -> { { game.fruit.makeCore(rom) } }
             }
             val (c, r) = boot(game, store, make) { s }
             core = c
@@ -224,8 +226,25 @@ class PlaySession(
      * only reports its save chip once the game first uses it (CORE-ABI v1.2 rule a), so this can
      * turn true while playing; the save flushes update it.
      */
-    var hasBatterySave by mutableStateOf(core.sramSize > 0)
+    var hasBatterySave by mutableStateOf(if (game.fruit == Fruit.CHERRY) game.saveFile.isFile else core.sramSize > 0)
         private set
+
+    /**
+     * Cherry: every cart reports 32 KB of cart RAM, so the `.sav` is kept only once the game has
+     * written it (or one exists). Read and set on the loop thread.
+     */
+    @Volatile
+    private var saveKept = game.fruit != Fruit.CHERRY || game.saveFile.isFile
+
+    /**
+     * Cherry: a state load (a slot, or Continue from auto.state) rolls cart RAM back, so the first
+     * battery write after one keeps the old `.sav` as `.sav.bak` (one generation, UI-SPEC 17).
+     */
+    @Volatile
+    private var backupArmed = game.fruit == Fruit.CHERRY && resumed
+
+    /** Cherry: a Game Gear, from the core (160x144, one port). */
+    val isGameGear: Boolean = (core as? CherryCore)?.isGameGear ?: false
 
     /** Pear: the two DS screens in the frame (CORE-ABI v1.2); empty for one-screen fruits. */
     val screens: List<CoreScreen> = core.screens
@@ -300,7 +319,13 @@ class PlaySession(
      * Mulberry: 8:7 square pixels or 4:3 TV (Settings default, changeable in Pause). Kiwi keeps
      * its own Square / TV choice.
      */
-    var aspect by mutableStateOf((if (fruit == Fruit.KIWI) prefs?.pceAspect else prefs?.aspect) ?: PixelAspect.DEFAULT)
+    var aspect by mutableStateOf(
+        when (fruit) {
+            Fruit.KIWI -> prefs?.pceAspect
+            Fruit.CHERRY -> prefs?.smsAspect
+            else -> prefs?.aspect
+        } ?: PixelAspect.DEFAULT,
+    )
         private set
 
     /** Horizontal stretch for the renderer: 1, or the core's tv_par in the TV aspect (never on a 4:3 core). */
@@ -525,7 +550,11 @@ class PlaySession(
     /** Mulberry: 8:7 or 4:3 TV, saved as the Settings default too (as on iOS). Kiwi: its own key. */
     fun chooseAspect(a: PixelAspect) {
         aspect = a
-        if (fruit == Fruit.KIWI) prefs?.pceAspect = a else prefs?.aspect = a
+        when (fruit) {
+            Fruit.KIWI -> prefs?.pceAspect = a
+            Fruit.CHERRY -> prefs?.smsAspect = a
+            else -> prefs?.aspect = a
+        }
     }
 
     /** NES cheat codes from the Game sheet's Settings… (one per line; empty clears). */
@@ -654,6 +683,7 @@ class PlaySession(
         loop.perform { c ->
             try {
                 c.loadState(data)
+                if (fruit == Fruit.CHERRY) backupArmed = true
                 loop.clearRewindOnLoopThread() // the ring's past belongs to the old timeline
                 c.setInput(0, InputMask.NONE)
                 c.runFrame()
@@ -710,7 +740,7 @@ class PlaySession(
     /** Reads SRAM on the loop thread and writes the `.sav` from there. */
     private fun flushSave(onlyIfDirty: Boolean) = loop.perform { c ->
         if (c.sramSize <= 0) return@perform
-        noteBatterySave()
+        if (saveKept) noteBatterySave()
         if (!onlyIfDirty || c.sramDirty) writeSave(c)
     }
 
@@ -722,7 +752,18 @@ class PlaySession(
     /** Loop thread. Exact bytes, atomically. Re-reads `sram_size` every time (v1.2 rule a). */
     private fun writeSave(c: FruitCore) {
         if (c.sramSize <= 0) return
+        // Cherry: no .sav until the game first writes its cart RAM.
+        if (!saveKept && !c.sramDirty) return
+        saveKept = true
         noteBatterySave()
+        if (backupArmed) {
+            backupArmed = false
+            try {
+                if (game.saveFile.isFile) game.saveFile.copyTo(game.saveBackup, overwrite = true)
+            } catch (e: Exception) {
+                Log.e(TAG, "keeping ${game.saveBackup.name}: $e")
+            }
+        }
         try {
             store.writeSave(c.readSram(), game)
         } catch (e: Exception) {

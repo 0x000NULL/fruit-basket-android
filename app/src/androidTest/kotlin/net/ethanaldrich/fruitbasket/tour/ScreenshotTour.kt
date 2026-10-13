@@ -499,6 +499,45 @@ class ScreenshotTour {
         shot("70j-kiwi-library")
     }
 
+    /**
+     * Cherry (Master System): 1, 2 and the console's Pause in portrait, Pause with the 8:7 / TV
+     * row and the states-restore-the-save line, landscape, and the fruit library (UI-SPEC 17).
+     */
+    @Test
+    fun cherryTour() {
+        launch(seed = true)
+        waitFor("library.sortLink")
+
+        tapCover("cherry-hello")
+        shot("80a-cherry-game-sheet")
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.a")
+        waitFor("overlay.start")
+        assertFalse("no Select on a Master System", exists("overlay.select"))
+        settle(2000)
+        shot("80b-cherry-portrait")
+
+        tap("play.pause", expecting = "pause.statesRestoreSave")
+        assertFalse("no rewind for SMS", exists("pause.rewind"))
+        shot("80c-cherry-pause")
+        node("segment.4:3 · TV").performScrollTo().performClick()
+        settle(500)
+        tap("pause.resume", expecting = "play.pause")
+        settle(1500)
+        shot("80d-cherry-portrait-tv")
+
+        rotate(LANDSCAPE)
+        shot("80e-cherry-landscape")
+        tap("overlay.pause", expecting = "pause.quit")
+        shot("80f-cherry-pause-landscape")
+        quitToLibrary()
+
+        tap("tab.basket", expecting = "basket.fruit.cherry")
+        node("basket.fruit.cherry").performScrollTo()
+        tap("basket.fruit.cherry", expecting = "fruitLibrary.back")
+        shot("80g-cherry-library")
+    }
+
     /** Pause's lid button text ("Close lid" / "Open lid"). */
     private fun lidLabel(): String? =
         compose.onAllNodesWithText("lid", substring = true, ignoreCase = true, useUnmergedTree = true)
@@ -769,6 +808,7 @@ class ScreenshotTour {
             "ps1/fig-hello.exe" to "Fig",
             "a26/coconut-hello.a26" to "Coconut",
             "pce/kiwi-hello.pce" to "Kiwi",
+            "sms/cherry-hello.sms" to "Cherry",
         )
     }
 }

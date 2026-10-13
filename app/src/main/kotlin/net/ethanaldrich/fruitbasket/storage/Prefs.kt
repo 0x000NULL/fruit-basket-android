@@ -35,6 +35,9 @@ class Prefs(private val sp: SharedPreferences) {
 
         /** Kiwi's own aspect (UI-SPEC 16), set in Pause only. */
         const val PCE_ASPECT = "pceAspect"
+
+        /** Cherry's Master System aspect (UI-SPEC 17), set in Pause only. */
+        const val SMS_ASPECT = "smsAspect"
         const val PEAR_LANDSCAPE_SCREENS = "pearLandscapeScreens"
         const val HIDE_CONTROLS_WITH_CONTROLLER = "hideControlsWithController"
         const val CONTROL_OPACITY = "controlOpacity"
@@ -141,6 +144,11 @@ class Prefs(private val sp: SharedPreferences) {
     var pceAspect: PixelAspect
         get() = PixelAspect.of(sp.getString(PCE_ASPECT, null)) ?: PixelAspect.DEFAULT
         set(value) = write { putString(PCE_ASPECT, value.id) }
+
+    /** Cherry: 8:7 or 4:3 · TV for every Master System game. */
+    var smsAspect: PixelAspect
+        get() = PixelAspect.of(sp.getString(SMS_ASPECT, null)) ?: PixelAspect.DEFAULT
+        set(value) = write { putString(SMS_ASPECT, value.id) }
 
     /** Kiwi: this game plays with the Avenue Pad 6 (Game sheet › Settings…; applied at the next start). */
     fun sixButton(relativePath: String): Boolean = sp.getBoolean(sixButtonKey(relativePath), false)

@@ -165,8 +165,18 @@ data class OverlayLayout(
             return mask
         }
 
-        /** `sixButton`: Kiwi's Avenue Pad 6 (III-VI); ignored by the other fruits. */
-        fun make(fruit: Fruit, width: Float, height: Float, safe: Insets, sixButton: Boolean = false): OverlayLayout {
+        /**
+         * `sixButton`: Kiwi's Avenue Pad 6 (III-VI). `gameGear`: Cherry's Game Gear (Start rather
+         * than the Master System's Pause). Ignored by the other fruits.
+         */
+        fun make(
+            fruit: Fruit,
+            width: Float,
+            height: Float,
+            safe: Insets,
+            sixButton: Boolean = false,
+            gameGear: Boolean = false,
+        ): OverlayLayout {
             val landscape = width > height
             return when (fruit) {
                 Fruit.STRAWBERRY -> if (landscape) gbaLandscape(width, height, safe) else gbaPortrait(width, height, safe)
@@ -177,6 +187,7 @@ data class OverlayLayout(
                 Fruit.FIG -> if (landscape) figLandscape(width, height, safe) else figPortrait(width, height, safe)
                 Fruit.COCONUT -> if (landscape) coconutLandscape(width, height, safe) else coconutPortrait(width, height, safe)
                 Fruit.KIWI -> if (landscape) kiwiLandscape(width, height, safe, sixButton) else kiwiPortrait(width, height, safe, sixButton)
+                Fruit.CHERRY -> if (landscape) cherryLandscape(width, height, safe, gameGear) else cherryPortrait(width, height, safe, gameGear)
             }
         }
 
@@ -378,6 +389,54 @@ data class OverlayLayout(
                 button(InputMask.Y, col(0), topY, d, d, OverlayShape.CIRCLE, "IV"),
                 button(InputMask.L, col(1), topY, d, d, OverlayShape.CIRCLE, "V"),
                 button(InputMask.R, col(2), topY, d, d, OverlayShape.CIRCLE, "VI"),
+            )
+        }
+
+        /**
+         * Cherry (Master System / Game Gear) portrait (UI-SPEC 17), on Olive's offsets: the 156
+         * d-pad at left 20, 1 (bit B) and 2 (bit A, the right one) side by side (76, 10 apart) at
+         * the right of Olive's 170 box, so a 360 dp phone fits, and one key centred below: the Master System's Pause or the Game Gear's Start
+         * (both bit Start). No Select.
+         */
+        private fun cherryPortrait(w: Float, h: Float, safe: Insets, gameGear: Boolean): OverlayLayout {
+            val sb = h - safe.bottom
+            val l = safe.leading + 20
+            val r = w - safe.trailing - 20
+            val face = Box(r - 170, sb - 146 - 170, 170f, 170f)
+            val y = face.midY - 38
+            val ssY = sb - 114 - 18
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Dpad, l, sb - 154 - 156, 156f, 156f, OverlayShape.CROSS, ""),
+                    button(InputMask.B, face.maxX - 76 - 10 - 76, y, 76f, 76f, OverlayShape.CIRCLE, "1"),
+                    button(InputMask.A, face.maxX - 76, y, 76f, 76f, OverlayShape.CIRCLE, "2"),
+                    button(InputMask.START, w / 2 - 36, ssY, 72f, 36f, OverlayShape.RECT, if (gameGear) "Start" else "Pause"),
+                ),
+                reservedBottom = 146f + 170 + 8,
+            )
+        }
+
+        /**
+         * Cherry landscape, Olive's pattern: the d-pad (150) and 1 / 2 (72) at the sides, Pause
+         * bottom left, FF and the console key (Pause / Start) bottom right.
+         */
+        private fun cherryLandscape(w: Float, h: Float, safe: Insets, gameGear: Boolean): OverlayLayout {
+            val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 12f)
+            val l = i
+            val r = w - i
+            val bottomRow = h - maxOf(safe.bottom, 8f) - 36 - 6
+            val face = Box(r - 168, 112f, 168f, 160f)
+            val y = face.midY - 36
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Dpad, l, 112f, 150f, 150f, OverlayShape.CROSS, ""),
+                    button(InputMask.B, face.minX, y, 72f, 72f, OverlayShape.CIRCLE, "1"),
+                    button(InputMask.A, face.maxX - 72, y, 72f, 72f, OverlayShape.CIRCLE, "2"),
+                    item(OverlayControl.Pause, l, bottomRow, 44f, 36f, OverlayShape.RECT, "Pause"),
+                    item(OverlayControl.FastForward, r - 44, bottomRow, 44f, 36f, OverlayShape.RECT, "FF"),
+                    button(InputMask.START, r - 44 - 8 - 64, bottomRow, 64f, 36f, OverlayShape.RECT, if (gameGear) "Start" else "Pause"),
+                ),
+                reservedBottom = 0f,
             )
         }
 

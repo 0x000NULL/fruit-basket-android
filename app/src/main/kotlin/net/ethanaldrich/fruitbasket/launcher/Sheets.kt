@@ -200,7 +200,7 @@ fun SavesSheet(game: Game, launcher: GameLauncher, load: (Int) -> Unit) {
                     Box(Modifier.weight(1f)) {
                         StateSlotTile(
                             slot,
-                            game.fruit.slotAspect,
+                            game.slotAspect,
                             rememberPng(info?.thumbnail, info?.savedAt),
                             info?.let { slotTime(it.savedAt) },
                             selected = false,

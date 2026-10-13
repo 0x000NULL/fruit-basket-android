@@ -20,6 +20,12 @@ data class Game(val fruit: Fruit, val file: File) {
     /** The battery save beside the ROM (UI-SPEC 6): `.sav`, `.srm` for Mulberry, `.mcd` for Fig. */
     val saveFile: File get() = File(file.parentFile, "$title.${fruit.saveExtension}")
 
+    /** Cherry: the `.sav` as it was before the first battery write after a state load (UI-SPEC 17). */
+    val saveBackup: File get() = File(file.parentFile, "${saveFile.name}.bak")
+
+    /** Cherry: a `.gg` file, labelled GG (the core decides the system when it runs). */
+    val isGameGear: Boolean get() = fruit == Fruit.CHERRY && file.extension.equals("gg", ignoreCase = true)
+
     /**
      * Games-root-relative path, shown in the Game sheet and keying the library index and
      * per-game settings: "Strawberry/games/advance-wars.gba".
@@ -101,7 +107,11 @@ class GameStore(val root: File) {
     fun isColor(game: Game) = game.file in colorGames
 
     /** Console label for covers and the Game sheet: "GBA", "NES", "GB", "GBC" or "SNES". */
-    fun systemLabel(game: Game) = if (game.fruit == Fruit.OLIVE && isColor(game)) "GBC" else game.fruit.system
+    fun systemLabel(game: Game) = when {
+        game.fruit == Fruit.OLIVE && isColor(game) -> "GBC"
+        game.isGameGear -> "GG"
+        else -> game.fruit.system
+    }
 
     /**
      * Copies picked files into the matching fruit's games folder, by extension. A .zip is
@@ -287,6 +297,7 @@ class GameStore(val root: File) {
         if (game.isFolder) game.file.deleteRecursively() else game.file.delete()
         if (alsoSaves) {
             game.saveFile.delete()
+            game.saveBackup.delete()
             statesFolders.forEach { it.deleteRecursively() }
         }
         rescan()

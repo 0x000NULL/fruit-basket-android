@@ -322,3 +322,30 @@ object KiwiNative : NativeCore {
     /** `fb_kiwi_set_six_button`: the Avenue Pad 6 (III-VI on X, Y, L, R) or the 2-button pad. */
     external fun setSixButton(handle: Long, on: Boolean)
 }
+
+/** Cherry (Master System / Game Gear), `fb_cherry_*`, CORE-ABI v1.1 plus `create_named`. */
+object CherryNative : NativeCore {
+    init { NativeLib.ensureLoaded() }
+
+    external override fun abiVersion(): Int
+    external override fun abiMinor(): Int
+    external override fun create(rom: ByteArray, bios: ByteArray?, status: IntArray): Long
+    external override fun destroy(handle: Long)
+    external override fun info(handle: Long, out: IntArray)
+    external override fun display(handle: Long, out: IntArray)
+    external override fun frameSize(handle: Long, out: IntArray)
+    external override fun reset(handle: Long): Int
+    external override fun runFrame(handle: Long): Int
+    external override fun copyFramebuffer(handle: Long, dst: ByteBuffer): Int
+    external override fun audioRead(handle: Long, out: ShortArray, maxFrames: Int): Int
+    external override fun setInput(handle: Long, port: Int, mask: Int)
+    external override fun sramSize(handle: Long): Int
+    external override fun sramRead(handle: Long): ByteArray
+    external override fun sramWrite(handle: Long, data: ByteArray): Int
+    external override fun sramDirty(handle: Long): Boolean
+    external override fun stateSave(handle: Long, status: IntArray): ByteArray?
+    external override fun stateLoad(handle: Long, data: ByteArray): Int
+
+    /** `fb_cherry_create_named`: the handle, or 0 with the status in `status[0]`; "" is `create`. */
+    external fun createNamed(rom: ByteArray, fileName: String, status: IntArray): Long
+}

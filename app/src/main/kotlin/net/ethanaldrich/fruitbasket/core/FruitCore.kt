@@ -47,12 +47,19 @@ enum class Fruit(
      * 256x240 picture, 8/7 on a TV, the region from the file name and an optional 6-button pad
      * (UI-SPEC 16).
      */
-    KIWI("kiwi", "Kiwi", "PCE", 18, listOf("pce"));
+    KIWI("kiwi", "Kiwi", "PCE", 18, listOf("pce")),
+
+    /**
+     * Master System and Game Gear (CORE-ABI v1.1 + `create_named`, `fb_cherry_*`): created with the
+     * file name; the core then says which system it is (UI-SPEC 17). Labelled SMS or GG per game.
+     */
+    CHERRY("cherry", "Cherry", "SMS", 17, listOf("sms", "gg"));
 
     /** Every console the fruit plays, for the Basket and First run ("GB · GBC"). */
     val consoles: String get() = when (this) {
         OLIVE -> "GB · GBC"
         KIWI -> "PCE · TG16"
+        CHERRY -> "SMS · GG"
         else -> system
     }
 
@@ -77,6 +84,7 @@ enum class Fruit(
             FIG -> NativeBuild.figVersion()
             COCONUT -> NativeBuild.coconutVersion()
             KIWI -> NativeBuild.kiwiVersion()
+            CHERRY -> NativeBuild.cherryVersion()
         }
 
     internal val native: NativeCore
@@ -89,6 +97,7 @@ enum class Fruit(
             FIG -> FigNative
             COCONUT -> CoconutNative
             KIWI -> KiwiNative
+            CHERRY -> CherryNative
         }
 
     fun makeCore(rom: ByteArray): FruitCore = when (this) {
@@ -100,6 +109,7 @@ enum class Fruit(
         FIG -> FigCore(rom)
         COCONUT -> CoconutCore(rom)
         KIWI -> KiwiCore(rom)
+        CHERRY -> CherryCore(rom)
     }
 
     companion object {

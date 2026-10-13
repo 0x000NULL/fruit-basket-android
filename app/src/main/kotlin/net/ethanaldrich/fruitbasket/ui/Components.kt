@@ -486,7 +486,12 @@ val Fruit.slotAspect: Float
         Fruit.FIG -> 4f / 3f // the 4:3 picture, whatever the frame size
         Fruit.COCONUT -> 4f / 3f // the 4:3 window (UI-SPEC 15)
         Fruit.KIWI -> 256f / 240f // the base picture (UI-SPEC 16)
+        Fruit.CHERRY -> 256f / 224f // a Master System; Game Gear games use Game.slotAspect's 10:9
     }
+
+/** A game's thumbnail aspect: its fruit's, or 10:9 for a Game Gear game (UI-SPEC 17). */
+val net.ethanaldrich.fruitbasket.storage.Game.slotAspect: Float
+    get() = if (isGameGear) 160f / 144f else fruit.slotAspect
 
 /** 16 px pixel mark, with its night variant. */
 val Fruit.spriteRes: Int
@@ -501,6 +506,7 @@ val Fruit.spriteRes: Int
             Fruit.FIG -> R.drawable.sprite_fig // fig's 16 px favicon, Paper and Night alike (UI-SPEC 14)
             Fruit.COCONUT -> R.drawable.sprite_coconut // coconut's 16 px favicon, likewise (UI-SPEC 15)
             Fruit.KIWI -> R.drawable.sprite_kiwi // kiwi's 16 px favicon, likewise
+            Fruit.CHERRY -> R.drawable.sprite_cherry // cherry's 16 px favicon, likewise
         }
     }
 
@@ -515,6 +521,7 @@ val Fruit.shelfSpriteRes: Int
         Fruit.FIG -> R.drawable.sprite_fig
         Fruit.COCONUT -> R.drawable.sprite_coconut
         Fruit.KIWI -> R.drawable.sprite_kiwi
+        Fruit.CHERRY -> R.drawable.sprite_cherry
     }
 
 /** 256 px icon for the Basket card. */
@@ -528,6 +535,7 @@ val Fruit.iconRes: Int
         Fruit.FIG -> R.drawable.icon_fig
         Fruit.COCONUT -> R.drawable.icon_coconut
         Fruit.KIWI -> R.drawable.icon_kiwi
+        Fruit.CHERRY -> R.drawable.icon_cherry
     }
 
 /**

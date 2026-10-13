@@ -67,7 +67,7 @@ import net.ethanaldrich.fruitbasket.ui.tag
  * (Coconut) Console rows, else 520.
  */
 fun pauseSheetHeight(session: PlaySession): Float =
-    if (session.paletteApplies || session.fruit == Fruit.MULBERRY || session.fruit == Fruit.PEAR || session.fruit == Fruit.COCONUT || session.fruit == Fruit.KIWI || session.discs.size > 1) 600f else 520f
+    if (session.paletteApplies || session.fruit == Fruit.MULBERRY || session.fruit == Fruit.PEAR || session.fruit == Fruit.COCONUT || session.fruit == Fruit.KIWI || session.fruit == Fruit.CHERRY || session.discs.size > 1) 600f else 520f
 
 /**
  * Pause (UI-SPEC 4.3 portrait sheet content, 4.4 landscape side panel), always on the dark
@@ -111,6 +111,7 @@ fun PauseView(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.s12.dp)) {
                 SlotGrid(session, columns = 2, picking = picking, tap = ::tap)
+                if (session.fruit == Fruit.CHERRY) StatesRestoreSaveLine()
                 if (session.paletteApplies) PaletteRow(session, 16f, paletteEveryGame) { paletteEveryGame = it }
                 ScreenControl(session, Control.c36)
                 if (session.aspectApplies) AspectControl(session, Control.c36)
@@ -132,6 +133,7 @@ fun PauseView(
             PrimaryButton("Resume", resume, Modifier.tag("pause.resume"), onShelf = true)
             Actions(48f)
             SlotGrid(session, columns = 4, picking = picking, tap = ::tap)
+            if (session.fruit == Fruit.CHERRY) StatesRestoreSaveLine()
             if (session.paletteApplies) PaletteRow(session, 22f, paletteEveryGame) { paletteEveryGame = it }
             ScreenControl(session, Control.c40)
             if (session.aspectApplies) AspectControl(session, Control.c40)
@@ -234,7 +236,7 @@ private fun SlotGrid(session: PlaySession, columns: Int, picking: Boolean, tap: 
                     Box(Modifier.weight(1f)) {
                         StateSlotTile(
                             slot,
-                            session.fruit.slotAspect,
+                            session.game.slotAspect,
                             rememberPng(info?.thumbnail, info?.savedAt),
                             info?.let { slotTime(it.savedAt) },
                             selected = slot == session.selectedSlot,
@@ -262,6 +264,17 @@ private fun SlotGrid(session: PlaySession, columns: Int, picking: Boolean, tap: 
             }
         }
     }
+}
+
+/** Cherry: a state carries the cartridge's RAM, so loading one rolls the battery save back (UI-SPEC 17). */
+@Composable
+private fun StatesRestoreSaveLine() {
+    TokenText(
+        "Loading a state also restores the game's save from that moment.",
+        TypeScale.dataS,
+        Ink.shelfMuted,
+        Modifier.tag("pause.statesRestoreSave"),
+    )
 }
 
 /** Olive-Pause: the four palettes as swatch radios, and the scope. */
