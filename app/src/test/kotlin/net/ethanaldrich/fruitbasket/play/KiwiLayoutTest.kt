@@ -1,5 +1,6 @@
 package net.ethanaldrich.fruitbasket.play
 
+import net.ethanaldrich.fruitbasket.core.CoreDisplay
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.InputMask
 import net.ethanaldrich.fruitbasket.core.KiwiRegion
@@ -20,6 +21,22 @@ class KiwiLayoutTest {
         for (name in listOf("Street Fighter II (Japan).pce", "Game (J).pce", "game (JAPAN) (Rev 1).pce", "Game (En) (Japan).pce")) {
             assertFalse(name, KiwiRegion.isUs(name))
         }
+    }
+
+    /**
+     * Kiwi's 256 / 341 / 512 frames all draw into the base picture, and its 224-242 lines are
+     * never taken for interlace (its max height, 263, is only overscan).
+     */
+    @Test
+    fun everyDotClockIsTheBasePicture() {
+        val kiwi = CoreDisplay(256, 240, 512, 263, 8, 7, variableSize = true)
+        for (w in listOf(256, 341, 512)) for (h in listOf(224, 239, 242)) {
+            assertEquals("$w x $h", 256 to h, kiwi.logicalSize(w, h))
+        }
+        // SNES interlace still halves.
+        val snes = CoreDisplay(256, 224, 512, 478, 8, 7, variableSize = true)
+        assertEquals(256 to 224, snes.logicalSize(512, 448))
+        assertEquals(256 to 239, snes.logicalSize(512, 478))
     }
 
     private val sizes = listOf(

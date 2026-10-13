@@ -157,8 +157,9 @@ data class CoreDisplay(
     val tvPar: Double get() = tvParNum.toDouble() / tvParDen
 
     /**
-     * A frame's size in base pixels: 512-wide hi-res frames count as the base width, and
-     * interlaced frames (taller than any progressive one) as half their height.
+     * A frame's size in base pixels: frames wider than the base (SNES hi-res, Kiwi's 341 / 512
+     * dot clocks) count as the base width, and interlaced frames (over 1.5x the base height) as
+     * half their height.
      */
     fun logicalSize(frameWidth: Int, frameHeight: Int): Pair<Int, Int> {
         // The 4:3 picture on the base height: integer scale means N times the base height
@@ -166,7 +167,9 @@ data class CoreDisplay(
         if (aspect43) return maxOf(Math.round(baseHeight * 4.0 / 3).toInt(), 1) to maxOf(baseHeight, 1)
         if (!variableSize) return maxOf(frameWidth, 1) to maxOf(frameHeight, 1)
         val width = if (frameWidth > baseWidth) baseWidth else frameWidth
-        val height = if (frameHeight > maxHeight / 2 + 1) frameHeight / 2 else frameHeight
+        // Interlaced frames are about twice the base height (SNES 448 / 478 over 224). Kiwi's
+        // max (263) is only overscan, so its 224-242 line frames stay as they are.
+        val height = if (frameHeight * 2 > baseHeight * 3) frameHeight / 2 else frameHeight
         return maxOf(width, 1) to maxOf(height, 1)
     }
 
