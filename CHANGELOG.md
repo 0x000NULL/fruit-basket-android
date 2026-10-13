@@ -2,6 +2,29 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
+## v0.6.0 (2026-10-13)
+
+Five more fruits: the basket now plays eleven consoles.
+
+- **Coconut, No. 22: the Atari 2600** (`.a26`). A joystick with one Fire button, Select and
+  Reset; the difficulty and TV type switches are in Pause › Console. Paddle games turn with the
+  d-pad or a controller's left stick. A 2600 keeps no saves; save states work.
+- **Kiwi, No. 18: the PC Engine / TurboGrafx-16** (`.pce`). The region comes from the file
+  name: a game tagged "(Japan)" or "(J)" runs as a PC Engine, anything else as a TurboGrafx-16
+  (US, the default). Game sheet › Settings… › 6-button pad plugs in the Avenue Pad 6 for the
+  games made for it. Pause's Aspect row offers Square or TV.
+- **Cherry, No. 17: the Master System and Game Gear** (`.sms`, `.gg`). A cartridge's `.sav`
+  appears once the game first saves. Loading a state also restores the game's save from that
+  moment, so the save from before it is kept as `.sav.bak`.
+- **Durian, No. 21: the Neo Geo** (MAME-style `.zip` sets and `.neo`). Zips are kept whole and
+  no BIOS is needed (`neogeo.zip` is skipped). A clone needs its parent's zip in Durian/games
+  too; until it's there, the game says which one ("Needs mslug.zip in Durian/games"). Saves are
+  named by the set, `mslug.sav`, the same file as the desktop's. Game sheet › Settings… ›
+  Machine picks MVS or AES, the region and free play.
+- **Plum, No. 11: the Genesis / Mega Drive** (`.md`, `.gen`, `.smd`). The 3- or 6-button pad
+  the game asks for, with X Y Z and Mode on a 6-button pad.
+- Fast forward 2× on all five; no rewind.
+
 ## v0.5.0 (2026-10-08)
 
 Pear and Fig reach 1.0.
