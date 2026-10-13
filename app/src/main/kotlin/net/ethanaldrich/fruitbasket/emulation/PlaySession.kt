@@ -30,6 +30,7 @@ import net.ethanaldrich.fruitbasket.core.NesCore
 import net.ethanaldrich.fruitbasket.core.OliveCore
 import net.ethanaldrich.fruitbasket.core.PearCore
 import net.ethanaldrich.fruitbasket.core.PixelAspect
+import net.ethanaldrich.fruitbasket.core.PlumHeader
 import net.ethanaldrich.fruitbasket.library.LibraryIndex
 import net.ethanaldrich.fruitbasket.library.PlayClock
 import net.ethanaldrich.fruitbasket.render.ScaleMode
@@ -342,8 +343,15 @@ class PlaySession(
     var palette by mutableStateOf(prefs?.palette(relativePath) ?: DmgPalette.DEFAULT)
         private set
 
-    /** Kiwi: this game plays with the Avenue Pad 6 (III-VI on the overlay); fixed for the session. */
-    val sixButton: Boolean = fruit == Fruit.KIWI && prefs?.sixButton(relativePath) == true
+    /**
+     * Kiwi: this game plays with the Avenue Pad 6 (III-VI on the overlay). Plum: the header lists a
+     * 6-button pad, which the core plugs in (X Y Z and Mode on the overlay). Fixed for the session.
+     */
+    val sixButton: Boolean = when (fruit) {
+        Fruit.KIWI -> prefs?.sixButton(relativePath) == true
+        Fruit.PLUM -> PlumHeader.sixButton(game.file)
+        else -> false
+    }
 
     /**
      * Mulberry: 8:7 square pixels or 4:3 TV (Settings default, changeable in Pause). Kiwi keeps

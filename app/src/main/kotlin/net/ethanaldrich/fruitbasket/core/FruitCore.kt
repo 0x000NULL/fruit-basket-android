@@ -60,13 +60,20 @@ enum class Fruit(
      * importer recognises by its P ROM (never by the `.zip` extension alone), booted through
      * `create_files` with its parent's zip among the candidates (UI-SPEC 18).
      */
-    DURIAN("durian", "Durian", "Neo Geo", 21, listOf("neo"));
+    DURIAN("durian", "Durian", "Neo Geo", 21, listOf("neo")),
+
+    /**
+     * Genesis / Mega Drive (CORE-ABI v1.3, `fb_plum_*`: v1.1 plus the 4:3 flag): the 3- or
+     * 6-button pad the header lists (UI-SPEC 19). `.bin` stays Fig's.
+     */
+    PLUM("plum", "Plum", "Genesis", 11, listOf("md", "gen", "smd"));
 
     /** Every console the fruit plays, for the Basket and First run ("GB · GBC"). */
     val consoles: String get() = when (this) {
         OLIVE -> "GB · GBC"
         KIWI -> "PCE · TG16"
         CHERRY -> "SMS · GG"
+        PLUM -> "Genesis · Mega Drive"
         else -> system
     }
 
@@ -93,6 +100,7 @@ enum class Fruit(
             KIWI -> NativeBuild.kiwiVersion()
             CHERRY -> NativeBuild.cherryVersion()
             DURIAN -> NativeBuild.durianVersion()
+            PLUM -> NativeBuild.plumVersion()
         }
 
     internal val native: NativeCore
@@ -107,6 +115,7 @@ enum class Fruit(
             KIWI -> KiwiNative
             CHERRY -> CherryNative
             DURIAN -> DurianNative
+            PLUM -> PlumNative
         }
 
     fun makeCore(rom: ByteArray): FruitCore = when (this) {
@@ -120,6 +129,7 @@ enum class Fruit(
         KIWI -> KiwiCore(rom)
         CHERRY -> CherryCore(rom)
         DURIAN -> DurianCore(rom)
+        PLUM -> PlumCore(rom)
     }
 
     companion object {

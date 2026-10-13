@@ -166,7 +166,7 @@ data class OverlayLayout(
         }
 
         /**
-         * `sixButton`: Kiwi's Avenue Pad 6 (III-VI). `gameGear`: Cherry's Game Gear (Start rather
+         * `sixButton`: Kiwi's Avenue Pad 6 (III-VI), Plum's 6-button pad (X Y Z, Mode). `gameGear`: Cherry's Game Gear (Start rather
          * than the Master System's Pause). `aes`: Durian's AES (Select rather than the MVS's Coin).
          * Ignored by the other fruits.
          */
@@ -191,6 +191,7 @@ data class OverlayLayout(
                 Fruit.KIWI -> if (landscape) kiwiLandscape(width, height, safe, sixButton) else kiwiPortrait(width, height, safe, sixButton)
                 Fruit.CHERRY -> if (landscape) cherryLandscape(width, height, safe, gameGear) else cherryPortrait(width, height, safe, gameGear)
                 Fruit.DURIAN -> if (landscape) durianLandscape(width, height, safe, aes) else durianPortrait(width, height, safe, aes)
+                Fruit.PLUM -> if (landscape) plumLandscape(width, height, safe, sixButton) else plumPortrait(width, height, safe, sixButton)
             }
         }
 
@@ -493,6 +494,77 @@ data class OverlayLayout(
                     durianLeftKey(aes, l, bottomRow, 70f),
                     button(InputMask.START, r - 70, bottomRow, 70f, 36f, OverlayShape.RECT, "Start"),
                 ),
+                reservedBottom = 0f,
+            )
+        }
+
+        /** The Genesis pad's bottom row A B C (bits Y, B, A: west, south, east) and top row X Y Z (L, X, R). */
+        private val GENESIS_BOTTOM = listOf(InputMask.Y to "A", InputMask.B to "B", InputMask.A to "C")
+        private val GENESIS_TOP = listOf(InputMask.L to "X", InputMask.X to "Y", InputMask.R to "Z")
+
+        /** Rows of three round buttons (`d`, `gap` apart) ending at `right`: `bottom` with its top at `bottomY`, `top` one row above. */
+        private fun rowsOfThree(
+            right: Float,
+            bottomY: Float,
+            d: Float,
+            gap: Float,
+            bottom: List<Pair<InputMask, String>>,
+            top: List<Pair<InputMask, String>>?,
+        ): List<OverlayItem> {
+            val x0 = right - 3 * d - 2 * gap
+            fun row(y: Float, keys: List<Pair<InputMask, String>>) =
+                keys.mapIndexed { i, (bit, label) -> button(bit, x0 + i * (d + gap), y, d, d, OverlayShape.CIRCLE, label) }
+            return row(bottomY, bottom) + (top?.let { row(bottomY - d - gap, it) } ?: emptyList())
+        }
+
+        /**
+         * Plum (Genesis) portrait (UI-SPEC 19): the d-pad, A B C (56, 6 apart) at right, X Y Z
+         * directly above on a 6-button pad, and Start (with Mode beside it on a 6-button pad)
+         * centred below. A 132 d-pad where a 150 one doesn't fit (a 360 dp phone).
+         */
+        private fun plumPortrait(w: Float, h: Float, safe: Insets, six: Boolean): OverlayLayout {
+            val sb = h - safe.bottom
+            val l = safe.leading + 22
+            val r = w - safe.trailing - 22
+            val rowsW = 3 * 56f + 2 * 6
+            val pad = if (r - rowsW < l + 150 + 6) 132f else 150f
+            val dpad = Box(l, sb - 190 - 150 + (150 - pad) / 2, pad, pad)
+            val ssY = sb - 134 - 18
+            val keys = if (six) {
+                listOf(
+                    button(InputMask.SELECT, w / 2 - 12 - 72, ssY, 72f, 36f, OverlayShape.RECT, "Mode"),
+                    button(InputMask.START, w / 2 + 12, ssY, 72f, 36f, OverlayShape.RECT, "Start"),
+                )
+            } else {
+                listOf(button(InputMask.START, w / 2 - 36, ssY, 72f, 36f, OverlayShape.RECT, "Start"))
+            }
+            return OverlayLayout(
+                listOf(OverlayItem(OverlayControl.Dpad, dpad, OverlayShape.CROSS, "")) +
+                    rowsOfThree(r, dpad.midY - 28 + (if (six) 31 else 0), 56f, 6f, GENESIS_BOTTOM, if (six) GENESIS_TOP else null) +
+                    keys,
+                reservedBottom = 190f + 150 + 12,
+            )
+        }
+
+        /**
+         * Plum landscape: Pause + FF top left, the 150 d-pad, A B C (52) and X Y Z above on a
+         * 6-button pad at right, Mode bottom left (6-button) and Start bottom right.
+         */
+        private fun plumLandscape(w: Float, h: Float, safe: Insets, six: Boolean): OverlayLayout {
+            val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 12f)
+            val l = i
+            val r = w - i
+            val bottomRow = h - maxOf(safe.bottom, 8f) - 36 - 6
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Pause, l, 14f, 44f, 36f, OverlayShape.RECT, "Pause"),
+                    item(OverlayControl.FastForward, l + 44 + 8, 14f, 44f, 36f, OverlayShape.RECT, "FF"),
+                    item(OverlayControl.Dpad, l, 112f, 150f, 150f, OverlayShape.CROSS, ""),
+                ) + rowsOfThree(r, 180f, 52f, 6f, GENESIS_BOTTOM, if (six) GENESIS_TOP else null) +
+                    listOfNotNull(
+                        if (six) button(InputMask.SELECT, l, bottomRow, 64f, 36f, OverlayShape.RECT, "Mode") else null,
+                        button(InputMask.START, r - 64, bottomRow, 64f, 36f, OverlayShape.RECT, "Start"),
+                    ),
                 reservedBottom = 0f,
             )
         }

@@ -23,5 +23,6 @@ class NativeBuildTest {
         assertEquals("1.0.0+c5e4afd", NativeBuild.kiwiVersion())
         assertEquals("1.0.0+1d5a162", NativeBuild.cherryVersion())
         assertEquals("1.0.0+aba5862", NativeBuild.durianVersion())
+        assertEquals("1.0.0+8731c2e", NativeBuild.plumVersion())
     }
 }

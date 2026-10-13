@@ -587,6 +587,41 @@ class ScreenshotTour {
         shot("90g-durian-library")
     }
 
+    /**
+     * Plum (Genesis): the pad the header lists (hello: 3 buttons, A B C and Start), Pause with no
+     * Aspect row, landscape, and the fruit library (UI-SPEC 19).
+     */
+    @Test
+    fun plumTour() {
+        launch(seed = true)
+        waitFor("library.sortLink")
+
+        tapCover("plum-hello")
+        shot("95a-plum-game-sheet")
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.y")
+        waitFor("overlay.start")
+        settle(2000)
+        shot("95b-plum-portrait")
+
+        tap("play.pause", expecting = "pause.resume")
+        assertFalse("no Aspect row on a 4:3 core", exists("pause.aspect"))
+        assertFalse("no rewind for Genesis", exists("pause.rewind"))
+        shot("95c-plum-pause")
+        tap("pause.resume", expecting = "play.pause")
+
+        rotate(LANDSCAPE)
+        shot("95d-plum-landscape")
+        tap("overlay.pause", expecting = "pause.quit")
+        shot("95e-plum-pause-landscape")
+        quitToLibrary()
+
+        tap("tab.basket", expecting = "basket.fruit.plum")
+        node("basket.fruit.plum").performScrollTo()
+        tap("basket.fruit.plum", expecting = "fruitLibrary.back")
+        shot("95f-plum-library")
+    }
+
     /** Pause's lid button text ("Close lid" / "Open lid"). */
     private fun lidLabel(): String? =
         compose.onAllNodesWithText("lid", substring = true, ignoreCase = true, useUnmergedTree = true)
@@ -859,6 +894,7 @@ class ScreenshotTour {
             "pce/kiwi-hello.pce" to "Kiwi",
             "sms/cherry-hello.sms" to "Cherry",
             "neo/durian-hello.zip" to "Durian",
+            "md/plum-hello.md" to "Plum",
         )
     }
 }
