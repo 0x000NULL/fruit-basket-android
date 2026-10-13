@@ -1,4 +1,4 @@
-//! One Rust trait over the seven `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core,
+//! One Rust trait over the eight `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core,
 //! [`FfiAxes`] for the v1.3 cores with sticks or paddles, and [`FfiV13`] for the disc one), so
 //! the JNI glue (`bridge.rs`) is
 //! written once. Each impl maps the trait 1:1 onto its crate's CORE-ABI functions; nothing is
@@ -436,6 +436,19 @@ impl_ffi!(
     buffer_free: fb_coconut_buffer_free,
     v1_1 { display: fb_coconut_display, frame_size: fb_coconut_frame_size },
     axes { set_axes: fb_coconut_set_axes }
+);
+
+impl_ffi!(
+    Kiwi, kiwi_ffi, minor: kiwi_ffi::fb_kiwi_abi_minor(),
+    abi_version: fb_kiwi_abi_version,
+    create: fb_kiwi_create, destroy: fb_kiwi_destroy, info: fb_kiwi_info,
+    reset: fb_kiwi_reset, run_frame: fb_kiwi_run_frame, framebuffer: fb_kiwi_framebuffer,
+    audio_read: fb_kiwi_audio_read, set_input: fb_kiwi_set_input,
+    sram_size: fb_kiwi_sram_size, sram_read: fb_kiwi_sram_read, sram_write: fb_kiwi_sram_write,
+    sram_dirty: fb_kiwi_sram_dirty,
+    state_save: fb_kiwi_state_save, state_load: fb_kiwi_state_load,
+    buffer_free: fb_kiwi_buffer_free,
+    v1_1 { display: fb_kiwi_display, frame_size: fb_kiwi_frame_size }
 );
 
 /// `fb_snes_cart_chip` as a Rust string ("" for none or a NULL core).

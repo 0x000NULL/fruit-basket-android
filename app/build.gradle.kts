@@ -141,6 +141,8 @@ abstract class CopyTestRoms : DefaultTask() {
                     "ps1/*.exe", "ps1/fig-test-disc/*", "ps1/NOTICE", "ps1/LICENSE-fig",
                     // Coconut: the 2600 test ROM and its notices.
                     "a26/*.a26", "a26/coconut-hello.NOTICE.txt", "a26/LICENSE-coconut",
+                    // Kiwi: the HuCard test ROM and its notices.
+                    "pce/*.pce", "pce/kiwi-hello.NOTICE.txt", "pce/LICENSE-kiwi",
                 )
             })
             into(outputDir.dir("test-roms"))

@@ -120,6 +120,7 @@ dependencies = [
  "fig-ffi",
  "gba-ffi",
  "jni",
+ "kiwi-ffi",
  "minisign-verify",
  "nes-ffi",
  "olive-ffi",
@@ -266,6 +267,23 @@ checksum = "7883d941dae510fb2d978fc3fe018c71c9e2892fd38854de3e8b92c2e5ad9cc5"
 dependencies = [
  "cfg-if",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "kiwi-core"
+version = "1.0.0"
+source = "git+https://github.com/0x000NULL/kiwi?rev=120ded9c33d8aeaee2118a477a488c28ca012864#120ded9c33d8aeaee2118a477a488c28ca012864"
+dependencies = [
+ "bincode",
+ "serde",
+]
+
+[[package]]
+name = "kiwi-ffi"
+version = "1.0.0"
+source = "git+https://github.com/0x000NULL/kiwi?rev=120ded9c33d8aeaee2118a477a488c28ca012864#120ded9c33d8aeaee2118a477a488c28ca012864"
+dependencies = [
+ "kiwi-core",
 ]
 
 [[package]]

@@ -530,6 +530,24 @@ pub mod coconut {
     }
 }
 
+pub mod kiwi {
+    jni_core!(ffi::Kiwi, "net.ethanaldrich.fruitbasket.core.KiwiNative");
+
+    /// `fb_kiwi_set_region`: true is a TurboGrafx-16 (US, the default), false a PC Engine.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.KiwiNative")]
+    pub fn set_region<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, us: jboolean) {
+        #[allow(unused_unsafe)]
+        unsafe { kiwi_ffi::fb_kiwi_set_region(handle(h).cast(), us) }
+    }
+
+    /// `fb_kiwi_set_six_button`: the Avenue Pad 6 (III-VI on X, Y, L, R) or the 2-button pad.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.KiwiNative")]
+    pub fn set_six_button<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, on: jboolean) {
+        #[allow(unused_unsafe)]
+        unsafe { kiwi_ffi::fb_kiwi_set_six_button(handle(h).cast(), on) }
+    }
+}
+
 pub mod snes {
     jni_core!(ffi::Snes, "net.ethanaldrich.fruitbasket.core.SnesNative");
 

@@ -5,8 +5,8 @@
 #   scripts/fetch-test-roms.sh /tmp/test-roms && export FB_TEST_ROMS=/tmp/test-roms
 #
 # All are free test ROMs (MIT), the same files and commits fruit-basket-ios/test-roms/README.md
-# lists. They are never committed here. The Pear, Fig and Coconut ones need $FB_DEPS_TOKEN (read on 0x000NULL/pear, 0x000NULL/fig,
-# 0x000NULL/coconut).
+# lists. They are never committed here. The Pear, Fig, Coconut and Kiwi ones need $FB_DEPS_TOKEN (read on 0x000NULL/pear,
+# 0x000NULL/fig, 0x000NULL/coconut, 0x000NULL/kiwi).
 set -euo pipefail
 out="${1:-build/test-roms}"
 
@@ -37,6 +37,11 @@ roms=(
   "a26/coconut-hello.a26|55765c959e278dfb25dd4d2f65644d395660eef2e4f6d013cbe49bf3b4a53a46|https://api.github.com/repos/0x000NULL/coconut/releases/assets/635460760"
   "a26/coconut-hello.NOTICE.txt|26b8cbcc2c1e83164e8abd425d375c039ffeeb3d20f99c6aea2f0471858f1310|https://api.github.com/repos/0x000NULL/coconut/releases/assets/635460756"
   "a26/LICENSE-coconut|63b7c10e80ab0a34566f991d81fc287538209b1b04a45f5fe24081a5a0896b15|https://api.github.com/repos/0x000NULL/coconut/releases/assets/635460770"
+  # Kiwi's own MIT HuCard test ROM (tests/roms/hello), from the private kiwi v1.0.0 release, named
+  # like Coconut's (kiwi-hello.pce); its NOTICE and LICENSE travel with it.
+  "pce/kiwi-hello.pce|b5bd1cf3a07cf65b4f2e6ce5e504dc4cb4e6ec79391b7f891219e00c33fa0b8a|https://api.github.com/repos/0x000NULL/kiwi/releases/assets/635465503"
+  "pce/kiwi-hello.NOTICE.txt|fdee3a2ed768dcb911a138d55ea9583babde5aea60725705a174fff833b9ab94|https://api.github.com/repos/0x000NULL/kiwi/releases/assets/635465495"
+  "pce/LICENSE-kiwi|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/kiwi/releases/assets/635465498"
 )
 
 for entry in "${roms[@]}"; do
