@@ -32,6 +32,9 @@ class Prefs(private val sp: SharedPreferences) {
         const val TURBO_B = "turboDefaultB"
         const val DMG_PALETTE = "dmgPalette"
         const val SNES_ASPECT = "snesPixelAspect"
+
+        /** Kiwi's own aspect (UI-SPEC 16), set in Pause only. */
+        const val PCE_ASPECT = "pceAspect"
         const val PEAR_LANDSCAPE_SCREENS = "pearLandscapeScreens"
         const val HIDE_CONTROLS_WITH_CONTROLLER = "hideControlsWithController"
         const val CONTROL_OPACITY = "controlOpacity"
@@ -55,6 +58,7 @@ class Prefs(private val sp: SharedPreferences) {
 
         fun scaleModeKey(relativePath: String) = "scaleMode.$relativePath"
         fun cheatsKey(relativePath: String) = "cheats.$relativePath"
+        fun sixButtonKey(relativePath: String) = "kiwiSixButton.$relativePath"
         fun paletteKey(relativePath: String) = "dmgPalette.$relativePath"
         fun figDiscKey(relativePath: String) = "figDisc.$relativePath"
         fun figDiscIdKey(relativePath: String, disc: Int) = "figDiscId.$disc.$relativePath"
@@ -132,6 +136,16 @@ class Prefs(private val sp: SharedPreferences) {
     var aspect: PixelAspect
         get() = PixelAspect.of(sp.getString(SNES_ASPECT, null)) ?: PixelAspect.DEFAULT
         set(value) = write { putString(SNES_ASPECT, value.id) }
+
+    /** Kiwi: Square or TV, for every PC Engine game. */
+    var pceAspect: PixelAspect
+        get() = PixelAspect.of(sp.getString(PCE_ASPECT, null)) ?: PixelAspect.DEFAULT
+        set(value) = write { putString(PCE_ASPECT, value.id) }
+
+    /** Kiwi: this game plays with the Avenue Pad 6 (Game sheet › Settings…; applied at the next start). */
+    fun sixButton(relativePath: String): Boolean = sp.getBoolean(sixButtonKey(relativePath), false)
+
+    fun setSixButton(relativePath: String, on: Boolean) = write { putBoolean(sixButtonKey(relativePath), on) }
 
     /** Pear: how landscape shows the two DS screens (Pause › Screens in landscape), for every DS game. */
     var landscapeScreens: ScreenArrangement

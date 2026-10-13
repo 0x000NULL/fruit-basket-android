@@ -63,6 +63,8 @@ class CoreTests {
         assertEquals("Pear is a CORE-ABI v1.2 core", 2, PearNative.abiMinor())
         assertEquals(1, CoconutNative.abiVersion())
         assertEquals("Coconut is a CORE-ABI v1.3 core", 3, CoconutNative.abiMinor())
+        assertEquals(1, KiwiNative.abiVersion())
+        assertEquals("Kiwi was mapped against v1.3", 3, KiwiNative.abiMinor())
         for (fruit in Fruit.entries) assertTrue(fruit.coreVersion, "+" in fruit.coreVersion)
     }
 
@@ -126,6 +128,7 @@ class CoreTests {
             MulberryCore(rom("snes/hdma-2100-glitch-2ch-0a.sfc")),
             PearCore(rom("nds/pear-hello.nds")),
             CoconutCore(rom("a26/coconut-hello.a26")),
+            KiwiCore(rom("pce/kiwi-hello.pce")),
         )) core.use {
             val warmUp = 10
             val frames = 120
@@ -154,6 +157,7 @@ class CoreTests {
             MulberryCore(rom("snes/hdma-2100-glitch-2ch-0a.sfc")),
             PearCore(rom("nds/pear-hello.nds")),
             CoconutCore(rom("a26/coconut-hello.a26")),
+            KiwiCore(rom("pce/kiwi-hello.pce")),
         )) core.use {
             run(it, 60)
             val state = it.saveState()
@@ -224,13 +228,15 @@ class CoreTests {
         assertCoreError(CoreError.ROM) { PearCore(garbage) }
         // So does Coconut: their reset vector $0000 points outside the cartridge.
         assertCoreError(CoreError.ROM) { CoconutCore(garbage) }
+        // And Kiwi: 4096 bytes aren't a whole 8 KB bank.
+        assertCoreError(CoreError.ROM) { KiwiCore(garbage) }
     }
 
     /** NULL handles through JNI are harmless (CORE-ABI: every function accepts NULL). */
     @Test
     fun nullHandleIsHarmless() {
         val ints = IntArray(7)
-        for (n in listOf(GbaNative, NesNative, GbNative, SnesNative, PearNative, CoconutNative)) {
+        for (n in listOf(GbaNative, NesNative, GbNative, SnesNative, PearNative, CoconutNative, KiwiNative)) {
             assertEquals(CoreError.ARGUMENT.status, n.runFrame(0))
             assertEquals(0, n.sramSize(0))
             assertEquals(0, n.sramRead(0).size)
@@ -246,6 +252,8 @@ class CoreTests {
         PearNative.setTouch(0, true, 0, 0)
         PearNative.setLid(0, true)
         CoconutNative.setAxes(0, 0, shortArrayOf(1, 2, 3, 4))
+        KiwiNative.setRegion(0, false)
+        KiwiNative.setSixButton(0, true)
     }
 
     private fun assertOpaque(core: FruitCore) {

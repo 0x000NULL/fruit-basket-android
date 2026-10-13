@@ -20,5 +20,6 @@ class NativeBuildTest {
         assertTrue(NativeBuild.gbVersion().endsWith("+ac01397"))
         assertTrue(NativeBuild.snesVersion().endsWith("+fbb2790"))
         assertEquals("1.0.0+52e57fb", NativeBuild.coconutVersion())
+        assertEquals("1.0.0+c5e4afd", NativeBuild.kiwiVersion())
     }
 }

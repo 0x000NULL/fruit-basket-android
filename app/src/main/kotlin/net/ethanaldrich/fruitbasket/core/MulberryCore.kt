@@ -28,6 +28,9 @@ enum class PixelAspect(
     SQUARE("square", "8:7", "8:7 · square pixels"),
     TV("tv", "4:3 · TV", "4:3 · TV");
 
+    /** Pause's segment title for a fruit: Kiwi's own "Square" / "TV" (8:7 and 4:3 are SNES numbers). */
+    fun title(fruit: Fruit): String = if (fruit == Fruit.KIWI) (if (this == SQUARE) "Square" else "TV") else title
+
     /** Horizontal stretch for a display: 1, or its `tv_par`. */
     fun par(display: CoreDisplay): Double = if (this == TV) display.tvPar else 1.0
 

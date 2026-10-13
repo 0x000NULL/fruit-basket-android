@@ -67,7 +67,7 @@ import net.ethanaldrich.fruitbasket.ui.tag
  * (Coconut) Console rows, else 520.
  */
 fun pauseSheetHeight(session: PlaySession): Float =
-    if (session.paletteApplies || session.fruit == Fruit.MULBERRY || session.fruit == Fruit.PEAR || session.fruit == Fruit.COCONUT || session.discs.size > 1) 600f else 520f
+    if (session.paletteApplies || session.fruit == Fruit.MULBERRY || session.fruit == Fruit.PEAR || session.fruit == Fruit.COCONUT || session.fruit == Fruit.KIWI || session.discs.size > 1) 600f else 520f
 
 /**
  * Pause (UI-SPEC 4.3 portrait sheet content, 4.4 landscape side panel), always on the dark
@@ -309,11 +309,11 @@ private fun ScreenControl(session: PlaySession, height: Float) {
     )
 }
 
-/** Mulberry-Pause: 8:7 or 4:3 · TV (the Settings default too). */
+/** Mulberry-Pause: 8:7 or 4:3 · TV (the Settings default too); Kiwi's Square or TV (its own, Pause only). */
 @Composable
 private fun AspectControl(session: PlaySession, height: Float) {
     SegmentedControl(
-        PixelAspect.entries.map { it to it.title },
+        PixelAspect.entries.map { it to it.title(session.fruit) },
         session.aspect,
         session::chooseAspect,
         Modifier.tag("pause.aspect"),

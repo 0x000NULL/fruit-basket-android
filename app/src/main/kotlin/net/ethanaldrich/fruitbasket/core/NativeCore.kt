@@ -292,3 +292,33 @@ object CoconutNative : NativeCore {
     /** Left X, left Y, right X, right Y; left X is the port's paddle knob in paddle mode. */
     external fun setAxes(handle: Long, port: Int, axes: ShortArray)
 }
+
+/** Kiwi (PC Engine / TurboGrafx-16), `fb_kiwi_*`, CORE-ABI v1.1 plus the region and pad extras. */
+object KiwiNative : NativeCore {
+    init { NativeLib.ensureLoaded() }
+
+    external override fun abiVersion(): Int
+    external override fun abiMinor(): Int
+    external override fun create(rom: ByteArray, bios: ByteArray?, status: IntArray): Long
+    external override fun destroy(handle: Long)
+    external override fun info(handle: Long, out: IntArray)
+    external override fun display(handle: Long, out: IntArray)
+    external override fun frameSize(handle: Long, out: IntArray)
+    external override fun reset(handle: Long): Int
+    external override fun runFrame(handle: Long): Int
+    external override fun copyFramebuffer(handle: Long, dst: ByteBuffer): Int
+    external override fun audioRead(handle: Long, out: ShortArray, maxFrames: Int): Int
+    external override fun setInput(handle: Long, port: Int, mask: Int)
+    external override fun sramSize(handle: Long): Int
+    external override fun sramRead(handle: Long): ByteArray
+    external override fun sramWrite(handle: Long, data: ByteArray): Int
+    external override fun sramDirty(handle: Long): Boolean
+    external override fun stateSave(handle: Long, status: IntArray): ByteArray?
+    external override fun stateLoad(handle: Long, data: ByteArray): Int
+
+    /** `fb_kiwi_set_region`: true is a TurboGrafx-16 (US, the default), false a PC Engine. */
+    external fun setRegion(handle: Long, us: Boolean)
+
+    /** `fb_kiwi_set_six_button`: the Avenue Pad 6 (III-VI on X, Y, L, R) or the 2-button pad. */
+    external fun setSixButton(handle: Long, on: Boolean)
+}

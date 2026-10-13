@@ -20,6 +20,8 @@ import net.ethanaldrich.fruitbasket.core.CoreException
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.FruitCore
 import net.ethanaldrich.fruitbasket.core.InputMask
+import net.ethanaldrich.fruitbasket.core.KiwiCore
+import net.ethanaldrich.fruitbasket.core.KiwiRegion
 import net.ethanaldrich.fruitbasket.core.MulberryCore
 import net.ethanaldrich.fruitbasket.core.NesCore
 import net.ethanaldrich.fruitbasket.core.OliveCore
@@ -186,7 +188,13 @@ class PlaySession(
             val rom = game.file.readBytes()
             romSha1 = StateStore.sha1Hex(rom)
             val s = StateStore(store.root, game.fruit, romSha1)
-            val (c, r) = boot(game, rom, store, s)
+            // Kiwi's region and pad are set right after create, before the save and the first frame.
+            val make = if (game.fruit == Fruit.KIWI) {
+                { KiwiCore(rom, KiwiRegion.isUs(game.file.name), prefs?.sixButton(game.relativePath) ?: false) }
+            } else {
+                { game.fruit.makeCore(rom) }
+            }
+            val (c, r) = boot(game, store, make) { s }
             core = c
             resumed = r
             states = s
@@ -285,8 +293,14 @@ class PlaySession(
     var palette by mutableStateOf(prefs?.palette(relativePath) ?: DmgPalette.DEFAULT)
         private set
 
-    /** Mulberry: 8:7 square pixels or 4:3 TV (Settings default, changeable in Pause). */
-    var aspect by mutableStateOf(prefs?.aspect ?: PixelAspect.DEFAULT)
+    /** Kiwi: this game plays with the Avenue Pad 6 (III-VI on the overlay); fixed for the session. */
+    val sixButton: Boolean = fruit == Fruit.KIWI && prefs?.sixButton(relativePath) == true
+
+    /**
+     * Mulberry: 8:7 square pixels or 4:3 TV (Settings default, changeable in Pause). Kiwi keeps
+     * its own Square / TV choice.
+     */
+    var aspect by mutableStateOf((if (fruit == Fruit.KIWI) prefs?.pceAspect else prefs?.aspect) ?: PixelAspect.DEFAULT)
         private set
 
     /** Horizontal stretch for the renderer: 1, or the core's tv_par in the TV aspect (never on a 4:3 core). */
@@ -508,10 +522,10 @@ class PlaySession(
         }
     }
 
-    /** Mulberry: 8:7 or 4:3 TV, saved as the Settings default too (as on iOS). */
+    /** Mulberry: 8:7 or 4:3 TV, saved as the Settings default too (as on iOS). Kiwi: its own key. */
     fun chooseAspect(a: PixelAspect) {
         aspect = a
-        prefs?.aspect = a
+        if (fruit == Fruit.KIWI) prefs?.pceAspect = a else prefs?.aspect = a
     }
 
     /** NES cheat codes from the Game sheet's Settings… (one per line; empty clears). */

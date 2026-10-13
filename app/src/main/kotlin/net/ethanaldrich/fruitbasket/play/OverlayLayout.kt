@@ -165,7 +165,8 @@ data class OverlayLayout(
             return mask
         }
 
-        fun make(fruit: Fruit, width: Float, height: Float, safe: Insets): OverlayLayout {
+        /** `sixButton`: Kiwi's Avenue Pad 6 (III-VI); ignored by the other fruits. */
+        fun make(fruit: Fruit, width: Float, height: Float, safe: Insets, sixButton: Boolean = false): OverlayLayout {
             val landscape = width > height
             return when (fruit) {
                 Fruit.STRAWBERRY -> if (landscape) gbaLandscape(width, height, safe) else gbaPortrait(width, height, safe)
@@ -175,6 +176,7 @@ data class OverlayLayout(
                 Fruit.PEAR -> if (landscape) pearLandscape(width, height, safe) else pearPortrait(width, height, safe)
                 Fruit.FIG -> if (landscape) figLandscape(width, height, safe) else figPortrait(width, height, safe)
                 Fruit.COCONUT -> if (landscape) coconutLandscape(width, height, safe) else coconutPortrait(width, height, safe)
+                Fruit.KIWI -> if (landscape) kiwiLandscape(width, height, safe, sixButton) else kiwiPortrait(width, height, safe, sixButton)
             }
         }
 
@@ -294,6 +296,88 @@ data class OverlayLayout(
                     button(InputMask.START, r - 44 - 8 - 64, bottomRow, 64f, 36f, OverlayShape.RECT, "Reset"),
                 ),
                 reservedBottom = 0f,
+            )
+        }
+
+        /**
+         * Kiwi (PC Engine) portrait (UI-SPEC 16), NES-like: the 150 d-pad at left 22, II (B) and
+         * I (A) at 72 on the right, Select and Run (Start) centred below. With the Avenue Pad 6,
+         * two rows of three (54): III II I below, IV V VI above (III = X, IV = Y, V = L, VI = R),
+         * and a 132 d-pad so the rows fit a 360 dp phone.
+         */
+        private fun kiwiPortrait(w: Float, h: Float, safe: Insets, six: Boolean): OverlayLayout {
+            val sb = h - safe.bottom
+            val l = safe.leading + 22
+            val r = w - safe.trailing - 22
+            val pad = if (six) 132f else 150f
+            val dpad = Box(l, sb - 190 - 150 + (150 - pad) / 2, pad, pad)
+            val ssY = sb - 134 - 18
+            val faces = if (six) {
+                sixButtonRows(r, dpad.midY + 4 - 27)
+            } else {
+                val a = Box(r - 72, dpad.midY - 36 - 14, 72f, 72f)
+                listOf(
+                    button(InputMask.B, a.minX - 16 - 72, a.minY, 72f, 72f, OverlayShape.CIRCLE, "II"),
+                    button(InputMask.A, a.minX, a.minY, 72f, 72f, OverlayShape.CIRCLE, "I"),
+                )
+            }
+            return OverlayLayout(
+                listOf(OverlayItem(OverlayControl.Dpad, dpad, OverlayShape.CROSS, "")) + faces + listOf(
+                    button(InputMask.SELECT, w / 2 - 12 - 72, ssY, 72f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, w / 2 + 12, ssY, 72f, 36f, OverlayShape.RECT, "Run"),
+                ),
+                reservedBottom = 190f + 150 + 12,
+            )
+        }
+
+        /**
+         * Kiwi (PC Engine) landscape: Pause + FF top left, the 150 d-pad, II and I (or the two rows
+         * of the Avenue Pad 6) on the right, Select and Run in the bottom corners.
+         */
+        private fun kiwiLandscape(w: Float, h: Float, safe: Insets, six: Boolean): OverlayLayout {
+            val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 12f)
+            val l = i
+            val r = w - i
+            val bottomRow = h - maxOf(safe.bottom, 8f) - 36 - 6
+            val faces = if (six) {
+                sixButtonRows(r, 180f)
+            } else {
+                val a = Box(r - 72, 140f, 72f, 72f)
+                listOf(
+                    button(InputMask.B, a.minX - 12 - 72, 160f, 72f, 72f, OverlayShape.CIRCLE, "II"),
+                    button(InputMask.A, a.minX, a.minY, 72f, 72f, OverlayShape.CIRCLE, "I"),
+                )
+            }
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Pause, l, 14f, 44f, 36f, OverlayShape.RECT, "Pause"),
+                    item(OverlayControl.FastForward, l + 44 + 8, 14f, 44f, 36f, OverlayShape.RECT, "FF"),
+                    item(OverlayControl.Dpad, l, 112f, 150f, 150f, OverlayShape.CROSS, ""),
+                ) + faces + listOf(
+                    button(InputMask.SELECT, l, bottomRow, 64f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, r - 64, bottomRow, 64f, 36f, OverlayShape.RECT, "Run"),
+                ),
+                reservedBottom = 0f,
+            )
+        }
+
+        /**
+         * The Avenue Pad 6's buttons (54, 8 apart) ending at `right`: III II I with its top at
+         * `bottomY`, IV V VI one row above.
+         */
+        private fun sixButtonRows(right: Float, bottomY: Float): List<OverlayItem> {
+            val d = 54f
+            val gap = 8f
+            val x0 = right - 3 * d - 2 * gap
+            val topY = bottomY - d - 10
+            fun col(n: Int) = x0 + n * (d + gap)
+            return listOf(
+                button(InputMask.X, col(0), bottomY, d, d, OverlayShape.CIRCLE, "III"),
+                button(InputMask.B, col(1), bottomY, d, d, OverlayShape.CIRCLE, "II"),
+                button(InputMask.A, col(2), bottomY, d, d, OverlayShape.CIRCLE, "I"),
+                button(InputMask.Y, col(0), topY, d, d, OverlayShape.CIRCLE, "IV"),
+                button(InputMask.L, col(1), topY, d, d, OverlayShape.CIRCLE, "V"),
+                button(InputMask.R, col(2), topY, d, d, OverlayShape.CIRCLE, "VI"),
             )
         }
 

@@ -485,6 +485,7 @@ val Fruit.slotAspect: Float
         Fruit.PEAR -> 256f / 384f // 2:3, both DS screens as the frame stacks them
         Fruit.FIG -> 4f / 3f // the 4:3 picture, whatever the frame size
         Fruit.COCONUT -> 4f / 3f // the 4:3 window (UI-SPEC 15)
+        Fruit.KIWI -> 256f / 240f // the base picture (UI-SPEC 16)
     }
 
 /** 16 px pixel mark, with its night variant. */
@@ -499,6 +500,7 @@ val Fruit.spriteRes: Int
             Fruit.PEAR -> if (night) R.drawable.sprite_pear_night else R.drawable.sprite_pear
             Fruit.FIG -> R.drawable.sprite_fig // fig's 16 px favicon, Paper and Night alike (UI-SPEC 14)
             Fruit.COCONUT -> R.drawable.sprite_coconut // coconut's 16 px favicon, likewise (UI-SPEC 15)
+            Fruit.KIWI -> R.drawable.sprite_kiwi // kiwi's 16 px favicon, likewise
         }
     }
 
@@ -512,6 +514,7 @@ val Fruit.shelfSpriteRes: Int
         Fruit.PEAR -> R.drawable.sprite_pear_night
         Fruit.FIG -> R.drawable.sprite_fig
         Fruit.COCONUT -> R.drawable.sprite_coconut
+        Fruit.KIWI -> R.drawable.sprite_kiwi
     }
 
 /** 256 px icon for the Basket card. */
@@ -524,6 +527,7 @@ val Fruit.iconRes: Int
         Fruit.PEAR -> R.drawable.icon_pear
         Fruit.FIG -> R.drawable.icon_fig
         Fruit.COCONUT -> R.drawable.icon_coconut
+        Fruit.KIWI -> R.drawable.icon_kiwi
     }
 
 /**

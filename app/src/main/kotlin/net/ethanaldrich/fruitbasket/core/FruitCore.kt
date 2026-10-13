@@ -40,10 +40,21 @@ enum class Fruit(
      * switches on port 0, paddles through `set_axes`, no saves (UI-SPEC 15). `.a26` only, so a
      * `.bin` stays Fig's.
      */
-    COCONUT("coconut", "Coconut", "2600", 22, listOf("a26"));
+    COCONUT("coconut", "Coconut", "2600", 22, listOf("a26")),
+
+    /**
+     * PC Engine / TurboGrafx-16 (CORE-ABI v1.1 + extras, `fb_kiwi_*`): 256 / 341 / 512 wide in a
+     * 256x240 picture, 8/7 on a TV, the region from the file name and an optional 6-button pad
+     * (UI-SPEC 16).
+     */
+    KIWI("kiwi", "Kiwi", "PCE", 18, listOf("pce"));
 
     /** Every console the fruit plays, for the Basket and First run ("GB · GBC"). */
-    val consoles: String get() = if (this == OLIVE) "GB · GBC" else system
+    val consoles: String get() = when (this) {
+        OLIVE -> "GB · GBC"
+        KIWI -> "PCE · TG16"
+        else -> system
+    }
 
     /**
      * The battery save's extension beside the ROM: `.srm` for SNES, `.mcd` (memory card 1, the
@@ -65,6 +76,7 @@ enum class Fruit(
             PEAR -> NativeBuild.pearVersion()
             FIG -> NativeBuild.figVersion()
             COCONUT -> NativeBuild.coconutVersion()
+            KIWI -> NativeBuild.kiwiVersion()
         }
 
     internal val native: NativeCore
@@ -76,6 +88,7 @@ enum class Fruit(
             PEAR -> PearNative
             FIG -> FigNative
             COCONUT -> CoconutNative
+            KIWI -> KiwiNative
         }
 
     fun makeCore(rom: ByteArray): FruitCore = when (this) {
@@ -86,6 +99,7 @@ enum class Fruit(
         PEAR -> PearCore(rom)
         FIG -> FigCore(rom)
         COCONUT -> CoconutCore(rom)
+        KIWI -> KiwiCore(rom)
     }
 
     companion object {

@@ -241,7 +241,7 @@ fun SavesSheet(game: Game, launcher: GameLauncher, load: (Int) -> Unit) {
     }
 }
 
-/** Per-game settings: Integer/Fill override and, for NES, cheat codes. */
+/** Per-game settings: Integer/Fill override and, for NES, cheat codes; for Kiwi, the 6-button pad. */
 @Composable
 fun GameSettingsSheet(game: Game, launcher: GameLauncher) {
     val prefs = launcher.prefs
@@ -260,6 +260,23 @@ fun GameSettingsSheet(game: Game, launcher: GameLauncher) {
             for ((mode, label) in listOf(null to "Use the default", ScaleMode.INTEGER to "Integer", ScaleMode.FILL to "Fill")) {
                 RadioRow(label, current == mode, { prefs.setScaleModeOverride(game.relativePath, mode) }, Modifier.tag("gameSettings.scale.${mode?.id ?: "default"}"))
                 Rule()
+            }
+        }
+        if (game.fruit == Fruit.KIWI) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8.dp)) {
+                Eyebrow("Controller")
+                ToggleRow(
+                    "6-button pad",
+                    prefs.sixButton(game.relativePath),
+                    { prefs.setSixButton(game.relativePath, it) },
+                    Modifier.tag("gameSettings.sixButton"),
+                )
+                TokenText(
+                    "The Avenue Pad 6 adds III to VI. Only for games made for it; others can misread it. " +
+                        "Applied the next time the game starts.",
+                    TypeScale.bodyS,
+                    Ink.muted,
+                )
             }
         }
         if (game.fruit == Fruit.CRABAPPLE) {

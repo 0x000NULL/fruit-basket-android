@@ -14,6 +14,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -440,6 +441,64 @@ class ScreenshotTour {
         shot("60h-coconut-library")
     }
 
+    /**
+     * Kiwi (PC Engine): the 2-button overlay (II, I, Select, Run), Pause with Kiwi's Square / TV
+     * aspect, TV, landscape, the Game sheet's 6-button pad and the Avenue Pad 6 overlay in both
+     * orientations, and the fruit library (UI-SPEC 16).
+     */
+    @Test
+    fun kiwiTour() {
+        launch(seed = true)
+        waitFor("library.sortLink")
+
+        tapCover("kiwi-hello")
+        shot("70a-kiwi-game-sheet")
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.a")
+        waitFor("overlay.b")
+        assertFalse("no III-VI on the 2-button pad", exists("overlay.x"))
+        settle(2000)
+        shot("70b-kiwi-portrait")
+
+        tap("play.pause", expecting = "pause.aspect")
+        assertFalse("no rewind for PCE", exists("pause.rewind"))
+        shot("70c-kiwi-pause")
+        node("segment.TV").performScrollTo().performClick()
+        settle(500)
+        tap("pause.resume", expecting = "play.pause")
+        settle(1500)
+        shot("70d-kiwi-portrait-tv")
+
+        rotate(LANDSCAPE)
+        shot("70e-kiwi-landscape")
+        tap("overlay.pause", expecting = "pause.quit")
+        shot("70f-kiwi-pause-landscape")
+        quitToLibrary()
+
+        tapCover("kiwi-hello")
+        tap("game.settings", expecting = "gameSettings.sixButton")
+        node("gameSettings.sixButton").performScrollTo().performClick()
+        settle(500)
+        shot("70g-kiwi-game-settings")
+        // Settings sits on the Game sheet: close the top one, and the Game sheet is back.
+        compose.onAllNodesWithTag("sheet.close", useUnmergedTree = true).onLast().performClick()
+        waitGone("gameSettings.sixButton")
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.x")
+        waitFor("overlay.r")
+        settle(2000)
+        shot("70h-kiwi-portrait-six")
+        rotate(LANDSCAPE)
+        shot("70i-kiwi-landscape-six")
+        tap("overlay.pause", expecting = "pause.quit")
+        quitToLibrary()
+
+        tap("tab.basket", expecting = "basket.fruit.kiwi")
+        node("basket.fruit.kiwi").performScrollTo()
+        tap("basket.fruit.kiwi", expecting = "fruitLibrary.back")
+        shot("70j-kiwi-library")
+    }
+
     /** Pause's lid button text ("Close lid" / "Open lid"). */
     private fun lidLabel(): String? =
         compose.onAllNodesWithText("lid", substring = true, ignoreCase = true, useUnmergedTree = true)
@@ -709,6 +768,7 @@ class ScreenshotTour {
             "nds/pear-hello.nds" to "Pear",
             "ps1/fig-hello.exe" to "Fig",
             "a26/coconut-hello.a26" to "Coconut",
+            "pce/kiwi-hello.pce" to "Kiwi",
         )
     }
 }
