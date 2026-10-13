@@ -145,6 +145,8 @@ abstract class CopyTestRoms : DefaultTask() {
                     "pce/*.pce", "pce/kiwi-hello.NOTICE.txt", "pce/LICENSE-kiwi",
                     // Cherry: the Master System test ROM and its notices.
                     "sms/*.sms", "sms/cherry-hello.NOTICE.txt", "sms/LICENSE-cherry",
+                    // Durian: the .neo, the set and its clone, and their notices.
+                    "neo/*.neo", "neo/*.zip", "neo/durian-hello.NOTICE.txt", "neo/LICENSE-durian",
                 )
             })
             into(outputDir.dir("test-roms"))

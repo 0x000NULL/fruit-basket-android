@@ -5,8 +5,8 @@
 #   scripts/fetch-test-roms.sh /tmp/test-roms && export FB_TEST_ROMS=/tmp/test-roms
 #
 # All are free test ROMs (MIT), the same files and commits fruit-basket-ios/test-roms/README.md
-# lists. They are never committed here. The Pear, Fig, Coconut, Kiwi and Cherry ones need $FB_DEPS_TOKEN (read on
-# 0x000NULL/pear, fig, coconut, kiwi and cherry).
+# lists. They are never committed here. The Pear, Fig, Coconut, Kiwi, Cherry and Durian ones need $FB_DEPS_TOKEN
+# (read on 0x000NULL/pear, fig, coconut, kiwi, cherry and durian).
 set -euo pipefail
 out="${1:-build/test-roms}"
 
@@ -47,6 +47,14 @@ roms=(
   "sms/cherry-hello.sms|a79049d16d4ba1303e49ebd4419bc2a617e0b9ddceb57533c824ca240210c1af|https://api.github.com/repos/0x000NULL/cherry/releases/assets/635483713"
   "sms/cherry-hello.NOTICE.txt|42d97bef6c32ee696dc1a1877f726482ce7042bd5e74c434a167a21bc09635fb|https://api.github.com/repos/0x000NULL/cherry/releases/assets/635483695"
   "sms/LICENSE-cherry|60427ca4ff6796cbc6cb620ceeca02187f6f4e9db3e92bda7119c59fe9a84201|https://api.github.com/repos/0x000NULL/cherry/releases/assets/635483704"
+  # Durian's own MIT test program (tests/roms/hello) as a .neo, the same chips as a set
+  # (durianhello) and a clone of it (durianhelloc, its own P ROM only), from the private durian
+  # v1.0.0 release; the NOTICE and LICENSE travel with them.
+  "neo/durian-hello.neo|b4ef927d7354417505f14e8162e786672eac899a47a4be7b5a3dd50a6caeaae3|https://api.github.com/repos/0x000NULL/durian/releases/assets/635496238"
+  "neo/durian-hello.zip|b08d542ab6b86c0206f3a548e03776fbc8941644e21d0265f8a845387c85c754|https://api.github.com/repos/0x000NULL/durian/releases/assets/635496229"
+  "neo/durian-helloc.zip|0becebbad1689fa850f145641734eece620fab70956b5bd63f7528718281d2fd|https://api.github.com/repos/0x000NULL/durian/releases/assets/635496226"
+  "neo/durian-hello.NOTICE.txt|847bfcfc884944b80aa3135acef425ff51a8a8cbd57fb560a65d5a6722a0ffe9|https://api.github.com/repos/0x000NULL/durian/releases/assets/635496228"
+  "neo/LICENSE-durian|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/durian/releases/assets/635496224"
 )
 
 for entry in "${roms[@]}"; do

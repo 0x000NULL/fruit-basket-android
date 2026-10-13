@@ -1,4 +1,4 @@
-//! One Rust trait over the nine `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core,
+//! One Rust trait over the ten `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core,
 //! [`FfiAxes`] for the v1.3 cores with sticks or paddles, and [`FfiV13`] for the disc one), so
 //! the JNI glue (`bridge.rs`) is
 //! written once. Each impl maps the trait 1:1 onto its crate's CORE-ABI functions; nothing is
@@ -483,6 +483,92 @@ pub unsafe fn cherry_create_named(rom: &[u8], file_name: &str) -> Result<Handle,
     } else {
         Ok(core.cast())
     }
+}
+
+impl_ffi!(
+    Durian, durian_ffi, minor: durian_ffi::fb_durian_abi_minor(),
+    abi_version: fb_durian_abi_version,
+    create: fb_durian_create, destroy: fb_durian_destroy, info: fb_durian_info,
+    reset: fb_durian_reset, run_frame: fb_durian_run_frame, framebuffer: fb_durian_framebuffer,
+    audio_read: fb_durian_audio_read, set_input: fb_durian_set_input,
+    sram_size: fb_durian_sram_size, sram_read: fb_durian_sram_read, sram_write: fb_durian_sram_write,
+    sram_dirty: fb_durian_sram_dirty,
+    state_save: fb_durian_state_save, state_load: fb_durian_state_load,
+    buffer_free: fb_durian_buffer_free,
+    v1_1 { display: fb_durian_display, frame_size: fb_durian_frame_size }
+);
+
+/// Durian's `FbFile`s for a set, read through the same trampoline as Fig's discs.
+fn durian_files(set: &DiscSet) -> Vec<durian_ffi::FbFile> {
+    set.entries()
+        .map(|(name, size, ctx)| durian_ffi::FbFile { name, size, ctx, read: Some(read_trampoline) })
+        .collect()
+}
+
+/// A snprintf-style string call, as a Rust string.
+fn durian_string(f: impl Fn(*mut std::ffi::c_char, usize) -> usize) -> String {
+    let n = f(ptr::null_mut(), 0);
+    if n == 0 {
+        return String::new();
+    }
+    let mut buf = vec![0u8; n + 1];
+    let n = f(buf.as_mut_ptr().cast(), buf.len());
+    buf.truncate(n.min(buf.len() - 1));
+    String::from_utf8_lossy(&buf).into_owned()
+}
+
+/// v1.4 `fb_durian_create_files`: files[0] is the game, the rest only parent candidates. Every
+/// read happens inside the call and nothing is kept, so the set can be dropped as soon as it
+/// returns, whatever the result.
+///
+/// # Safety
+/// As for [`Ffi`].
+pub unsafe fn durian_create_files(set: &DiscSet) -> Result<Handle, Status> {
+    let files = durian_files(set);
+    let mut st = durian_ffi::FbStatus::ErrPanic;
+    #[allow(unused_unsafe)]
+    let core = unsafe { durian_ffi::fb_durian_create_files(ptr_or_null(&files), files.len(), &mut st) };
+    if core.is_null() {
+        Err(match st as Status { OK => ERR_ROM, s => s })
+    } else {
+        Ok(core.cast())
+    }
+}
+
+/// v1.4 `fb_durian_parent_set` on the set's first file: the parent set a zip needs, "" for none
+/// (or not a zip).
+pub fn durian_parent_set(set: &DiscSet) -> String {
+    let files = durian_files(set);
+    let Some(f) = files.first() else { return String::new() };
+    #[allow(unused_unsafe)]
+    durian_string(|out, cap| unsafe { durian_ffi::fb_durian_parent_set(f, out, cap) })
+}
+
+/// Durian's `fb_durian_set_name` on the set's first file: the canonical set the zip holds, ""
+/// for an unknown, BIOS or refused one.
+pub fn durian_set_name(set: &DiscSet) -> String {
+    let files = durian_files(set);
+    let Some(f) = files.first() else { return String::new() };
+    #[allow(unused_unsafe)]
+    durian_string(|out, cap| unsafe { durian_ffi::fb_durian_set_name(f, out, cap) })
+}
+
+/// v1.4 `fb_durian_title` ("" for a NULL core).
+///
+/// # Safety
+/// As for [`Ffi`].
+pub unsafe fn durian_title(core: Handle) -> String {
+    #[allow(unused_unsafe)]
+    durian_string(|out, cap| unsafe { durian_ffi::fb_durian_title(core.cast(), out, cap) })
+}
+
+/// v1.4 `fb_durian_game_id`: the canonical set name or `neo-<ngh>-<P hash>`.
+///
+/// # Safety
+/// As for [`Ffi`].
+pub unsafe fn durian_game_id(core: Handle) -> String {
+    #[allow(unused_unsafe)]
+    durian_string(|out, cap| unsafe { durian_ffi::fb_durian_game_id(core.cast(), out, cap) })
 }
 
 /// `fb_snes_cart_chip` as a Rust string ("" for none or a NULL core).

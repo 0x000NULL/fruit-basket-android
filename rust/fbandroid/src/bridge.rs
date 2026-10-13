@@ -382,7 +382,7 @@ pub mod fig {
     }
 
     #[cfg(unix)]
-    fn open_fds(names: Vec<&str>, fds: &[i32]) -> jlong {
+    pub(crate) fn open_fds(names: Vec<&str>, fds: &[i32]) -> jlong {
         use crate::disc::DiscFile;
         use std::os::fd::FromRawFd;
         // Own every descriptor first, so all of them are closed on any failure.
@@ -401,7 +401,7 @@ pub mod fig {
     }
 
     #[cfg(not(unix))]
-    fn open_fds(_names: Vec<&str>, _fds: &[i32]) -> jlong {
+    pub(crate) fn open_fds(_names: Vec<&str>, _fds: &[i32]) -> jlong {
         0
     }
 
@@ -574,6 +574,124 @@ pub mod cherry {
             Ok(h)
         })
         .resolve::<ThrowRuntimeExAndDefault>()
+    }
+}
+
+pub mod durian {
+    use crate::disc::DiscSet;
+
+    jni_core!(ffi::Durian, "net.ethanaldrich.fruitbasket.core.DurianNative");
+
+    fn set<'a>(d: jlong) -> Option<&'a DiscSet> {
+        if d == 0 { None } else { Some(unsafe { &*(d as usize as *const DiscSet) }) }
+    }
+
+    /// Takes ownership of `fds` (detached descriptors of the app's own files, one per
+    /// newline-separated name) and returns a file-set handle for [`create_files`] /
+    /// [`parent_set`] / [`set_name`], or 0 (all closed). Freed with [`free_files`] right after
+    /// the call: Durian keeps nothing.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.DurianNative")]
+    pub fn open_files<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, names: JString<'c>, fds: JIntArray<'c>) -> jlong {
+        env.with_env(|env| -> jni::errors::Result<jlong> {
+            let names = names.try_to_string(env)?;
+            let mut raw = vec![0; fds.len(env)?];
+            fds.get_region(env, 0, &mut raw)?;
+            Ok(super::fig::open_fds(names.split('\n').collect(), &raw))
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.DurianNative")]
+    pub fn free_files<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, d: jlong) {
+        if d != 0 {
+            drop(unsafe { Box::from_raw(d as usize as *mut DiscSet) });
+        }
+    }
+
+    /// `fb_durian_create_files`: the handle, or 0 with the status in `status[0]`.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.DurianNative")]
+    pub fn create_files<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, d: jlong, status: JIntArray<'c>) -> jlong {
+        env.with_env(|env| -> jni::errors::Result<jlong> {
+            let (h, st) = match set(d).map(|s| unsafe { ffi::durian_create_files(s) }) {
+                Some(Ok(h)) => (h as usize as jlong, ffi::OK),
+                Some(Err(st)) => (0, st),
+                None => (0, ffi::ERR_ARG),
+            };
+            if !status.is_null() {
+                status.set_region(env, 0, &[st as jint])?;
+            }
+            Ok(h)
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    /// `fb_durian_parent_set` on the set's first file.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.DurianNative")]
+    pub fn parent_set<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, d: jlong) -> JString<'c> {
+        env.with_env(|env| -> jni::errors::Result<JString<'c>> {
+            JString::from_str(env, set(d).map(ffi::durian_parent_set).unwrap_or_default())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    /// `fb_durian_set_name` on the set's first file.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.DurianNative")]
+    pub fn set_name<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, d: jlong) -> JString<'c> {
+        env.with_env(|env| -> jni::errors::Result<JString<'c>> {
+            JString::from_str(env, set(d).map(ffi::durian_set_name).unwrap_or_default())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.DurianNative")]
+    pub fn title<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong) -> JString<'c> {
+        env.with_env(|env| -> jni::errors::Result<JString<'c>> {
+            JString::from_str(env, unsafe { ffi::durian_title(handle(h)) })
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.DurianNative")]
+    pub fn game_id<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong) -> JString<'c> {
+        env.with_env(|env| -> jni::errors::Result<JString<'c>> {
+            JString::from_str(env, unsafe { ffi::durian_game_id(handle(h)) })
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    /// `fb_durian_set_machine`: system 0 MVS, 1 AES; region 0 Japan, 1 USA, 2 Europe.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.DurianNative")]
+    pub fn set_machine<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, system: jint, region: jint) -> jint {
+        #[allow(unused_unsafe)]
+        unsafe { durian_ffi::fb_durian_set_machine(handle(h).cast(), system as u32, region as u32) as jint }
+    }
+
+    /// `fb_durian_set_cab` from `cab[0..6]`: free play, coins 1 and 2, credits 1 and 2, demo sound.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.DurianNative")]
+    pub fn set_cab<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, cab: JIntArray<'c>) -> jint {
+        env.with_env(|env| -> jni::errors::Result<jint> {
+            let mut v = [0i32; 6];
+            if cab.is_null() || cab.len(env)? < 6 {
+                return Ok(ffi::ERR_ARG as jint);
+            }
+            cab.get_region(env, 0, &mut v)?;
+            let c = durian_ffi::FbDurianCab {
+                free_play: v[0] as u32,
+                coins: [v[1] as u32, v[2] as u32],
+                credits: [v[3] as u32, v[4] as u32],
+                demo_sound: v[5] as u32,
+            };
+            #[allow(unused_unsafe)]
+            Ok(unsafe { durian_ffi::fb_durian_set_cab(handle(h).cast(), &c) } as jint)
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    /// `fb_durian_set_rtc`: the MVS calendar, local wall time in seconds.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.DurianNative")]
+    pub fn set_rtc<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, local_unix_secs: jlong) {
+        #[allow(unused_unsafe)]
+        unsafe { durian_ffi::fb_durian_set_rtc(handle(h).cast(), local_unix_secs) }
     }
 }
 
