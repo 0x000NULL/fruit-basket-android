@@ -41,7 +41,7 @@ fn run(core: ffi::Handle, frames: usize) {
 
 #[test]
 fn ps1_hello_exe_golden() {
-    let rom = std::fs::read(test_rom("ps1/hello.exe")).unwrap();
+    let rom = std::fs::read(test_rom("ps1/fig-hello.exe")).unwrap();
     unsafe {
         let core = ffi::Fig::create(&rom, &[]).unwrap();
         assert_eq!(ffi::Fig::info(core), [320, 240, 645_120, 10_783, 48_000, 2]);
@@ -91,7 +91,7 @@ fn ps1_missing_track_is_refused() {
 /// dropped only after the call that replaced it returned OK (the app's rule).
 #[test]
 fn ps1_disc_swaps_follow_the_lifetime_rules() {
-    let rom = std::fs::read(test_rom("ps1/hello.exe")).unwrap();
+    let rom = std::fs::read(test_rom("ps1/fig-hello.exe")).unwrap();
     unsafe {
         let core = ffi::Fig::create(&rom, &[]).unwrap();
         run(core, 10);
@@ -118,7 +118,7 @@ fn ps1_disc_swaps_follow_the_lifetime_rules() {
 /// Cards: 131072 bytes only; a restore before the first frame; card 2 in and out; dirty.
 #[test]
 fn ps1_memory_cards() {
-    let rom = std::fs::read(test_rom("ps1/hello.exe")).unwrap();
+    let rom = std::fs::read(test_rom("ps1/fig-hello.exe")).unwrap();
     unsafe {
         let core = ffi::Fig::create(&rom, &[]).unwrap();
         let card: Vec<u8> = (0..131_072u32).map(|i| (i * 13) as u8).collect();
@@ -140,7 +140,7 @@ fn ps1_memory_cards() {
 /// Pads: the default DualShock is digital; axes and kinds are host inputs; rumble is zero.
 #[test]
 fn ps1_pads() {
-    let rom = std::fs::read(test_rom("ps1/hello.exe")).unwrap();
+    let rom = std::fs::read(test_rom("ps1/fig-hello.exe")).unwrap();
     unsafe {
         let core = ffi::Fig::create(&rom, &[]).unwrap();
         assert!(!ffi::Fig::pad_analog(core, 0), "digital by default");

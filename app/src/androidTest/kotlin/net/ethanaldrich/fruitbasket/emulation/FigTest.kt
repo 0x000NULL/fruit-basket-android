@@ -48,7 +48,7 @@ class FigTest {
     private fun run(core: FigCore, frames: Int) = repeat(frames) { core.runFrame() }
 
     @Test
-    fun exeGolden() = FigCore(games.rom("ps1/hello.exe")).use { core ->
+    fun exeGolden() = FigCore(games.rom("ps1/fig-hello.exe")).use { core ->
         assertEquals(1, FigNative.abiVersion())
         assertEquals("Fig is a CORE-ABI v1.3 core", 3, FigNative.abiMinor())
         assertEquals(CoreInfo(320, 240, 645_120, 10_783, 48_000, 2), core.info)
@@ -81,7 +81,7 @@ class FigTest {
 
     /** Swaps: an EXE core's empty drive, the lid hold, eject; old discs are freed only after. */
     @Test
-    fun discSwaps() = FigCore(games.rom("ps1/hello.exe")).use { core ->
+    fun discSwaps() = FigCore(games.rom("ps1/fig-hello.exe")).use { core ->
         run(core, 10)
         val files = games.discFiles()
         core.setDisc(files)
@@ -97,7 +97,7 @@ class FigTest {
     }
 
     @Test
-    fun memoryCards() = FigCore(games.rom("ps1/hello.exe")).use { core ->
+    fun memoryCards() = FigCore(games.rom("ps1/fig-hello.exe")).use { core ->
         val card = ByteArray(131_072) { (it * 13).toByte() }
         try {
             core.writeSram(card.copyOf(1000))
@@ -202,7 +202,7 @@ class FigTest {
 
     /** The Analog button (bit 16) toggles the DualShock's mode, which the session reports. */
     @Test
-    fun analogButtonLightsTheKey() = FigCore(games.rom("ps1/hello.exe")).use { core ->
+    fun analogButtonLightsTheKey() = FigCore(games.rom("ps1/fig-hello.exe")).use { core ->
         run(core, 5)
         core.setInput(0, InputMask.ANALOG)
         run(core, 3)

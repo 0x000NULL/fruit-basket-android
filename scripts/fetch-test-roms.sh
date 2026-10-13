@@ -26,7 +26,7 @@ roms=(
   # Fig's own MIT test program (tests/roms/hello) and the test disc built from it (a cue, a
   # MODE2 data track and an audio track), from the private fig v1.0.0 release. The disc sits in
   # its own folder, as a disc game does in the library. NOTICE covers libpsn00b inside HELLO.EXE.
-  "ps1/hello.exe|d1884142e58b63df5ce8b0b7e9f4fe074a067f7ad91f688cb42f904af1838b4e|https://api.github.com/repos/0x000NULL/fig/releases/assets/622214091"
+  "ps1/fig-hello.exe|d1884142e58b63df5ce8b0b7e9f4fe074a067f7ad91f688cb42f904af1838b4e|https://api.github.com/repos/0x000NULL/fig/releases/assets/622214091"
   "ps1/fig-test-disc/fig-test-disc.cue|0fdfc2e36e18bdae80906e8cba24bdecff37a8b05a53c2c01cbe5b1293c5c242|https://api.github.com/repos/0x000NULL/fig/releases/assets/622214099"
   "ps1/fig-test-disc/fig-test-disc.track1.bin|c25e1a1ecd403cc0f1b142dfc4c485418bc56e6bfb9527215c6c6b6a5fd321b8|https://api.github.com/repos/0x000NULL/fig/releases/assets/622214090"
   "ps1/fig-test-disc/fig-test-disc.track2.bin|3a1d1a712de3ce2f1273e4f4c15afc172bbd3c2093306ae2c0df2983e77ccd12|https://api.github.com/repos/0x000NULL/fig/releases/assets/622214103"
