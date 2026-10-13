@@ -4,7 +4,7 @@
 //! release assets (`scripts/fetch-test-roms.sh`, under `ps1/`), never committed here.
 
 use fbandroid::disc::DiscSet;
-use fbandroid::ffi::{self, Ffi, FfiV13};
+use fbandroid::ffi::{self, Ffi, FfiAxes, FfiV13};
 use fbandroid::fig_ffi;
 use std::path::PathBuf;
 

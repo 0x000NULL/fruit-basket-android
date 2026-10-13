@@ -289,10 +289,14 @@ fn goldens_through_the_ffi_trait() {
             SNES_INIDISP_HASH,
         );
         check::<ffi::Pear>("nds/pear-hello.nds", NDS_HELLO_FRAMES, NDS_HELLO_HASH);
+        // Coconut's golden (tests/coconut.rs has the rest).
+        check::<ffi::Coconut>("a26/coconut-hello.a26", 60, 0xcabe_7fa3_0721_95f8);
         assert_eq!(ffi::Gba::create(&[0; 4096], &[]), Err(ffi::ERR_ROM));
         assert!(ffi::Gba::create(&[], &[]).is_err());
         // pear v0.2.0 checks the header: an all-zero image is not a DS game.
         assert_eq!(ffi::Pear::create(&[0; 4096], &[]), Err(ffi::ERR_ROM));
+        // So does Coconut: the reset vector $0000 points outside the cartridge.
+        assert_eq!(ffi::Coconut::create(&[0; 4096], &[]), Err(ffi::ERR_ROM));
     }
 }
 

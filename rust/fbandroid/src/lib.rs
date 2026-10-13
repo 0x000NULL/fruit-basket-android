@@ -1,7 +1,7 @@
 //! fbandroid: the one Rust cdylib the Android app loads (`libfbandroid.so`).
 //!
 //! The Android twin of `fruit-basket-ios/rust/fbcore`. It links `gba-ffi`, `nes-ffi` (CORE-ABI
-//! v1.0), `olive-ffi`, `snes-ffi` (v1.1), `pear-ffi` (v1.2) and `fig-ffi` (v1.3) as rlibs and exposes them to Kotlin through JNI
+//! v1.0), `olive-ffi`, `snes-ffi` (v1.1), `pear-ffi` (v1.2), `fig-ffi` and `coconut-ffi` (v1.3) as rlibs and exposes them to Kotlin through JNI
 //! (`jni` 0.22). Kotlin never sees the C ABI; each `Java_*` function here maps onto one
 //! `fb_<x>_*` call.
 
@@ -15,6 +15,7 @@ pub mod disc;
 pub mod ffi;
 pub mod update;
 
+pub use coconut_ffi;
 pub use fig_ffi;
 pub use gba_ffi;
 pub use nes_ffi;
@@ -109,10 +110,12 @@ macro_rules! assert_v1_3_types {
     };
 }
 
-assert_v1_types!(gba_ffi, nes_ffi, olive_ffi, snes_ffi, pear_ffi, fig_ffi);
-assert_v1_1_types!(olive_ffi, snes_ffi, pear_ffi, fig_ffi);
+assert_v1_types!(gba_ffi, nes_ffi, olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi);
+assert_v1_1_types!(olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi);
 assert_v1_2_types!(pear_ffi);
 assert_v1_3_types!(fig_ffi);
+// Coconut takes only the 4:3 flag and set_axes from v1.3 (no FbFile, no pad kinds).
+const _: () = assert!(coconut_ffi::FB_DISPLAY_ASPECT_4_3 == 2);
 
 /// fbandroid's own ABI version, the same number as fbcore's. Bumped together with CORE-ABI.
 pub const ABI_VERSION: u32 = 1;
@@ -136,6 +139,9 @@ pub fn pear_version() -> &'static str {
 }
 pub fn fig_version() -> &'static str {
     versions::FIG_FFI.trim_end_matches('\0')
+}
+pub fn coconut_version() -> &'static str {
+    versions::COCONUT_FFI.trim_end_matches('\0')
 }
 
 // ---- JNI: net.ethanaldrich.fruitbasket.core.NativeBuild ----------------------------------
@@ -204,6 +210,14 @@ pub extern "system" fn Java_net_ethanaldrich_fruitbasket_core_NativeBuild_figVer
     version_string(env, fig_version())
 }
 
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_ethanaldrich_fruitbasket_core_NativeBuild_coconutVersion<'c>(
+    env: EnvUnowned<'c>,
+    _class: JClass<'c>,
+) -> JString<'c> {
+    version_string(env, coconut_version())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,7 +226,7 @@ mod tests {
 
     #[test]
     fn versions_name_the_pinned_revs() {
-        for v in [gba_version(), nes_version(), gb_version(), snes_version(), pear_version(), fig_version()] {
+        for v in [gba_version(), nes_version(), gb_version(), snes_version(), pear_version(), fig_version(), coconut_version()] {
             // All are pinned by git rev, so all carry "+<short sha>".
             assert!(v.contains('+'), "{v}");
             assert!(!v.contains('\0'), "{v:?}");
@@ -223,6 +237,7 @@ mod tests {
         assert!(snes_version().ends_with("+fbb2790"), "{}", snes_version());
         assert_eq!(pear_version(), "1.0.0+af9fb81");
         assert_eq!(fig_version(), "1.0.0+2521759");
+        assert_eq!(coconut_version(), "1.0.0+52e57fb");
     }
 
     #[test]
@@ -237,6 +252,8 @@ mod tests {
         assert_eq!(pear_ffi::fb_pear_abi_minor(), 2);
         assert_eq!(fig_ffi::fb_fig_abi_version(), ABI_VERSION);
         assert_eq!(fig_ffi::fb_fig_abi_minor(), 3);
+        assert_eq!(coconut_ffi::fb_coconut_abi_version(), ABI_VERSION);
+        assert_eq!(coconut_ffi::fb_coconut_abi_minor(), 3);
     }
 
     #[test]
@@ -265,6 +282,13 @@ mod tests {
             let p = pear_ffi::fb_pear_create(rom.as_ptr(), rom.len(), ptr::null(), 0, &mut st);
             assert!(p.is_null());
             assert_eq!(st, pear_ffi::FbStatus::ErrRom);
+
+            // Coconut refuses them too: the reset vector $0000 points outside the cartridge
+            // (coconut docs/ffi-v1.3.md, "The garbage-ROM case").
+            let mut st = coconut_ffi::FbStatus::Ok;
+            let c = coconut_ffi::fb_coconut_create(rom.as_ptr(), rom.len(), ptr::null(), 0, &mut st);
+            assert!(c.is_null());
+            assert_eq!(st, coconut_ffi::FbStatus::ErrRom);
         }
     }
 
@@ -297,6 +321,9 @@ mod tests {
             assert!(!fig_ffi::fb_fig_pad_analog(ptr::null(), 0));
             fig_ffi::fb_fig_card_insert(ptr::null_mut(), 1, true);
             fig_ffi::fb_fig_destroy(ptr::null_mut());
+            coconut_ffi::fb_coconut_set_axes(ptr::null_mut(), 0, ptr::null(), 0);
+            assert_eq!(coconut_ffi::fb_coconut_sram_size(ptr::null()), 0);
+            coconut_ffi::fb_coconut_destroy(ptr::null_mut());
         }
     }
 }

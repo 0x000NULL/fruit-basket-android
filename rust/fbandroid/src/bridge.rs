@@ -357,7 +357,7 @@ pub mod pear {
 
 pub mod fig {
     use crate::disc::DiscSet;
-    use crate::ffi::FfiV13;
+    use crate::ffi::{FfiAxes, FfiV13};
     use jni::objects::JShortArray;
 
     jni_core!(ffi::Fig, "net.ethanaldrich.fruitbasket.core.FigNative");
@@ -507,6 +507,26 @@ pub mod fig {
     #[jni_mangle("net.ethanaldrich.fruitbasket.core.FigNative")]
     pub fn card_insert<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, slot: jint, inserted: jboolean) {
         unsafe { ffi::Fig::card_insert(handle(h), slot as u32, inserted) }
+    }
+}
+
+pub mod coconut {
+    use crate::ffi::FfiAxes;
+    use jni::objects::JShortArray;
+
+    jni_core!(ffi::Coconut, "net.ethanaldrich.fruitbasket.core.CoconutNative");
+
+    /// `fb_coconut_set_axes`: left X turns the port's paddle (paddle mode only; the core turns it
+    /// on by itself). Left Y and the right stick are ignored.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.CoconutNative")]
+    pub fn set_axes<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, port: jint, axes: JShortArray<'c>) {
+        env.with_env(|env| -> jni::errors::Result<()> {
+            let mut v = vec![0i16; axes.len(env)?.min(4)];
+            axes.get_region(env, 0, &mut v)?;
+            unsafe { ffi::Coconut::set_axes(handle(h), port as u32, &v) };
+            Ok(())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
     }
 }
 
