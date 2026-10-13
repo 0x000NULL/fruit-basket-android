@@ -5,8 +5,8 @@
 #   scripts/fetch-test-roms.sh /tmp/test-roms && export FB_TEST_ROMS=/tmp/test-roms
 #
 # All are free test ROMs (MIT), the same files and commits fruit-basket-ios/test-roms/README.md
-# lists. They are never committed here. The Pear, Fig, Coconut, Kiwi, Cherry and Durian ones need $FB_DEPS_TOKEN
-# (read on 0x000NULL/pear, fig, coconut, kiwi, cherry and durian).
+# lists. They are never committed here. The Pear, Fig, Coconut, Kiwi, Cherry, Durian and Plum ones need
+# $FB_DEPS_TOKEN (read on 0x000NULL/pear, fig, coconut, kiwi, cherry, durian and plum).
 set -euo pipefail
 out="${1:-build/test-roms}"
 
@@ -54,6 +54,10 @@ roms=(
   "neo/durian-hello.zip|b08d542ab6b86c0206f3a548e03776fbc8941644e21d0265f8a845387c85c754|https://api.github.com/repos/0x000NULL/durian/releases/assets/635496229"
   "neo/durian-helloc.zip|0becebbad1689fa850f145641734eece620fab70956b5bd63f7528718281d2fd|https://api.github.com/repos/0x000NULL/durian/releases/assets/635496226"
   "neo/durian-hello.NOTICE.txt|847bfcfc884944b80aa3135acef425ff51a8a8cbd57fb560a65d5a6722a0ffe9|https://api.github.com/repos/0x000NULL/durian/releases/assets/635496228"
+  # Plum's own MIT Genesis test ROM (tests/roms/hello), from the private plum v1.0.0 release;
+  # its LICENSE travels with it (the release has no NOTICE: no third-party code inside).
+  "md/plum-hello.md|f066a70330870227cd938eed457308c49c79d4908585f4240f2ac7d17a9c11ec|https://api.github.com/repos/0x000NULL/plum/releases/assets/635634313"
+  "md/LICENSE-plum|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/plum/releases/assets/635634317"
   "neo/LICENSE-durian|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/durian/releases/assets/635496224"
 )
 

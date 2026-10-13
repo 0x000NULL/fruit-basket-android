@@ -168,6 +168,7 @@ dependencies = [
  "nes-ffi",
  "olive-ffi",
  "pear-ffi",
+ "plum-ffi",
  "snes-ffi",
 ]
 
@@ -448,6 +449,23 @@ version = "1.0.0"
 source = "git+https://github.com/0x000NULL/pear?rev=da3b6033ef4f6d8124d56d9b364fcbe4c0f26a61#da3b6033ef4f6d8124d56d9b364fcbe4c0f26a61"
 dependencies = [
  "pear-core",
+]
+
+[[package]]
+name = "plum-core"
+version = "1.0.0"
+source = "git+https://github.com/0x000NULL/plum?rev=c3cdba1ec429d60fc45f7500de51800d154367d9#c3cdba1ec429d60fc45f7500de51800d154367d9"
+dependencies = [
+ "bincode",
+ "serde",
+]
+
+[[package]]
+name = "plum-ffi"
+version = "1.0.0"
+source = "git+https://github.com/0x000NULL/plum?rev=c3cdba1ec429d60fc45f7500de51800d154367d9#c3cdba1ec429d60fc45f7500de51800d154367d9"
+dependencies = [
+ "plum-core",
 ]
 
 [[package]]

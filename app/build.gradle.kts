@@ -147,6 +147,8 @@ abstract class CopyTestRoms : DefaultTask() {
                     "sms/*.sms", "sms/cherry-hello.NOTICE.txt", "sms/LICENSE-cherry",
                     // Durian: the .neo, the set and its clone, and their notices.
                     "neo/*.neo", "neo/*.zip", "neo/durian-hello.NOTICE.txt", "neo/LICENSE-durian",
+                    // Plum: the Genesis test ROM and its licence.
+                    "md/*.md", "md/LICENSE-plum",
                 )
             })
             into(outputDir.dir("test-roms"))

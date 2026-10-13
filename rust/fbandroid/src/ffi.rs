@@ -1,4 +1,4 @@
-//! One Rust trait over the ten `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core,
+//! One Rust trait over the eleven `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core,
 //! [`FfiAxes`] for the v1.3 cores with sticks or paddles, and [`FfiV13`] for the disc one), so
 //! the JNI glue (`bridge.rs`) is
 //! written once. Each impl maps the trait 1:1 onto its crate's CORE-ABI functions; nothing is
@@ -496,6 +496,19 @@ impl_ffi!(
     state_save: fb_durian_state_save, state_load: fb_durian_state_load,
     buffer_free: fb_durian_buffer_free,
     v1_1 { display: fb_durian_display, frame_size: fb_durian_frame_size }
+);
+
+impl_ffi!(
+    Plum, plum_ffi, minor: plum_ffi::fb_plum_abi_minor(),
+    abi_version: fb_plum_abi_version,
+    create: fb_plum_create, destroy: fb_plum_destroy, info: fb_plum_info,
+    reset: fb_plum_reset, run_frame: fb_plum_run_frame, framebuffer: fb_plum_framebuffer,
+    audio_read: fb_plum_audio_read, set_input: fb_plum_set_input,
+    sram_size: fb_plum_sram_size, sram_read: fb_plum_sram_read, sram_write: fb_plum_sram_write,
+    sram_dirty: fb_plum_sram_dirty,
+    state_save: fb_plum_state_save, state_load: fb_plum_state_load,
+    buffer_free: fb_plum_buffer_free,
+    v1_1 { display: fb_plum_display, frame_size: fb_plum_frame_size }
 );
 
 /// Durian's `FbFile`s for a set, read through the same trampoline as Fig's discs.

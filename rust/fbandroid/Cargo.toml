@@ -1,6 +1,6 @@
 [package]
 name = "fbandroid"
-description = "The Android app's one Rust cdylib: links the ten core FFI crates (CORE-ABI v1.0-v1.3) and exposes them to Kotlin through JNI."
+description = "The Android app's one Rust cdylib: links the eleven core FFI crates (CORE-ABI v1.0-v1.3) and exposes them to Kotlin through JNI."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -35,6 +35,8 @@ kiwi-ffi = { git = "https://github.com/0x000NULL/kiwi", rev = "120ded9c33d8aeaee
 cherry-ffi = { git = "https://github.com/0x000NULL/cherry", rev = "41aa1d1f5f3ac3c57d8e3b272e4749c285d4dcb7" }
 # Durian (Neo Geo), CORE-ABI v1.4 (prefix fb_durian_; zip sets through FbFile), v1.0.0.
 durian-ffi = { git = "https://github.com/0x000NULL/durian", rev = "3f748f2b474aca53520a7e1d7e354e5db97ca24b" }
+# Plum (Genesis / Mega Drive), CORE-ABI v1.3 (prefix fb_plum_; v1.1 plus the 4:3 flag), v1.0.0.
+plum-ffi = { git = "https://github.com/0x000NULL/plum", rev = "c3cdba1ec429d60fc45f7500de51800d154367d9" }
 # On the 0.22 line (fruit-basket/docs/DEPS.md). 0.22 changed the API from 0.21.
 jni = "0.22"
 # Checks the signed update.json (fruit-basket/docs/DEPS.md, "Outside the table"); the desktop

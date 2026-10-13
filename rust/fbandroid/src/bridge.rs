@@ -695,6 +695,10 @@ pub mod durian {
     }
 }
 
+pub mod plum {
+    jni_core!(ffi::Plum, "net.ethanaldrich.fruitbasket.core.PlumNative");
+}
+
 pub mod snes {
     jni_core!(ffi::Snes, "net.ethanaldrich.fruitbasket.core.SnesNative");
 

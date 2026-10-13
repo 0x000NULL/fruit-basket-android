@@ -1,7 +1,7 @@
 //! fbandroid: the one Rust cdylib the Android app loads (`libfbandroid.so`).
 //!
 //! The Android twin of `fruit-basket-ios/rust/fbcore`. It links `gba-ffi`, `nes-ffi` (CORE-ABI
-//! v1.0), `olive-ffi`, `snes-ffi` (v1.1), `pear-ffi` (v1.2), `fig-ffi` and `coconut-ffi` (v1.3) `kiwi-ffi` and `cherry-ffi` (v1.1 + extras) and `durian-ffi` (v1.4) as rlibs and exposes them to Kotlin through JNI
+//! v1.0), `olive-ffi`, `snes-ffi` (v1.1), `pear-ffi` (v1.2), `fig-ffi` and `coconut-ffi` (v1.3) `kiwi-ffi` and `cherry-ffi` (v1.1 + extras) `durian-ffi` (v1.4) and `plum-ffi` (v1.3, the 4:3 flag) as rlibs and exposes them to Kotlin through JNI
 //! (`jni` 0.22). Kotlin never sees the C ABI; each `Java_*` function here maps onto one
 //! `fb_<x>_*` call.
 
@@ -24,6 +24,7 @@ pub use gba_ffi;
 pub use nes_ffi;
 pub use olive_ffi;
 pub use pear_ffi;
+pub use plum_ffi;
 pub use snes_ffi;
 
 #[allow(dead_code)] // build.rs writes a version string for every known core, linked or not
@@ -113,12 +114,14 @@ macro_rules! assert_v1_3_types {
     };
 }
 
-assert_v1_types!(gba_ffi, nes_ffi, olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi, durian_ffi);
-assert_v1_1_types!(olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi, durian_ffi);
+assert_v1_types!(gba_ffi, nes_ffi, olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi, durian_ffi, plum_ffi);
+assert_v1_1_types!(olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi, durian_ffi, plum_ffi);
 assert_v1_2_types!(pear_ffi);
 assert_v1_3_types!(fig_ffi);
 // Coconut takes only the 4:3 flag and set_axes from v1.3 (no FbFile, no pad kinds).
 const _: () = assert!(coconut_ffi::FB_DISPLAY_ASPECT_4_3 == 2);
+// Plum, the same: only the 4:3 flag from v1.3.
+const _: () = assert!(plum_ffi::FB_DISPLAY_ASPECT_4_3 == 2);
 // Durian (v1.4) takes FbFile and the 4:3 flag from v1.3, and adds FbDurianCab (six u32).
 const _: () = {
     use std::mem::{offset_of, size_of};
@@ -169,6 +172,9 @@ pub fn cherry_version() -> &'static str {
 }
 pub fn durian_version() -> &'static str {
     versions::DURIAN_FFI.trim_end_matches('\0')
+}
+pub fn plum_version() -> &'static str {
+    versions::PLUM_FFI.trim_end_matches('\0')
 }
 
 // ---- JNI: net.ethanaldrich.fruitbasket.core.NativeBuild ----------------------------------
@@ -269,6 +275,14 @@ pub extern "system" fn Java_net_ethanaldrich_fruitbasket_core_NativeBuild_durian
     version_string(env, durian_version())
 }
 
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_ethanaldrich_fruitbasket_core_NativeBuild_plumVersion<'c>(
+    env: EnvUnowned<'c>,
+    _class: JClass<'c>,
+) -> JString<'c> {
+    version_string(env, plum_version())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -277,7 +291,7 @@ mod tests {
 
     #[test]
     fn versions_name_the_pinned_revs() {
-        for v in [gba_version(), nes_version(), gb_version(), snes_version(), pear_version(), fig_version(), coconut_version(), kiwi_version(), cherry_version(), durian_version()] {
+        for v in [gba_version(), nes_version(), gb_version(), snes_version(), pear_version(), fig_version(), coconut_version(), kiwi_version(), cherry_version(), durian_version(), plum_version()] {
             // All are pinned by git rev, so all carry "+<short sha>".
             assert!(v.contains('+'), "{v}");
             assert!(!v.contains('\0'), "{v:?}");
@@ -292,6 +306,7 @@ mod tests {
         assert_eq!(kiwi_version(), "1.0.0+c5e4afd");
         assert_eq!(cherry_version(), "1.0.0+1d5a162");
         assert_eq!(durian_version(), "1.0.0+aba5862");
+        assert_eq!(plum_version(), "1.0.0+8731c2e");
     }
 
     #[test]
@@ -315,6 +330,8 @@ mod tests {
         assert_eq!(cherry_ffi::fb_cherry_abi_minor(), 3);
         assert_eq!(durian_ffi::fb_durian_abi_version(), ABI_VERSION);
         assert_eq!(durian_ffi::fb_durian_abi_minor(), 4);
+        assert_eq!(plum_ffi::fb_plum_abi_version(), ABI_VERSION);
+        assert_eq!(plum_ffi::fb_plum_abi_minor(), 3);
     }
 
     #[test]
@@ -368,6 +385,12 @@ mod tests {
             let d = durian_ffi::fb_durian_create(rom.as_ptr(), rom.len(), ptr::null(), 0, &mut st);
             assert!(d.is_null());
             assert_eq!(st, durian_ffi::FbStatus::ErrRom);
+
+            // Plum: no SEGA header.
+            let mut st = plum_ffi::FbStatus::Ok;
+            let p = plum_ffi::fb_plum_create(rom.as_ptr(), rom.len(), ptr::null(), 0, &mut st);
+            assert!(p.is_null());
+            assert_eq!(st, plum_ffi::FbStatus::ErrRom);
         }
     }
 
@@ -412,6 +435,8 @@ mod tests {
             assert_eq!(durian_ffi::fb_durian_set_machine(ptr::null_mut(), 0, 1), durian_ffi::FbStatus::ErrArg);
             durian_ffi::fb_durian_set_rtc(ptr::null_mut(), 0);
             durian_ffi::fb_durian_destroy(ptr::null_mut());
+            assert_eq!(plum_ffi::fb_plum_sram_size(ptr::null()), 0);
+            plum_ffi::fb_plum_destroy(ptr::null_mut());
         }
     }
 }

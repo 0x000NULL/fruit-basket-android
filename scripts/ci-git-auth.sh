@@ -13,7 +13,7 @@ if [[ -z "${FB_DEPS_TOKEN:-}" ]]; then
     exit 1
 fi
 i=0
-for repo in GBA_Emulator crabapple olive mulberry pear fig coconut kiwi cherry durian; do
+for repo in GBA_Emulator crabapple olive mulberry pear fig coconut kiwi cherry durian plum; do
     echo "export GIT_CONFIG_KEY_$i='url.https://x-access-token:${FB_DEPS_TOKEN}@github.com/0x000NULL/${repo}.insteadOf'"
     echo "export GIT_CONFIG_VALUE_$i='https://github.com/0x000NULL/${repo}'"
     i=$((i + 1))

@@ -297,6 +297,8 @@ fn goldens_through_the_ffi_trait() {
         check::<ffi::Cherry>("sms/cherry-hello.sms", 60, 0x8617_a352_0516_c09d);
         // Durian's .neo golden (tests/durian.rs has the sets).
         check::<ffi::Durian>("neo/durian-hello.neo", 60, 0xfef1_1178_55f6_38ce);
+        // Plum's golden (tests/plum.rs has the rest).
+        check::<ffi::Plum>("md/plum-hello.md", 60, 0x01aa_248b_2266_abdd);
         assert_eq!(ffi::Gba::create(&[0; 4096], &[]), Err(ffi::ERR_ROM));
         assert!(ffi::Gba::create(&[], &[]).is_err());
         // pear v0.2.0 checks the header: an all-zero image is not a DS game.
