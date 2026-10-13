@@ -149,7 +149,7 @@ abstract class CopyTestRoms : DefaultTask() {
 val copyTestRoms = tasks.register<CopyTestRoms>("copyTestRoms") {
     roms.from(
         providers.environmentVariable("FB_TEST_ROMS")
-            .orElse(rootProject.layout.projectDirectory.dir("../fruit-basket-ios/test-roms").asFile.path),
+            .orElse(rootProject.layout.projectDirectory.dir("../ios/test-roms").asFile.path),
     )
 }
 

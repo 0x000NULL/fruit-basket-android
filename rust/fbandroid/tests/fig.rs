@@ -11,7 +11,7 @@ use std::path::PathBuf;
 fn test_rom(rel: &str) -> PathBuf {
     std::env::var_os("FB_TEST_ROMS")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../fruit-basket-ios/test-roms"))
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../ios/test-roms"))
         .join(rel)
 }
 

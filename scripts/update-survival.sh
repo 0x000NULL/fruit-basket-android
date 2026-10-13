@@ -13,7 +13,7 @@ set -euo pipefail
 adb="${ANDROID_HOME:?ANDROID_HOME is not set}/platform-tools/adb"
 [ -x "$adb" ] || adb="$adb.exe"
 pkg=net.ethanaldrich.fruitbasket
-roms="${FB_TEST_ROMS:-../fruit-basket-ios/test-roms}"
+roms="${FB_TEST_ROMS:-../ios/test-roms}"
 rom="$roms/gb/dmg-acid2.gb"
 [ -f "$rom" ] || { echo "no $rom (set FB_TEST_ROMS)" >&2; exit 1; }
 export MSYS_NO_PATHCONV=1
