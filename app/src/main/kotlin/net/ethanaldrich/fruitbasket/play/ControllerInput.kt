@@ -60,7 +60,14 @@ object ControllerMapping {
      * the sticks go to `set_axes` ([axes]) instead. `homePad`: the pad has a Home button
      * (KEYCODE_BUTTON_MODE); on PS1 its Options is then Select and Menu is Start (UI-SPEC 14).
      */
-    fun mask(p: PadSnapshot, ps1: Boolean = false, sticksAsDpad: Boolean = true, homePad: Boolean = false): InputMask {
+    fun mask(
+        p: PadSnapshot,
+        ps1: Boolean = false,
+        sticksAsDpad: Boolean = true,
+        homePad: Boolean = false,
+        /** Durian: the left-stick click is SERVICE (L3), not Select (UI-SPEC 18). */
+        service: Boolean = false,
+    ): InputMask {
         var m = InputMask.NONE
         val sx = if (sticksAsDpad) p.stickX else 0f
         val sy = if (sticksAsDpad) p.stickY else 0f
@@ -86,7 +93,7 @@ object ControllerMapping {
             if (p.leftTrigger > TRIGGER_THRESHOLD) m += InputMask.L2
             if (p.rightTrigger > TRIGGER_THRESHOLD) m += InputMask.R2
         } else if (p.leftStickClick) {
-            m += InputMask.SELECT
+            m += if (service) InputMask.L3 else InputMask.SELECT
         }
         return m
     }
@@ -144,6 +151,13 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
 
     /** Fig and Coconut: both sticks, as [ControllerMapping.axes], when they change ([axes]). */
     var onAxes: ((ShortArray) -> Unit)? = null
+
+    /** Durian: the left-stick click is SERVICE (L3). */
+    var service = false
+        set(value) {
+            field = value
+            republish()
+        }
 
     /** The sticks go to [onAxes] too: Fig's analog pad, Coconut's paddles. */
     var axes = false
@@ -240,7 +254,7 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
             else -> return false
         }
         onActivity?.invoke()
-        publish(ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad))
+        publish(ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad, service))
         return true
     }
 
@@ -258,13 +272,13 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
             leftTrigger = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)),
             rightTrigger = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)),
         )
-        val mask = ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad)
+        val mask = ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad, service)
         if (mask != lastMask) onActivity?.invoke()
         publish(mask)
         return true
     }
 
-    private fun republish() = publish(ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad))
+    private fun republish() = publish(ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad, service))
 
     private fun publish(mask: InputMask) {
         if (ps1 || axes) {

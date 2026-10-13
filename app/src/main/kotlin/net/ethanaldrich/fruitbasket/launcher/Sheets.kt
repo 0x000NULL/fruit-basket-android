@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import net.ethanaldrich.fruitbasket.core.DurianRegion
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.library.LibraryLayout
 import net.ethanaldrich.fruitbasket.library.LibraryQuery
@@ -91,7 +92,8 @@ fun GameSheet(game: Game, launcher: GameLauncher, ui: LauncherUi, close: () -> U
     val record = launcher.record(game)
     val store = launcher.store
     val states = launcher.states(game)
-    val savesCount = (if (game.saveFile.isFile) 1 else 0) + (states?.allInfo()?.count { it != null } ?: 0)
+    val saveGame = launcher.saveGame(game)
+    val savesCount = (if (saveGame.saveFile.isFile) 1 else 0) + (states?.allInfo()?.count { it != null } ?: 0)
     launcher.prefs.version
     Column(
         Modifier
@@ -111,6 +113,9 @@ fun GameSheet(game: Game, launcher: GameLauncher, ui: LauncherUi, close: () -> U
                 TokenText("${store.systemLabel(game)} · ${game.fruit.title}", TypeScale.eyebrow, Ink.muted)
                 TokenText(game.title, TypeScale.titleXl, Ink.ink, maxLines = 4, autoShrink = true)
             }
+        }
+        launcher.durianMissingParent(game)?.let { parent ->
+            TokenText("Needs $parent in Durian/games", TypeScale.bodyS, Ink.muted, Modifier.tag("game.needsParent"))
         }
 
         PrimaryButton(
@@ -183,6 +188,7 @@ fun GameSheet(game: Game, launcher: GameLauncher, ui: LauncherUi, close: () -> U
 @Composable
 fun SavesSheet(game: Game, launcher: GameLauncher, load: (Int) -> Unit) {
     val states = launcher.states(game) ?: return
+    val saveGame = launcher.saveGame(game)
     var version by remember { mutableIntStateOf(0) }
     val slots = remember(version) { states.allInfo() }
     var menuSlot by remember { mutableStateOf<Int?>(null) }
@@ -235,7 +241,7 @@ fun SavesSheet(game: Game, launcher: GameLauncher, load: (Int) -> Unit) {
         }
         FactRow(
             "Battery save",
-            if (game.saveFile.isFile) "${game.saveFile.name}, beside the game" else "none yet",
+            if (saveGame.saveFile.isFile) "${saveGame.saveFile.name}, beside the game" else "none yet",
             onShelf = true,
         )
     }
@@ -260,6 +266,36 @@ fun GameSettingsSheet(game: Game, launcher: GameLauncher) {
             for ((mode, label) in listOf(null to "Use the default", ScaleMode.INTEGER to "Integer", ScaleMode.FILL to "Fill")) {
                 RadioRow(label, current == mode, { prefs.setScaleModeOverride(game.relativePath, mode) }, Modifier.tag("gameSettings.scale.${mode?.id ?: "default"}"))
                 Rule()
+            }
+        }
+        if (game.fruit == Fruit.DURIAN) {
+            val machine = prefs.durianMachine(game.relativePath)
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8.dp)) {
+                Eyebrow("Machine")
+                SegmentedControl(
+                    listOf(false to "MVS", true to "AES"),
+                    machine.aes,
+                    { prefs.setDurianMachine(game.relativePath, machine.copy(aes = it)) },
+                    Modifier.tag("gameSettings.system"),
+                )
+                SegmentedControl(
+                    DurianRegion.entries.map { it to it.title },
+                    machine.region,
+                    { prefs.setDurianMachine(game.relativePath, machine.copy(region = it)) },
+                    Modifier.tag("gameSettings.region"),
+                )
+                ToggleRow(
+                    "Free play",
+                    machine.freePlay,
+                    { prefs.setDurianMachine(game.relativePath, machine.copy(freePlay = it)) },
+                    Modifier.tag("gameSettings.freePlay"),
+                )
+                TokenText(
+                    "An MVS is the arcade board (coins, attract mode); an AES the home console. The " +
+                        "region picks the game's language. Applied the next time the game starts.",
+                    TypeScale.bodyS,
+                    Ink.muted,
+                )
             }
         }
         if (game.fruit == Fruit.KIWI) {

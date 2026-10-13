@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import net.ethanaldrich.fruitbasket.core.DmgPalette
+import net.ethanaldrich.fruitbasket.core.DurianMachine
+import net.ethanaldrich.fruitbasket.core.DurianRegion
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.InputMask
 import net.ethanaldrich.fruitbasket.core.PixelAspect
@@ -62,6 +64,8 @@ class Prefs(private val sp: SharedPreferences) {
         fun scaleModeKey(relativePath: String) = "scaleMode.$relativePath"
         fun cheatsKey(relativePath: String) = "cheats.$relativePath"
         fun sixButtonKey(relativePath: String) = "kiwiSixButton.$relativePath"
+        fun durianMachineKey(relativePath: String) = "durianMachine.$relativePath"
+        fun durianGameIdKey(relativePath: String) = "durianGameId.$relativePath"
         fun paletteKey(relativePath: String) = "dmgPalette.$relativePath"
         fun figDiscKey(relativePath: String) = "figDisc.$relativePath"
         fun figDiscIdKey(relativePath: String, disc: Int) = "figDiscId.$disc.$relativePath"
@@ -149,6 +153,25 @@ class Prefs(private val sp: SharedPreferences) {
     var smsAspect: PixelAspect
         get() = PixelAspect.of(sp.getString(SMS_ASPECT, null)) ?: PixelAspect.DEFAULT
         set(value) = write { putString(SMS_ASPECT, value.id) }
+
+    /** Durian: this game's machine, "mvs|usa|0" (Game sheet › Settings… › Machine; power-on). */
+    fun durianMachine(relativePath: String): DurianMachine {
+        val parts = (sp.getString(durianMachineKey(relativePath), null) ?: "").split('|')
+        return DurianMachine(
+            aes = parts.getOrNull(0) == "aes",
+            region = DurianRegion.of(parts.getOrNull(1)),
+            freePlay = parts.getOrNull(2) == "1",
+        )
+    }
+
+    fun setDurianMachine(relativePath: String, m: DurianMachine) = write {
+        putString(durianMachineKey(relativePath), "${if (m.aes) "aes" else "mvs"}|${m.region.id}|${if (m.freePlay) 1 else 0}")
+    }
+
+    /** Durian: the game_id a game's save and states key on, remembered at its first boot. */
+    fun durianGameId(relativePath: String): String? = sp.getString(durianGameIdKey(relativePath), null)
+
+    fun setDurianGameId(relativePath: String, id: String) = write { putString(durianGameIdKey(relativePath), id) }
 
     /** Kiwi: this game plays with the Avenue Pad 6 (Game sheet › Settings…; applied at the next start). */
     fun sixButton(relativePath: String): Boolean = sp.getBoolean(sixButtonKey(relativePath), false)

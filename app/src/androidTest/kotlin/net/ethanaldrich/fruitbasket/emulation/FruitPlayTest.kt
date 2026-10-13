@@ -50,6 +50,7 @@ class FruitPlayTest {
             Triple(Fruit.COCONUT, "a26/coconut-hello.a26", 160 to 206),
             Triple(Fruit.KIWI, "pce/kiwi-hello.pce", 256 to 240),
             Triple(Fruit.CHERRY, "sms/cherry-hello.sms", 256 to 224),
+            Triple(Fruit.DURIAN, "neo/durian-hello.neo", 304 to 224),
         )
         for ((fruit, path, size) in cases) session(path).use { s ->
             Thread.sleep(1500)

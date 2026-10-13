@@ -53,7 +53,14 @@ enum class Fruit(
      * Master System and Game Gear (CORE-ABI v1.1 + `create_named`, `fb_cherry_*`): created with the
      * file name; the core then says which system it is (UI-SPEC 17). Labelled SMS or GG per game.
      */
-    CHERRY("cherry", "Cherry", "SMS", 17, listOf("sms", "gg"));
+    CHERRY("cherry", "Cherry", "SMS", 17, listOf("sms", "gg")),
+
+    /**
+     * Neo Geo MVS / AES (CORE-ABI v1.4, `fb_durian_*`): a `.neo`, or a MAME-style zip set that the
+     * importer recognises by its P ROM (never by the `.zip` extension alone), booted through
+     * `create_files` with its parent's zip among the candidates (UI-SPEC 18).
+     */
+    DURIAN("durian", "Durian", "Neo Geo", 21, listOf("neo"));
 
     /** Every console the fruit plays, for the Basket and First run ("GB · GBC"). */
     val consoles: String get() = when (this) {
@@ -85,6 +92,7 @@ enum class Fruit(
             COCONUT -> NativeBuild.coconutVersion()
             KIWI -> NativeBuild.kiwiVersion()
             CHERRY -> NativeBuild.cherryVersion()
+            DURIAN -> NativeBuild.durianVersion()
         }
 
     internal val native: NativeCore
@@ -98,6 +106,7 @@ enum class Fruit(
             COCONUT -> CoconutNative
             KIWI -> KiwiNative
             CHERRY -> CherryNative
+            DURIAN -> DurianNative
         }
 
     fun makeCore(rom: ByteArray): FruitCore = when (this) {
@@ -110,6 +119,7 @@ enum class Fruit(
         COCONUT -> CoconutCore(rom)
         KIWI -> KiwiCore(rom)
         CHERRY -> CherryCore(rom)
+        DURIAN -> DurianCore(rom)
     }
 
     companion object {

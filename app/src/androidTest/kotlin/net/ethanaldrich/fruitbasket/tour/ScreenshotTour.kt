@@ -538,6 +538,55 @@ class ScreenshotTour {
         shot("80g-cherry-library")
     }
 
+    /**
+     * Durian (Neo Geo): the set booted through create_files, the A-D pad with Coin and Start,
+     * Pause, landscape, the Game sheet's Machine (AES) and the AES pad with Select, and the fruit
+     * library (UI-SPEC 18).
+     */
+    @Test
+    fun durianTour() {
+        launch(seed = true)
+        waitFor("library.sortLink")
+
+        tapCover("durian-hello")
+        shot("90a-durian-game-sheet")
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.x")
+        waitFor("overlay.l")
+        settle(2500)
+        shot("90b-durian-portrait-mvs")
+
+        tap("play.pause", expecting = "pause.resume")
+        assertFalse("no rewind for Neo Geo", exists("pause.rewind"))
+        assertFalse("no Aspect row on a 4:3 core", exists("pause.aspect"))
+        shot("90c-durian-pause")
+        tap("pause.resume", expecting = "play.pause")
+
+        rotate(LANDSCAPE)
+        shot("90d-durian-landscape")
+        tap("overlay.pause", expecting = "pause.quit")
+        quitToLibrary()
+
+        tapCover("durian-hello")
+        tap("game.settings", expecting = "gameSettings.system")
+        node("segment.AES").performScrollTo().performClick()
+        settle(500)
+        shot("90e-durian-game-settings")
+        compose.onAllNodesWithTag("sheet.close", useUnmergedTree = true).onLast().performClick()
+        waitGone("gameSettings.system")
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.select")
+        settle(2500)
+        shot("90f-durian-portrait-aes")
+        tap("play.pause", expecting = "pause.quit")
+        quitToLibrary()
+
+        tap("tab.basket", expecting = "basket.fruit.durian")
+        node("basket.fruit.durian").performScrollTo()
+        tap("basket.fruit.durian", expecting = "fruitLibrary.back")
+        shot("90g-durian-library")
+    }
+
     /** Pause's lid button text ("Close lid" / "Open lid"). */
     private fun lidLabel(): String? =
         compose.onAllNodesWithText("lid", substring = true, ignoreCase = true, useUnmergedTree = true)
@@ -809,6 +858,7 @@ class ScreenshotTour {
             "a26/coconut-hello.a26" to "Coconut",
             "pce/kiwi-hello.pce" to "Kiwi",
             "sms/cherry-hello.sms" to "Cherry",
+            "neo/durian-hello.zip" to "Durian",
         )
     }
 }

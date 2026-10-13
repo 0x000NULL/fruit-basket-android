@@ -425,6 +425,8 @@ private fun EmptyFacts(fruit: Fruit) {
         TokenText(
             if (fruit == Fruit.FIG) {
                 "Add a disc's .cue with its .bin files, an .iso, a zip, or a game's folder (with a folder per disc); they're copied into Fruit Basket."
+            } else if (fruit == Fruit.DURIAN) {
+                "Add MAME-style .zip sets (with a clone's parent zip too) or .neo files; zips are kept whole. No BIOS needed."
             } else {
                 "Add .${fruit.romExtensions.joinToString(" or .")} files with Add games…; they're copied into Fruit Basket."
             },

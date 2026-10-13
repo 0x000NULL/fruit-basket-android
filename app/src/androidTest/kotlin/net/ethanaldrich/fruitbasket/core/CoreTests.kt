@@ -67,6 +67,8 @@ class CoreTests {
         assertEquals("Kiwi was mapped against v1.3", 3, KiwiNative.abiMinor())
         assertEquals(1, CherryNative.abiVersion())
         assertEquals("Cherry was mapped against v1.3", 3, CherryNative.abiMinor())
+        assertEquals(1, DurianNative.abiVersion())
+        assertEquals("Durian is a CORE-ABI v1.4 core", 4, DurianNative.abiMinor())
         for (fruit in Fruit.entries) assertTrue(fruit.coreVersion, "+" in fruit.coreVersion)
     }
 
@@ -132,6 +134,7 @@ class CoreTests {
             CoconutCore(rom("a26/coconut-hello.a26")),
             KiwiCore(rom("pce/kiwi-hello.pce")),
             CherryCore(rom("sms/cherry-hello.sms"), "cherry-hello.sms"),
+            DurianCore(rom("neo/durian-hello.neo")),
         )) core.use {
             val warmUp = 10
             val frames = 120
@@ -162,6 +165,7 @@ class CoreTests {
             CoconutCore(rom("a26/coconut-hello.a26")),
             KiwiCore(rom("pce/kiwi-hello.pce")),
             CherryCore(rom("sms/cherry-hello.sms"), "cherry-hello.sms"),
+            DurianCore(rom("neo/durian-hello.neo")),
         )) core.use {
             run(it, 60)
             val state = it.saveState()
@@ -236,13 +240,15 @@ class CoreTests {
         assertCoreError(CoreError.ROM) { KiwiCore(garbage) }
         // And Cherry: under 8 KB.
         assertCoreError(CoreError.ROM) { CherryCore(garbage) }
+        // And Durian: not a .neo.
+        assertCoreError(CoreError.ROM) { DurianCore(garbage) }
     }
 
     /** NULL handles through JNI are harmless (CORE-ABI: every function accepts NULL). */
     @Test
     fun nullHandleIsHarmless() {
         val ints = IntArray(7)
-        for (n in listOf(GbaNative, NesNative, GbNative, SnesNative, PearNative, CoconutNative, KiwiNative, CherryNative)) {
+        for (n in listOf(GbaNative, NesNative, GbNative, SnesNative, PearNative, CoconutNative, KiwiNative, CherryNative, DurianNative)) {
             assertEquals(CoreError.ARGUMENT.status, n.runFrame(0))
             assertEquals(0, n.sramSize(0))
             assertEquals(0, n.sramRead(0).size)

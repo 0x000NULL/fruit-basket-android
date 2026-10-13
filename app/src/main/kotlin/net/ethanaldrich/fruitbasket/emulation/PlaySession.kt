@@ -12,6 +12,8 @@ import net.ethanaldrich.fruitbasket.core.CherryCore
 import net.ethanaldrich.fruitbasket.core.CoconutCore
 import net.ethanaldrich.fruitbasket.core.ConsoleSwitch
 import net.ethanaldrich.fruitbasket.core.CoreDisplay
+import net.ethanaldrich.fruitbasket.core.DurianCore
+import net.ethanaldrich.fruitbasket.core.DurianMachine
 import net.ethanaldrich.fruitbasket.core.CoreError
 import net.ethanaldrich.fruitbasket.core.CoreInfo
 import net.ethanaldrich.fruitbasket.core.CoreScreen
@@ -105,6 +107,8 @@ class PlaySession(
             game: Game,
             store: GameStore,
             make: () -> FruitCore,
+            /** The game whose save file the core gets: Durian's is named by its game_id. */
+            saveFor: (FruitCore) -> Game = { game },
             statesFor: (FruitCore) -> StateStore,
         ): Triple<FruitCore, Boolean, StateStore> {
             fun coldBoot(): FruitCore {
@@ -112,7 +116,7 @@ class PlaySession(
                 // No `sramSize > 0` gate: a DS core reports 0 until its save chip is sized, and a
                 // restored save is what sizes it (CORE-ABI v1.2 rules a and b). A core without
                 // battery memory refuses the write, which is logged and ignored like any other.
-                store.loadSave(game)?.let { sav ->
+                store.loadSave(saveFor(core))?.let { sav ->
                     try {
                         core.writeSram(sav)
                     } catch (e: Exception) {
@@ -174,8 +178,32 @@ class PlaySession(
     var discIndex by mutableIntStateOf(0)
         private set
 
+    /** The game as its save file is named: Durian's by game_id (`mslug.sav`), every other fruit's by title. */
+    val saveGame: Game
+
+    /** Durian: this game's machine, applied at power-on (Game sheet › Settings… › Machine). */
+    val durianMachine: DurianMachine = if (game.fruit == Fruit.DURIAN) prefs?.durianMachine(game.relativePath) ?: DurianMachine() else DurianMachine()
+
     init {
-        if (discs.isNotEmpty()) {
+        if (game.fruit == Fruit.DURIAN) {
+            // files[0] is the game; every other zip in Durian/games is a parent candidate (the
+            // core finds the parent by its contents). Nothing is read into memory here.
+            val candidates = store.games.filter { it.fruit == Fruit.DURIAN && it.file != game.file && it.extension.equals("zip", true) }
+            val files = listOf(game.file) + candidates.map { it.file }
+            val machine = durianMachine
+            val (c, r, s) = boot(
+                game,
+                store,
+                { DurianCore.boot(files).also { it.setMachine(machine) } },
+                saveFor = { game.copy(saveKey = (it as DurianCore).gameId) },
+            ) { StateStore(store.root, game.fruit, (it as DurianCore).gameId) }
+            core = c
+            resumed = r
+            states = s
+            romSha1 = (c as DurianCore).gameId
+            prefs?.setDurianGameId(game.relativePath, romSha1)
+            saveGame = game.copy(saveKey = romSha1)
+        } else if (discs.isNotEmpty()) {
             val disc = (prefs?.figDisc(game.relativePath) ?: 0).coerceIn(discs.indices)
             discIndex = disc
             val (c, r, s) = boot(game, store, { FigCore.boot(discs[disc].files) }) { figStates(it, disc) }
@@ -184,6 +212,7 @@ class PlaySession(
             states = s
             romSha1 = prefs?.figDiscId(game.relativePath, 0)
                 ?: if (disc == 0) s.key else firstDiscId()
+            saveGame = game
         } else {
             if (game.fruit == Fruit.FIG && game.isFolder) throw CoreException(CoreError.ROM) // no complete disc
             val rom = game.file.readBytes()
@@ -200,6 +229,7 @@ class PlaySession(
             core = c
             resumed = r
             states = s
+            saveGame = game
         }
     }
 
@@ -226,7 +256,7 @@ class PlaySession(
      * only reports its save chip once the game first uses it (CORE-ABI v1.2 rule a), so this can
      * turn true while playing; the save flushes update it.
      */
-    var hasBatterySave by mutableStateOf(if (game.fruit == Fruit.CHERRY) game.saveFile.isFile else core.sramSize > 0)
+    var hasBatterySave by mutableStateOf(if (game.fruit == Fruit.CHERRY) saveGame.saveFile.isFile else core.sramSize > 0)
         private set
 
     /**
@@ -234,7 +264,7 @@ class PlaySession(
      * written it (or one exists). Read and set on the loop thread.
      */
     @Volatile
-    private var saveKept = game.fruit != Fruit.CHERRY || game.saveFile.isFile
+    private var saveKept = game.fruit != Fruit.CHERRY || saveGame.saveFile.isFile
 
     /**
      * Cherry: a state load (a slot, or Continue from auto.state) rolls cart RAM back, so the first
@@ -759,15 +789,15 @@ class PlaySession(
         if (backupArmed) {
             backupArmed = false
             try {
-                if (game.saveFile.isFile) game.saveFile.copyTo(game.saveBackup, overwrite = true)
+                if (saveGame.saveFile.isFile) saveGame.saveFile.copyTo(saveGame.saveBackup, overwrite = true)
             } catch (e: Exception) {
-                Log.e(TAG, "keeping ${game.saveBackup.name}: $e")
+                Log.e(TAG, "keeping ${saveGame.saveBackup.name}: $e")
             }
         }
         try {
-            store.writeSave(c.readSram(), game)
+            store.writeSave(c.readSram(), saveGame)
         } catch (e: Exception) {
-            Log.e(TAG, "writing ${game.saveFile.name}: $e")
+            Log.e(TAG, "writing ${saveGame.saveFile.name}: $e")
         }
     }
 }

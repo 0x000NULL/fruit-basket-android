@@ -10,7 +10,12 @@ import java.util.zip.ZipInputStream
  * A game in the app's games folders (iOS `Game`): a ROM file, or for Fig a disc game's folder
  * (or a loose .exe).
  */
-data class Game(val fruit: Fruit, val file: File) {
+data class Game(
+    val fruit: Fruit,
+    val file: File,
+    /** Durian: the save's name, the core's game_id ("mslug" for mslug.sav), once known (UI-SPEC 18). */
+    val saveKey: String? = null,
+) {
     /** The file name without its extension; a folder's whole name. */
     val title: String get() = if (isFolder) file.name else file.nameWithoutExtension
 
@@ -18,7 +23,7 @@ data class Game(val fruit: Fruit, val file: File) {
     val isFolder: Boolean get() = file.isDirectory
 
     /** The battery save beside the ROM (UI-SPEC 6): `.sav`, `.srm` for Mulberry, `.mcd` for Fig. */
-    val saveFile: File get() = File(file.parentFile, "$title.${fruit.saveExtension}")
+    val saveFile: File get() = File(file.parentFile, "${saveKey ?: title}.${fruit.saveExtension}")
 
     /** Cherry: the `.sav` as it was before the first battery write after a state load (UI-SPEC 17). */
     val saveBackup: File get() = File(file.parentFile, "${saveFile.name}.bak")
@@ -77,6 +82,9 @@ class GameStore(val root: File) {
                     if (fruit == Fruit.FIG) {
                         // Loose .exe files, and folders with at least one complete disc.
                         (f.isFile && f.extension.equals("exe", true)) || FigLayout.discs(f).isNotEmpty()
+                    } else if (fruit == Fruit.DURIAN) {
+                        // .neo files and the zip sets the importer put here, parents included.
+                        f.isFile && f.extension.lowercase() in setOf("neo", "zip")
                     } else {
                         f.isFile && f.extension.lowercase() in fruit.romExtensions
                     }
@@ -235,6 +243,18 @@ class GameStore(val root: File) {
      * it (refused over 1.5 GB, as on iOS); otherwise its first ROM entry (macOS resource forks skipped) under its own name.
      */
     private fun importZip(f: PickedFile, imported: MutableList<String>, skipped: MutableList<String>) {
+        // Durian (UI-SPEC 18): the BIOS set is never needed; a set with a P ROM is kept whole.
+        if (f.name.equals("neogeo.zip", ignoreCase = true)) {
+            skipped += "neogeo.zip: not needed, Durian has its own BIOS"
+            return
+        }
+        val members = ZipInputStream(f.open()).use { zip -> generateSequence { zip.nextEntry }.map { it.name }.toList() }
+        if (NeoGeoSets.isSet(members)) {
+            val dest = uniqueDestination(f.name, gamesFolder(Fruit.DURIAN))
+            writeAtomically(dest) { out -> f.open().use { it.copyTo(out) } }
+            imported += dest.name
+            return
+        }
         val disc = ZipInputStream(f.open()).use { zip ->
             generateSequence { zip.nextEntry }.any { e ->
                 !e.isDirectory && e.name.substringAfterLast('.', "").lowercase() in FIG_DISC_EXTENSIONS
@@ -332,6 +352,17 @@ class GameStore(val root: File) {
 
     /** Atomic write (temp + rename), so a crash mid-write never leaves half a save. */
     fun writeSave(data: ByteArray, game: Game) = writeAtomically(game.saveFile) { it.write(data) }
+}
+
+/** Neo Geo sets among zips (UI-SPEC 18), by their members' names. */
+object NeoGeoSets {
+    private val pRom = listOf(Regex(""".*\.(p1|sp2|ep1)$"""), Regex(""".*-p1\..*"""))
+
+    /** A zip whose members include a P-ROM chip name (`*.p1`, `*.sp2`, `*.ep1`, `*-p1.*`). */
+    fun isSet(members: List<String>): Boolean = members.any { m ->
+        val name = m.substringAfterLast('/').lowercase()
+        pRom.any { it.matches(name) }
+    }
 }
 
 /** What a picked disc game is made of (UI-SPEC §14). */

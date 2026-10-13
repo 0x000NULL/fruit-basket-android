@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import net.ethanaldrich.fruitbasket.core.CoreError
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.CoreException
+import net.ethanaldrich.fruitbasket.core.DurianCore
+import net.ethanaldrich.fruitbasket.core.DurianSetInfo
 import net.ethanaldrich.fruitbasket.emulation.PlaySession
 import net.ethanaldrich.fruitbasket.library.LibraryIndex
 import net.ethanaldrich.fruitbasket.library.LibraryRecord
@@ -60,7 +62,39 @@ class GameLauncher(
     fun rescan() {
         store.rescan()
         games = store.games
+        indexDurianSets()
     }
+
+    /** Durian zips by file: the set each holds and the parent it needs (central directories only). */
+    private val durianSets = mutableMapOf<String, Pair<Long, DurianSetInfo>>()
+
+    /** Indexes each Durian zip once (again only when it changes), UI-SPEC 18. */
+    private fun indexDurianSets() {
+        val zips = games.filter { it.fruit == Fruit.DURIAN && it.extension.equals("zip", true) }
+        durianSets.keys.retainAll(zips.map { it.file.path }.toSet())
+        for (z in zips) {
+            val stamp = z.file.lastModified() xor z.file.length()
+            if (durianSets[z.file.path]?.first == stamp) continue
+            val info = try {
+                DurianCore.index(z.file)
+            } catch (e: Throwable) {
+                Log.e("FruitBasket", "indexing ${z.file.name}: $e")
+                DurianSetInfo("", "")
+            }
+            durianSets[z.file.path] = stamp to info
+        }
+    }
+
+    /** A Durian clone whose parent set isn't in Durian/games: the parent's zip name, else null. */
+    fun durianMissingParent(game: Game): String? {
+        if (game.fruit != Fruit.DURIAN) return null
+        val parent = durianSets[game.file.path]?.second?.parentSet?.takeIf { it.isNotEmpty() } ?: return null
+        return if (durianSets.values.any { it.second.setName == parent }) null else "$parent.zip"
+    }
+
+    /** The game as its save file is named: Durian's by the game_id from its first boot. */
+    fun saveGame(game: Game): Game =
+        if (game.fruit == Fruit.DURIAN) game.copy(saveKey = prefs.durianGameId(game.relativePath)) else game
 
     /** The game's history; reading it makes a composable follow index changes. */
     fun record(game: Game): LibraryRecord {
@@ -93,6 +127,10 @@ class GameLauncher(
      */
     fun play(game: Game, loadSlot: Int? = null): PlaySession? {
         playing?.let { return it }
+        durianMissingParent(game)?.let {
+            failure = "Needs $it in Durian/games"
+            return null
+        }
         val session = try {
             PlaySession(game, store, prefs, index)
         } catch (e: CoreException) {
@@ -124,7 +162,7 @@ class GameLauncher(
         // Every disc of a Fig game has its own states.
         val keys = listOfNotNull(index.record(game).sha1) +
             if (game.fruit == Fruit.FIG && game.isFolder) (0 until 16).mapNotNull { prefs.figDiscId(game.relativePath, it) } else emptyList()
-        store.remove(game, alsoSaves, keys.distinct().map { StateStore.folder(store.root, game.fruit, it) })
+        store.remove(saveGame(game), alsoSaves, keys.distinct().map { StateStore.folder(store.root, game.fruit, it) })
         index.remove(game)
         rescan()
     }

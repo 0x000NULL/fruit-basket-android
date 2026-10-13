@@ -167,7 +167,8 @@ data class OverlayLayout(
 
         /**
          * `sixButton`: Kiwi's Avenue Pad 6 (III-VI). `gameGear`: Cherry's Game Gear (Start rather
-         * than the Master System's Pause). Ignored by the other fruits.
+         * than the Master System's Pause). `aes`: Durian's AES (Select rather than the MVS's Coin).
+         * Ignored by the other fruits.
          */
         fun make(
             fruit: Fruit,
@@ -176,6 +177,7 @@ data class OverlayLayout(
             safe: Insets,
             sixButton: Boolean = false,
             gameGear: Boolean = false,
+            aes: Boolean = false,
         ): OverlayLayout {
             val landscape = width > height
             return when (fruit) {
@@ -188,6 +190,7 @@ data class OverlayLayout(
                 Fruit.COCONUT -> if (landscape) coconutLandscape(width, height, safe) else coconutPortrait(width, height, safe)
                 Fruit.KIWI -> if (landscape) kiwiLandscape(width, height, safe, sixButton) else kiwiPortrait(width, height, safe, sixButton)
                 Fruit.CHERRY -> if (landscape) cherryLandscape(width, height, safe, gameGear) else cherryPortrait(width, height, safe, gameGear)
+                Fruit.DURIAN -> if (landscape) durianLandscape(width, height, safe, aes) else durianPortrait(width, height, safe, aes)
             }
         }
 
@@ -435,6 +438,60 @@ data class OverlayLayout(
                     item(OverlayControl.Pause, l, bottomRow, 44f, 36f, OverlayShape.RECT, "Pause"),
                     item(OverlayControl.FastForward, r - 44, bottomRow, 44f, 36f, OverlayShape.RECT, "FF"),
                     button(InputMask.START, r - 44 - 8 - 64, bottomRow, 64f, 36f, OverlayShape.RECT, if (gameGear) "Start" else "Pause"),
+                ),
+                reservedBottom = 0f,
+            )
+        }
+
+        /** The Neo Geo pad's arc by position: north D (bit X), east B (A), south A (B), west C (Y). */
+        private val NEO_LABELS = listOf("D", "B", "A", "C")
+
+        /** Durian's left key below the pad: Coin (bit L) on an MVS, Select on an AES (UI-SPEC 18). */
+        private fun durianLeftKey(aes: Boolean, x: Float, y: Float, w: Float) =
+            if (aes) button(InputMask.SELECT, x, y, w, 36f, OverlayShape.RECT, "Select") else button(InputMask.L, x, y, w, 36f, OverlayShape.RECT, "Coin")
+
+        /**
+         * Durian (Neo Geo) portrait (UI-SPEC 18): Mulberry's 156 d-pad and 184 diamond (60) without
+         * the shoulders, labelled A-D by position, and Coin (MVS) or Select (AES) and Start below.
+         * SERVICE (L3) is controller only. Where the two don't fit side by side (a 360 dp phone),
+         * a 140 d-pad and a 172 diamond (56).
+         */
+        private fun durianPortrait(w: Float, h: Float, safe: Insets, aes: Boolean): OverlayLayout {
+            val sb = h - safe.bottom
+            val l = safe.leading + 20
+            val r = w - safe.trailing - 16
+            val compact = r - (l + 156) < 184 + 8
+            val pad = if (compact) 140f else 156f
+            val box = if (compact) 172f else 184f
+            val face = Box(r - box, sb - 302 + (184 - box) / 2, box, box)
+            val ssY = sb - 86
+            return OverlayLayout(
+                listOf(item(OverlayControl.Dpad, l, sb - 288 + (156 - pad) / 2, pad, pad, OverlayShape.CROSS, "")) +
+                    diamond(face, if (compact) 56f else 60f, NEO_LABELS) + listOf(
+                        durianLeftKey(aes, w / 2 - 12 - 80, ssY, 80f),
+                        button(InputMask.START, w / 2 + 12, ssY, 80f, 36f, OverlayShape.RECT, "Start"),
+                    ),
+                reservedBottom = 302f + 8,
+            )
+        }
+
+        /**
+         * Durian landscape: Pause + FF top left, the 132 d-pad and the 148 diamond (48) at the
+         * sides, Coin / Select bottom left and Start bottom right, inside the symmetric inset.
+         */
+        private fun durianLandscape(w: Float, h: Float, safe: Insets, aes: Boolean): OverlayLayout {
+            val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 12f)
+            val l = i
+            val r = w - i
+            val bottomRow = h - maxOf(safe.bottom, 8f) - 36 - 6
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Pause, l, 16f, 44f, 44f, OverlayShape.RECT, "Pause"),
+                    item(OverlayControl.FastForward, l + 44 + 8, 16f, 44f, 44f, OverlayShape.RECT, "FF"),
+                    item(OverlayControl.Dpad, l, 130f, 132f, 132f, OverlayShape.CROSS, ""),
+                ) + diamond(Box(r - 148, 122f, 148f, 148f), 48f, NEO_LABELS) + listOf(
+                    durianLeftKey(aes, l, bottomRow, 70f),
+                    button(InputMask.START, r - 70, bottomRow, 70f, 36f, OverlayShape.RECT, "Start"),
                 ),
                 reservedBottom = 0f,
             )

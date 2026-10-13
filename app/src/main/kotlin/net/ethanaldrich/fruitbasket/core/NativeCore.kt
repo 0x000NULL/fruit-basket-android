@@ -349,3 +349,55 @@ object CherryNative : NativeCore {
     /** `fb_cherry_create_named`: the handle, or 0 with the status in `status[0]`; "" is `create`. */
     external fun createNamed(rom: ByteArray, fileName: String, status: IntArray): Long
 }
+
+/** Durian (Neo Geo), `fb_durian_*`, CORE-ABI v1.4: zip sets through `FbFile`, the machine, the calendar, the cabinet. */
+object DurianNative : NativeCore {
+    init { NativeLib.ensureLoaded() }
+
+    external override fun abiVersion(): Int
+    external override fun abiMinor(): Int
+    external override fun create(rom: ByteArray, bios: ByteArray?, status: IntArray): Long
+    external override fun destroy(handle: Long)
+    external override fun info(handle: Long, out: IntArray)
+    external override fun display(handle: Long, out: IntArray)
+    external override fun frameSize(handle: Long, out: IntArray)
+    external override fun reset(handle: Long): Int
+    external override fun runFrame(handle: Long): Int
+    external override fun copyFramebuffer(handle: Long, dst: ByteBuffer): Int
+    external override fun audioRead(handle: Long, out: ShortArray, maxFrames: Int): Int
+    external override fun setInput(handle: Long, port: Int, mask: Int)
+    external override fun sramSize(handle: Long): Int
+    external override fun sramRead(handle: Long): ByteArray
+    external override fun sramWrite(handle: Long, data: ByteArray): Int
+    external override fun sramDirty(handle: Long): Boolean
+    external override fun stateSave(handle: Long, status: IntArray): ByteArray?
+    external override fun stateLoad(handle: Long, data: ByteArray): Int
+
+    /**
+     * Files for [createFiles] / [parentSet] / [setName]: takes ownership of `fds` (detached
+     * descriptors, one per newline-separated name) and returns a handle, or 0 (all closed).
+     * Freed with [freeFiles] right after the call: Durian keeps nothing.
+     */
+    external fun openFiles(names: String, fds: IntArray): Long
+    external fun freeFiles(files: Long)
+
+    /** `fb_durian_create_files` (files[0] the game): the handle, or 0 with the status in `status[0]`. */
+    external fun createFiles(files: Long, status: IntArray): Long
+
+    /** `fb_durian_parent_set` on the first file: the parent set a zip needs, "" for none. */
+    external fun parentSet(files: Long): String
+
+    /** `fb_durian_set_name` on the first file: the set a zip holds, "" for an unknown one. */
+    external fun setName(files: Long): String
+    external fun title(handle: Long): String
+    external fun gameId(handle: Long): String
+
+    /** `fb_durian_set_machine`: system 0 MVS, 1 AES; region 0 Japan, 1 USA, 2 Europe. */
+    external fun setMachine(handle: Long, system: Int, region: Int): Int
+
+    /** `fb_durian_set_cab` from free play, coins 1 and 2, credits 1 and 2, demo sound. */
+    external fun setCab(handle: Long, cab: IntArray): Int
+
+    /** `fb_durian_set_rtc`: the MVS calendar, local wall time in seconds. */
+    external fun setRtc(handle: Long, localUnixSecs: Long)
+}

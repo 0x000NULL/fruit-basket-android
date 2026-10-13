@@ -133,6 +133,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(s, s?.padAnalog) {
                     controller.ps1 = s?.fruit == Fruit.FIG
                     controller.axes = s?.fruit == Fruit.FIG || s?.fruit == Fruit.COCONUT
+                    controller.service = s?.fruit == Fruit.DURIAN
                     controller.sticksAsDpad = s?.padAnalog != true
                 }
                 LaunchedEffect(s) {

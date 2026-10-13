@@ -136,7 +136,7 @@ fun PlayScreen(
         val fullH = maxHeight.value
         val landscape = fullW > fullH
         val layout = remember(session.fruit, fullW, fullH, safe, session.sixButton) {
-            OverlayLayout.make(session.fruit, fullW, fullH, safe, session.sixButton, session.isGameGear)
+            OverlayLayout.make(session.fruit, fullW, fullH, safe, session.sixButton, session.isGameGear, session.durianMachine.aes)
         }
         val region = gameRegion(fullW, fullH, safe, landscape, layout, session.mode, controlsHidden = hidden)
         stylus?.region = region
