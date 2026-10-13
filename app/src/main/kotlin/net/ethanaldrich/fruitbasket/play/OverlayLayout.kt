@@ -174,6 +174,7 @@ data class OverlayLayout(
                 Fruit.MULBERRY -> if (landscape) snesLandscape(width, height, safe) else snesPortrait(width, height, safe)
                 Fruit.PEAR -> if (landscape) pearLandscape(width, height, safe) else pearPortrait(width, height, safe)
                 Fruit.FIG -> if (landscape) figLandscape(width, height, safe) else figPortrait(width, height, safe)
+                Fruit.COCONUT -> if (landscape) coconutLandscape(width, height, safe) else coconutPortrait(width, height, safe)
             }
         }
 
@@ -246,6 +247,51 @@ data class OverlayLayout(
                     button(InputMask.SELECT, l + 44 + 8, bottomRow, 64f, 36f, OverlayShape.RECT, "Select"),
                     item(OverlayControl.FastForward, r - 44, bottomRow, 44f, 36f, OverlayShape.RECT, "FF"),
                     button(InputMask.START, r - 44 - 8 - 64, bottomRow, 64f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 0f,
+            )
+        }
+
+        /**
+         * Coconut (2600) portrait (UI-SPEC 15): Olive's d-pad (156 at left 20), one round Fire
+         * (bit A, 96) centred where Olive's A/B box sits, and Select (GAME SELECT) and Reset
+         * (GAME RESET, bit Start) centred below. The difficulty and TV TYPE switches are in Pause.
+         */
+        private fun coconutPortrait(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val sb = h - safe.bottom
+            val l = safe.leading + 20
+            val r = w - safe.trailing - 20
+            val face = Box(r - 170, sb - 146 - 170, 170f, 170f)
+            val ssY = sb - 114 - 18
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Dpad, l, sb - 154 - 156, 156f, 156f, OverlayShape.CROSS, ""),
+                    button(InputMask.A, face.midX - 48, face.midY - 48, 96f, 96f, OverlayShape.CIRCLE, "Fire"),
+                    button(InputMask.SELECT, w / 2 - 12 - 72, ssY, 72f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, w / 2 + 12, ssY, 72f, 36f, OverlayShape.RECT, "Reset"),
+                ),
+                reservedBottom = 146f + 170 + 8,
+            )
+        }
+
+        /**
+         * Coconut (2600) landscape, Olive's pattern: the d-pad (150) and Fire (96) at the sides,
+         * Pause + Select bottom left, Reset + FF bottom right, inside the symmetric inset.
+         */
+        private fun coconutLandscape(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 12f)
+            val l = i
+            val r = w - i
+            val bottomRow = h - maxOf(safe.bottom, 8f) - 36 - 6
+            val face = Box(r - 168, 112f, 168f, 160f)
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Dpad, l, 112f, 150f, 150f, OverlayShape.CROSS, ""),
+                    button(InputMask.A, face.midX - 48, face.midY - 48, 96f, 96f, OverlayShape.CIRCLE, "Fire"),
+                    item(OverlayControl.Pause, l, bottomRow, 44f, 36f, OverlayShape.RECT, "Pause"),
+                    button(InputMask.SELECT, l + 44 + 8, bottomRow, 64f, 36f, OverlayShape.RECT, "Select"),
+                    item(OverlayControl.FastForward, r - 44, bottomRow, 44f, 36f, OverlayShape.RECT, "FF"),
+                    button(InputMask.START, r - 44 - 8 - 64, bottomRow, 64f, 36f, OverlayShape.RECT, "Reset"),
                 ),
                 reservedBottom = 0f,
             )

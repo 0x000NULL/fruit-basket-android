@@ -402,13 +402,12 @@ private fun Console(game: Game, fruit: Fruit, launcher: GameLauncher) {
     }
 }
 
-/** The Saves fact: PS1 games keep memory card 1, the others a battery save. */
-private fun savesFact(fruit: Fruit): String =
-    if (fruit == Fruit.FIG) {
-        "Memory card 1 sits beside the game as .mcd."
-    } else {
-        "Battery saves sit beside the game as .${fruit.saveExtension}."
-    }
+/** The Saves fact: PS1 games keep memory card 1, a 2600 nothing, the others a battery save. */
+private fun savesFact(fruit: Fruit): String = when (fruit) {
+    Fruit.FIG -> "Memory card 1 sits beside the game as .mcd."
+    Fruit.COCONUT -> "A 2600 cartridge keeps no saves; save states still work."
+    else -> "Battery saves sit beside the game as .${fruit.saveExtension}."
+}
 
 @Composable
 private fun EmptyFacts(fruit: Fruit) {

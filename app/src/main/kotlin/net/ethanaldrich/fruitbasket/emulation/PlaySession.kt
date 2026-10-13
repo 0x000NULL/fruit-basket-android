@@ -8,6 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import net.ethanaldrich.fruitbasket.core.CoconutCore
+import net.ethanaldrich.fruitbasket.core.ConsoleSwitch
 import net.ethanaldrich.fruitbasket.core.CoreDisplay
 import net.ethanaldrich.fruitbasket.core.CoreError
 import net.ethanaldrich.fruitbasket.core.CoreInfo
@@ -57,7 +59,8 @@ data class SavedToast(
  * Battery saves follow iOS: the `.sav` is read at boot, written within a second of the game
  * changing it, on pause, and unconditionally on suspend and stop, together with `auto.state`,
  * which the next boot continues from. Per fruit: NES gets its Turbo defaults, cheats and the
- * rewind ring; Olive its DMG palette; Mulberry its pixel aspect; Pear its screens, stylus and lid.
+ * rewind ring; Olive its DMG palette; Mulberry its pixel aspect; Pear its screens, stylus and lid;
+ * Coconut its console switches and paddles.
  *
  * Main thread, except where noted. Compose reads the `mutableStateOf` fields.
  */
@@ -235,8 +238,11 @@ class PlaySession(
     /** The palette row shows for monochrome Game Boy games only. */
     val paletteApplies get() = fruit == Fruit.OLIVE && !isColor
 
-    /** The Aspect control shows for cores whose pixels aren't square on a TV. */
-    val aspectApplies get() = display.tvParNum != display.tvParDen
+    /**
+     * The Aspect control shows for cores whose pixels aren't square on a TV, unless the core
+     * draws a 4:3 picture anyway (Coconut's 103/60 is already in its 4:3 window).
+     */
+    val aspectApplies get() = !display.aspect43 && display.tvParNum != display.tvParDen
 
     private val audio = AudioOutput()
     val loop = EmulationLoop(core, audio.ring)
@@ -283,8 +289,8 @@ class PlaySession(
     var aspect by mutableStateOf(prefs?.aspect ?: PixelAspect.DEFAULT)
         private set
 
-    /** Horizontal stretch for the renderer: 1, or the core's tv_par in the TV aspect. */
-    val par: Double get() = aspect.par(display)
+    /** Horizontal stretch for the renderer: 1, or the core's tv_par in the TV aspect (never on a 4:3 core). */
+    val par: Double get() = if (display.aspect43) 1.0 else aspect.par(display)
 
     /** Pear: how landscape shows the two screens (Pause › Screens). Portrait always stacks them. */
     var landscapeScreens by mutableStateOf(prefs?.landscapeScreens ?: ScreenArrangement.TOP_LARGE)
@@ -303,6 +309,13 @@ class PlaySession(
 
     /** Rewind held (UI-SPEC 4.1): play steps back through the ring. */
     var rewinding by mutableStateOf(false)
+        private set
+
+    /**
+     * Coconut: the switches in their "on" position (Left A, Right A, B&W). A new core starts with
+     * none; the core keeps them across reset and state load, and so does this mirror.
+     */
+    var consoleSwitches by mutableStateOf(emptySet<ConsoleSwitch>())
         private set
 
     /** Fig: the pad on port 0 is in analog mode (its LED); polled while playing. */
@@ -370,7 +383,22 @@ class PlaySession(
     }
 
     private fun pushInput() {
-        if (!pauseShown) loop.setInput(touchMask + padMask)
+        if (!pauseShown) loop.setInput(playMask(touchMask + padMask))
+    }
+
+    /**
+     * What play input reaches the core. Coconut's L, R and X flip console switches, so play
+     * never sends them (nor Y): the switches are Pause only (UI-SPEC 15).
+     */
+    private fun playMask(m: InputMask): InputMask =
+        if (fruit == Fruit.COCONUT) m - InputMask.L - InputMask.R - InputMask.X - InputMask.Y else m
+
+    /** Coconut: flips a console switch (Pause › Console) with one press of its bit on port 0. */
+    fun flipSwitch(switch: ConsoleSwitch) {
+        if (fruit != Fruit.COCONUT) return
+        consoleSwitches = if (switch in consoleSwitches) consoleSwitches - switch else consoleSwitches + switch
+        // Pause released every button, so port 0 holds nothing else.
+        loop.perform { c -> (c as? CoconutCore)?.pressSwitch(switch) }
     }
 
     fun toggleFastForward() {
@@ -441,9 +469,18 @@ class PlaySession(
         loop.perform { c -> c.setTouch(point) }
     }
 
-    /** Fig: the analog sticks (left X, left Y, right X, right Y; Y positive down) on port 0. */
+    /**
+     * The controller's sticks (left X, left Y, right X, right Y; Y positive down) on port 0: Fig's
+     * analog pad, Coconut's paddle knob (left X, paddle mode only).
+     */
     fun setAxes(axes: ShortArray) {
-        loop.perform { c -> (c as? FigCore)?.setAxes(0, axes) }
+        loop.perform { c ->
+            when (c) {
+                is FigCore -> c.setAxes(0, axes)
+                is CoconutCore -> c.setAxes(0, axes)
+                else -> Unit
+            }
+        }
     }
 
     /**

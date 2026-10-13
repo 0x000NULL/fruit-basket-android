@@ -142,8 +142,15 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
 
     var onMask: ((InputMask) -> Unit)? = null
 
-    /** Fig: both sticks, as [ControllerMapping.axes], when they change. */
+    /** Fig and Coconut: both sticks, as [ControllerMapping.axes], when they change ([axes]). */
     var onAxes: ((ShortArray) -> Unit)? = null
+
+    /** The sticks go to [onAxes] too: Fig's analog pad, Coconut's paddles. */
+    var axes = false
+        set(value) {
+            field = value
+            republish()
+        }
 
     /** Fig's mapping (L2/R2/L3/R3); set while a PS1 game is playing. */
     var ps1 = false
@@ -260,7 +267,7 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
     private fun republish() = publish(ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad))
 
     private fun publish(mask: InputMask) {
-        if (ps1) {
+        if (ps1 || axes) {
             val axes = ControllerMapping.axes(pad)
             if (!axes.contentEquals(lastAxes)) {
                 lastAxes = axes

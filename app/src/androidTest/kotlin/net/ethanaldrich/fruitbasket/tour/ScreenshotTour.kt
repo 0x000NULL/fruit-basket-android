@@ -399,6 +399,47 @@ class ScreenshotTour {
         shot("50g-fig-library")
     }
 
+    /**
+     * Coconut (2600): the joystick overlay (d-pad, Fire, Select, Reset) in portrait, Pause with
+     * the Console row, B&W flipped, landscape, and the fruit library (UI-SPEC 15).
+     */
+    @Test
+    fun coconutTour() {
+        launch(seed = true)
+        waitFor("library.sortLink")
+
+        tapCover("coconut-hello")
+        shot("60a-coconut-game-sheet")
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.a")
+        waitFor("overlay.start")
+        assertFalse("no shoulders on a 2600", exists("overlay.l"))
+        settle(2000)
+        shot("60b-coconut-portrait")
+
+        tap("play.pause", expecting = "pause.console.tvType")
+        assertFalse("no rewind for a 2600", exists("pause.rewind"))
+        assertFalse("no Aspect row on a 4:3 core", exists("pause.aspect"))
+        shot("60c-coconut-pause")
+        node("pause.console.tvType").performScrollTo().performClick()
+        settle(500)
+        shot("60d-coconut-pause-bw")
+        tap("pause.resume", expecting = "play.pause")
+        settle(1500)
+        shot("60e-coconut-portrait-bw")
+
+        rotate(LANDSCAPE)
+        shot("60f-coconut-landscape")
+        tap("overlay.pause", expecting = "pause.quit")
+        shot("60g-coconut-pause-landscape")
+        quitToLibrary()
+
+        tap("tab.basket", expecting = "basket.fruit.coconut")
+        node("basket.fruit.coconut").performScrollTo()
+        tap("basket.fruit.coconut", expecting = "fruitLibrary.back")
+        shot("60h-coconut-library")
+    }
+
     /** Pause's lid button text ("Close lid" / "Open lid"). */
     private fun lidLabel(): String? =
         compose.onAllNodesWithText("lid", substring = true, ignoreCase = true, useUnmergedTree = true)
@@ -517,7 +558,7 @@ class ScreenshotTour {
 
     // ---- Helpers ----
 
-    /** A clean app, optionally seeded with the six test ROMs, then MainActivity. */
+    /** A clean app, optionally seeded with the test ROMs (and Fig's disc), then MainActivity. */
     private fun launch(seed: Boolean) {
         target.filesDir.listFiles()?.forEach { it.deleteRecursively() }
         target.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
@@ -667,6 +708,7 @@ class ScreenshotTour {
             "snes/hdma-2100-glitch-2ch-0a.sfc" to "Mulberry",
             "nds/pear-hello.nds" to "Pear",
             "ps1/hello.exe" to "Fig",
+            "a26/coconut-hello.a26" to "Coconut",
         )
 
         /** Seeds copied under another name: two "hello" covers would share a test tag. */

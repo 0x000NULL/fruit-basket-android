@@ -129,8 +129,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 // Fig: the PS1 mapping, and the left stick off the d-pad while the pad is analog.
+                // Fig and Coconut (paddles) take the sticks through set_axes.
                 LaunchedEffect(s, s?.padAnalog) {
                     controller.ps1 = s?.fruit == Fruit.FIG
+                    controller.axes = s?.fruit == Fruit.FIG || s?.fruit == Fruit.COCONUT
                     controller.sticksAsDpad = s?.padAnalog != true
                 }
                 LaunchedEffect(s) {

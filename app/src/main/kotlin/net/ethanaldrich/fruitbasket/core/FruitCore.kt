@@ -33,7 +33,14 @@ enum class Fruit(
      * a folder of disc images (cue + bins, or a lone .iso / .bin) or a loose PS-X .exe; see
      * `FigLayout`.
      */
-    FIG("fig", "Fig", "PS1", 4, listOf("cue", "iso", "bin", "exe"));
+    FIG("fig", "Fig", "PS1", 4, listOf("cue", "iso", "bin", "exe")),
+
+    /**
+     * Atari 2600 (CORE-ABI v1.3, `fb_coconut_*`): a fixed window drawn 4:3, the console's
+     * switches on port 0, paddles through `set_axes`, no saves (UI-SPEC 15). `.a26` only, so a
+     * `.bin` stays Fig's.
+     */
+    COCONUT("coconut", "Coconut", "2600", 22, listOf("a26"));
 
     /** Every console the fruit plays, for the Basket and First run ("GB · GBC"). */
     val consoles: String get() = if (this == OLIVE) "GB · GBC" else system
@@ -57,6 +64,7 @@ enum class Fruit(
             MULBERRY -> NativeBuild.snesVersion()
             PEAR -> NativeBuild.pearVersion()
             FIG -> NativeBuild.figVersion()
+            COCONUT -> NativeBuild.coconutVersion()
         }
 
     internal val native: NativeCore
@@ -67,6 +75,7 @@ enum class Fruit(
             MULBERRY -> SnesNative
             PEAR -> PearNative
             FIG -> FigNative
+            COCONUT -> CoconutNative
         }
 
     fun makeCore(rom: ByteArray): FruitCore = when (this) {
@@ -76,6 +85,7 @@ enum class Fruit(
         MULBERRY -> MulberryCore(rom)
         PEAR -> PearCore(rom)
         FIG -> FigCore(rom)
+        COCONUT -> CoconutCore(rom)
     }
 
     companion object {
@@ -151,7 +161,7 @@ data class CoreDisplay(
 
 /**
  * CORE-ABI's input mask: GBA hardware bit order, one layout for every core. NES ignores L/R;
- * X and Y (v1.1, bits 10/11) are SNES, DS and PS1 only and the v1.0 cores ignore them; bits
+ * X and Y (v1.1, bits 10/11) are SNES, DS and PS1 only (Coconut's X flips TV TYPE) and the v1.0 cores ignore them; bits
  * 12-16 (v1.3) are the PS1's L2, R2, L3, R3 and the DualShock's Analog button.
  */
 @JvmInline

@@ -265,3 +265,30 @@ object FigNative : NativeCore {
     external fun cardDirty(handle: Long, slot: Int): Boolean
     external fun cardInsert(handle: Long, slot: Int, inserted: Boolean)
 }
+
+/** Coconut (Atari 2600), `fb_coconut_*`, CORE-ABI v1.3: of v1.3 only the 4:3 flag and `set_axes`. */
+object CoconutNative : NativeCore {
+    init { NativeLib.ensureLoaded() }
+
+    external override fun abiVersion(): Int
+    external override fun abiMinor(): Int
+    external override fun create(rom: ByteArray, bios: ByteArray?, status: IntArray): Long
+    external override fun destroy(handle: Long)
+    external override fun info(handle: Long, out: IntArray)
+    external override fun display(handle: Long, out: IntArray)
+    external override fun frameSize(handle: Long, out: IntArray)
+    external override fun reset(handle: Long): Int
+    external override fun runFrame(handle: Long): Int
+    external override fun copyFramebuffer(handle: Long, dst: ByteBuffer): Int
+    external override fun audioRead(handle: Long, out: ShortArray, maxFrames: Int): Int
+    external override fun setInput(handle: Long, port: Int, mask: Int)
+    external override fun sramSize(handle: Long): Int
+    external override fun sramRead(handle: Long): ByteArray
+    external override fun sramWrite(handle: Long, data: ByteArray): Int
+    external override fun sramDirty(handle: Long): Boolean
+    external override fun stateSave(handle: Long, status: IntArray): ByteArray?
+    external override fun stateLoad(handle: Long, data: ByteArray): Int
+
+    /** Left X, left Y, right X, right Y; left X is the port's paddle knob in paddle mode. */
+    external fun setAxes(handle: Long, port: Int, axes: ShortArray)
+}

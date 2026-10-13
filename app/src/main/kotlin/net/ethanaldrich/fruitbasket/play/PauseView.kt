@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import net.ethanaldrich.fruitbasket.core.ConsoleSwitch
 import net.ethanaldrich.fruitbasket.core.DmgPalette
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.InputMask
@@ -62,11 +63,11 @@ import net.ethanaldrich.fruitbasket.ui.slotAspect
 import net.ethanaldrich.fruitbasket.ui.tag
 
 /**
- * The portrait sheet's height: 600 dp with the palette, Aspect/Cartridge or (Pear) Screens rows,
- * else 520.
+ * The portrait sheet's height: 600 dp with the palette, Aspect/Cartridge, (Pear) Screens or
+ * (Coconut) Console rows, else 520.
  */
 fun pauseSheetHeight(session: PlaySession): Float =
-    if (session.paletteApplies || session.fruit == Fruit.MULBERRY || session.fruit == Fruit.PEAR || session.discs.size > 1) 600f else 520f
+    if (session.paletteApplies || session.fruit == Fruit.MULBERRY || session.fruit == Fruit.PEAR || session.fruit == Fruit.COCONUT || session.discs.size > 1) 600f else 520f
 
 /**
  * Pause (UI-SPEC 4.3 portrait sheet content, 4.4 landscape side panel), always on the dark
@@ -115,6 +116,7 @@ fun PauseView(
                 if (session.aspectApplies) AspectControl(session, Control.c36)
                 if (session.screens.size > 1) ScreensControl(session, Control.c36)
                 if (session.discs.size > 1) DiscControl(session, Control.c36, resume)
+                if (session.fruit == Fruit.COCONUT) ConsoleRow(session, Control.c36)
                 if (session.fruit == Fruit.MULBERRY) CartridgeRow(session)
                 Footer(session, quit)
             }
@@ -135,6 +137,7 @@ fun PauseView(
             if (session.aspectApplies) AspectControl(session, Control.c40)
             if (session.screens.size > 1) ScreensControl(session, Control.c40)
             if (session.discs.size > 1) DiscControl(session, Control.c40, resume)
+            if (session.fruit == Fruit.COCONUT) ConsoleRow(session, Control.c40)
             if (session.fruit == Fruit.MULBERRY) CartridgeRow(session)
             Footer(session, quit)
         }
@@ -364,6 +367,28 @@ private fun DiscControl(session: PlaySession, height: Float, resume: () -> Unit)
                     Modifier.tag("pause.disc.$i"),
                     // The inserted disc is marked and disabled (UI-SPEC 14).
                     height = height, fullWidth = true, onShelf = true, isOn = current, enabled = !current,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Coconut: the 2600's difficulty and TV TYPE switches as three toggles (UI-SPEC 15). Each tap
+ * flips its switch in the core; the label shows the position (B / A, Colour / B&W).
+ */
+@Composable
+private fun ConsoleRow(session: PlaySession, height: Float) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s6.dp)) {
+        TokenText("Console", TypeScale.eyebrow, Ink.shelfMuted)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s8.dp)) {
+            for (switch in ConsoleSwitch.entries) {
+                val on = switch in session.consoleSwitches
+                SecondaryButton(
+                    if (on) switch.on else switch.off,
+                    { session.flipSwitch(switch) },
+                    Modifier.weight(1f).tag("pause.console.${switch.id}"),
+                    height = height, fullWidth = true, onShelf = true, isOn = on,
                 )
             }
         }
