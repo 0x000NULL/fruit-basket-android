@@ -1,16 +1,30 @@
 # Fruit Basket for Android
 
-One Android app with four Fruit Basket emulators built in: **Strawberry** (Game Boy Advance,
-No. 2), **Crabapple** (NES / Famicom, No. 7), **Mulberry** (Super Nintendo, No. 8) and **Olive**
-(Game Boy / Game Boy Color, No. 9). It is the Android twin of Fruit Basket for iOS, ported from
-it file for file: the same Rust cores, linked in-process through one JNI library
-(`libfbandroid.so`), under a Kotlin + Jetpack Compose app. It ships no games: you add your own.
+One Android app with eleven Fruit Basket emulators built in:
 
-**Status (2026-10-06):** **v0.2.1** is live on projects.ethanaldrich.net as a signed APK
-(Android 10 or newer, arm64 phones; x86_64 for emulators). No Play Store. v0.2.0 added in-app
-updates, and a phone has updated itself from v0.2.0 to v0.2.1, the end-to-end proof.
-main also pins Crabapple v1.0.0 (unreleased).
-Releases: v0.1.0 (`bdcd88b`), v0.2.0 (`d4335eb`), v0.2.1 (`8af8b55`); notes in
+| No. | Fruit | Plays |
+|--:|---|---|
+| 2 | **Strawberry** | Game Boy Advance |
+| 4 | **Fig** | PlayStation |
+| 7 | **Crabapple** | NES / Famicom |
+| 8 | **Mulberry** | Super Nintendo |
+| 9 | **Olive** | Game Boy / Game Boy Color |
+| 10 | **Pear** | Nintendo DS |
+| 11 | **Plum** | Genesis / Mega Drive |
+| 17 | **Cherry** | Master System / Game Gear |
+| 18 | **Kiwi** | PC Engine / TurboGrafx-16 |
+| 21 | **Durian** | Neo Geo (MVS / AES) |
+| 22 | **Coconut** | Atari 2600 |
+
+It is the Android twin of Fruit Basket for iOS, ported from it file for file: the same Rust
+cores, linked in-process through one JNI library (`libfbandroid.so`), under a Kotlin + Jetpack
+Compose app. It ships no games: you add your own.
+
+**Status (2026-10-13):** **v0.6.0** is live on projects.ethanaldrich.net as a signed APK
+(Android 10 or newer, arm64 phones; x86_64 for emulators), offered to earlier installs through
+the in-app updater. No Play Store. v0.6.0 added Coconut, Kiwi, Cherry, Durian and Plum.
+Releases: v0.1.0 (`bdcd88b`), v0.2.0 (`d4335eb`), v0.2.1 (`8af8b55`), v0.3.0 (`f17826f`),
+v0.4.0 (`abcc9cf`), v0.5.0 (`13e8846`), v0.6.0 (`29ed7b0`); notes in
 [CHANGELOG.md](CHANGELOG.md). History, decisions and what's next: [docs/PLAN.md](docs/PLAN.md).
 How to build, test and release: [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -18,12 +32,17 @@ How to build, test and release: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - **Library:** your games as covers or a list, with filter chips per fruit, Find, sort (Recent,
   A–Z, Most played) and a Continue card. Play time and last played are kept per game.
-- **Add your games:** the system file picker takes any number of `.gba`, `.nes`, `.gb`, `.gbc`,
-  `.sfc`, `.smc` files or zips holding them, and sorts each into its fruit. Games, battery saves
-  and save states live in the app's own storage and are never backed up.
+- **Add your games:** the system file picker takes any number of game files (`.gba`, `.nes`,
+  `.gb`, `.gbc`, `.sfc`, `.smc`, `.nds`, `.md`, `.gen`, `.smd`, `.sms`, `.gg`, `.pce`, `.a26`,
+  `.neo`) or zips holding them, and sorts each into its fruit. PS1 games are a disc's files or a
+  game's folder; Neo Geo games are MAME-style zip sets, kept whole (a clone also needs its
+  parent's zip). Games, battery saves and save states live in the app's own storage and are
+  never backed up.
 - **Play:** portrait and landscape at integer scale (or Fill), a multi-touch overlay laid out per
   fruit with haptics, and game controllers (the overlay hides while one is connected). NES rewind
-  and Turbo, fast-forward, Game Boy palettes, the SNES 4:3 TV aspect, NES cheats.
+  and Turbo, fast-forward, Game Boy palettes, the SNES and PC Engine TV aspect, NES cheats, the
+  DS's two screens and stylus, PS1 disc swaps and DualShock sticks, the 2600's console switches
+  and paddles, the PC Engine's 6-button pad, the Neo Geo's MVS / AES, region and free play.
 - **Pause:** four save-state slots with thumbnails and Undo; the battery save and an auto-save
   state are written whenever the app leaves the foreground, and Continue picks up from there.
 - **Basket and Settings:** the fruits and the still-growing ones, Paper and Night, and About.
@@ -38,7 +57,7 @@ How to build, test and release: [CONTRIBUTING.md](CONTRIBUTING.md).
 | Path | What |
 |---|---|
 | `app/` | The Kotlin + Compose app, one package per iOS module (see CONTRIBUTING.md) |
-| `rust/fbandroid` | The JNI cdylib: the four core FFI crates by git rev, golden tests, `update.rs` |
+| `rust/fbandroid` | The JNI cdylib: the eleven core FFI crates by git rev, golden tests, `update.rs` |
 | `rust/fbtools` | Host-only: throwaway minisign keys and signatures for the update tests |
 | `installstub/` | A code-free app the installer test installs; never shipped |
 | `scripts/` | Theme and icon generators, CI helpers, the screenshot tour, update-survival |
@@ -47,7 +66,7 @@ How to build, test and release: [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Building
 
 `./gradlew assembleDebug` builds the debug APK (cargo-ndk builds the Rust library first; the
-four core repos are private). Host goldens: `cd rust && cargo test`. Toolchain, tests, CI and
+core repos are private). Host goldens: `cd rust && cargo test`. Toolchain, tests, CI and
 the release process are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licences
