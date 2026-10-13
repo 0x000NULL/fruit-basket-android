@@ -139,6 +139,8 @@ abstract class CopyTestRoms : DefaultTask() {
                     "gba/*.gba", "nes/*.nes", "gb/*.gb", "gb/*.gbc", "snes/*.sfc", "nds/*.nds", "nds/NOTICE", "nds/LICENSE-pear",
                     // Fig: the EXE and the test disc's folder, with their notices.
                     "ps1/*.exe", "ps1/fig-test-disc/*", "ps1/NOTICE", "ps1/LICENSE-fig",
+                    // Coconut: the 2600 test ROM and its notices.
+                    "a26/*.a26", "a26/coconut-hello.NOTICE.txt", "a26/LICENSE-coconut",
                 )
             })
             into(outputDir.dir("test-roms"))

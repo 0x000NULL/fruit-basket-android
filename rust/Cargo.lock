@@ -49,6 +49,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "coconut-core"
+version = "1.0.0"
+source = "git+https://github.com/0x000NULL/coconut?rev=d6f882008d062d111b5e9f868e7b49bba3a90199#d6f882008d062d111b5e9f868e7b49bba3a90199"
+dependencies = [
+ "bincode",
+ "serde",
+]
+
+[[package]]
+name = "coconut-ffi"
+version = "1.0.0"
+source = "git+https://github.com/0x000NULL/coconut?rev=d6f882008d062d111b5e9f868e7b49bba3a90199#d6f882008d062d111b5e9f868e7b49bba3a90199"
+dependencies = [
+ "coconut-core",
+]
+
+[[package]]
 name = "combine"
 version = "4.6.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -98,6 +115,7 @@ dependencies = [
 name = "fbandroid"
 version = "0.1.0"
 dependencies = [
+ "coconut-ffi",
  "fbtools",
  "fig-ffi",
  "gba-ffi",
