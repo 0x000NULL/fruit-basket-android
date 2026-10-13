@@ -16,13 +16,32 @@ class PlumLayoutTest {
         io.forEachIndexed { i, c -> rom[0x190 + i] = c.code.toByte() }
     }
 
+    /** An image interleaved as a copier writes an .smd: the 512-byte header, then each 16 KB block's odd bytes, then its even ones. */
+    private fun smd(raw: ByteArray): ByteArray {
+        val out = ByteArray(512 + raw.size)
+        out[8] = 0xAA.toByte()
+        out[9] = 0xBB.toByte()
+        var o = 512
+        for (b in raw.indices step 0x4000) {
+            for (i in b + 1 until b + 0x4000 step 2) out[o++] = raw[i]
+            for (i in b until b + 0x4000 step 2) out[o++] = raw[i]
+        }
+        return out
+    }
+
     @Test
     fun theHeaderListsTheSixButtonPad() {
-        assertTrue(PlumHeader.sixButton(header("J6"), "md"))
-        assertFalse(PlumHeader.sixButton(header("J"), "md"))
-        assertFalse(PlumHeader.sixButton(header("JD"), "gen"))
-        assertTrue("an .smd counts as 6-button", PlumHeader.sixButton(header("J"), "SMD"))
-        assertFalse("too short for a header", PlumHeader.sixButton(ByteArray(16), "md"))
+        assertTrue(PlumHeader.sixButton(header("J6")))
+        assertFalse(PlumHeader.sixButton(header("J")))
+        assertFalse(PlumHeader.sixButton(header("JD")))
+        assertFalse("too short for a header", PlumHeader.sixButton(ByteArray(16)))
+        // An .smd is read through its de-interleaved first block, as plum reads it.
+        val six = header("J6").copyOf(0x8000)
+        val three = header("J").copyOf(0x8000)
+        assertTrue(PlumHeader.looksInterleaved(smd(six), smd(six).size.toLong()))
+        assertFalse(PlumHeader.looksInterleaved(six, six.size.toLong()))
+        assertTrue(PlumHeader.sixButton(smd(six)))
+        assertFalse("an .smd isn't assumed 6-button", PlumHeader.sixButton(smd(three)))
     }
 
     private val sizes = listOf(
