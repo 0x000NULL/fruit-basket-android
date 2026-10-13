@@ -1,7 +1,7 @@
 //! fbandroid: the one Rust cdylib the Android app loads (`libfbandroid.so`).
 //!
 //! The Android twin of `fruit-basket-ios/rust/fbcore`. It links `gba-ffi`, `nes-ffi` (CORE-ABI
-//! v1.0), `olive-ffi`, `snes-ffi` (v1.1), `pear-ffi` (v1.2), `fig-ffi` and `coconut-ffi` (v1.3) and `kiwi-ffi` (v1.1 + extras) as rlibs and exposes them to Kotlin through JNI
+//! v1.0), `olive-ffi`, `snes-ffi` (v1.1), `pear-ffi` (v1.2), `fig-ffi` and `coconut-ffi` (v1.3) `kiwi-ffi` and `cherry-ffi` (v1.1 + extras) as rlibs and exposes them to Kotlin through JNI
 //! (`jni` 0.22). Kotlin never sees the C ABI; each `Java_*` function here maps onto one
 //! `fb_<x>_*` call.
 
@@ -17,6 +17,7 @@ pub mod update;
 
 pub use coconut_ffi;
 pub use fig_ffi;
+pub use cherry_ffi;
 pub use kiwi_ffi;
 pub use gba_ffi;
 pub use nes_ffi;
@@ -111,8 +112,8 @@ macro_rules! assert_v1_3_types {
     };
 }
 
-assert_v1_types!(gba_ffi, nes_ffi, olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi);
-assert_v1_1_types!(olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi);
+assert_v1_types!(gba_ffi, nes_ffi, olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi);
+assert_v1_1_types!(olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi);
 assert_v1_2_types!(pear_ffi);
 assert_v1_3_types!(fig_ffi);
 // Coconut takes only the 4:3 flag and set_axes from v1.3 (no FbFile, no pad kinds).
@@ -146,6 +147,9 @@ pub fn coconut_version() -> &'static str {
 }
 pub fn kiwi_version() -> &'static str {
     versions::KIWI_FFI.trim_end_matches('\0')
+}
+pub fn cherry_version() -> &'static str {
+    versions::CHERRY_FFI.trim_end_matches('\0')
 }
 
 // ---- JNI: net.ethanaldrich.fruitbasket.core.NativeBuild ----------------------------------
@@ -230,6 +234,14 @@ pub extern "system" fn Java_net_ethanaldrich_fruitbasket_core_NativeBuild_kiwiVe
     version_string(env, kiwi_version())
 }
 
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_ethanaldrich_fruitbasket_core_NativeBuild_cherryVersion<'c>(
+    env: EnvUnowned<'c>,
+    _class: JClass<'c>,
+) -> JString<'c> {
+    version_string(env, cherry_version())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -238,7 +250,7 @@ mod tests {
 
     #[test]
     fn versions_name_the_pinned_revs() {
-        for v in [gba_version(), nes_version(), gb_version(), snes_version(), pear_version(), fig_version(), coconut_version(), kiwi_version()] {
+        for v in [gba_version(), nes_version(), gb_version(), snes_version(), pear_version(), fig_version(), coconut_version(), kiwi_version(), cherry_version()] {
             // All are pinned by git rev, so all carry "+<short sha>".
             assert!(v.contains('+'), "{v}");
             assert!(!v.contains('\0'), "{v:?}");
@@ -251,6 +263,7 @@ mod tests {
         assert_eq!(fig_version(), "1.0.0+2521759");
         assert_eq!(coconut_version(), "1.0.0+52e57fb");
         assert_eq!(kiwi_version(), "1.0.0+c5e4afd");
+        assert_eq!(cherry_version(), "1.0.0+1d5a162");
     }
 
     #[test]
@@ -270,6 +283,8 @@ mod tests {
         assert_eq!(kiwi_ffi::fb_kiwi_abi_version(), ABI_VERSION);
         // Mapped against v1.3, but v1.1 calls only (docs/ffi-v1.3.md).
         assert_eq!(kiwi_ffi::fb_kiwi_abi_minor(), 3);
+        assert_eq!(cherry_ffi::fb_cherry_abi_version(), ABI_VERSION);
+        assert_eq!(cherry_ffi::fb_cherry_abi_minor(), 3);
     }
 
     #[test]
@@ -311,6 +326,12 @@ mod tests {
             let k = kiwi_ffi::fb_kiwi_create(rom.as_ptr(), rom.len(), ptr::null(), 0, &mut st);
             assert!(k.is_null());
             assert_eq!(st, kiwi_ffi::FbStatus::ErrRom);
+
+            // Cherry: under 8 KB.
+            let mut st = cherry_ffi::FbStatus::Ok;
+            let c = cherry_ffi::fb_cherry_create(rom.as_ptr(), rom.len(), ptr::null(), 0, &mut st);
+            assert!(c.is_null());
+            assert_eq!(st, cherry_ffi::FbStatus::ErrRom);
         }
     }
 
@@ -349,6 +370,8 @@ mod tests {
             kiwi_ffi::fb_kiwi_set_region(ptr::null_mut(), false);
             kiwi_ffi::fb_kiwi_set_six_button(ptr::null_mut(), true);
             kiwi_ffi::fb_kiwi_destroy(ptr::null_mut());
+            assert!(cherry_ffi::fb_cherry_create_named(ptr::null(), 0, ptr::null(), ptr::null_mut()).is_null());
+            cherry_ffi::fb_cherry_destroy(ptr::null_mut());
         }
     }
 }

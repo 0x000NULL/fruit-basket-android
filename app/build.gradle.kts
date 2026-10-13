@@ -143,6 +143,8 @@ abstract class CopyTestRoms : DefaultTask() {
                     "a26/*.a26", "a26/coconut-hello.NOTICE.txt", "a26/LICENSE-coconut",
                     // Kiwi: the HuCard test ROM and its notices.
                     "pce/*.pce", "pce/kiwi-hello.NOTICE.txt", "pce/LICENSE-kiwi",
+                    // Cherry: the Master System test ROM and its notices.
+                    "sms/*.sms", "sms/cherry-hello.NOTICE.txt", "sms/LICENSE-cherry",
                 )
             })
             into(outputDir.dir("test-roms"))

@@ -548,6 +548,35 @@ pub mod kiwi {
     }
 }
 
+pub mod cherry {
+    jni_core!(ffi::Cherry, "net.ethanaldrich.fruitbasket.core.CherryNative");
+
+    /// `fb_cherry_create_named`: the handle, or 0 with the status in `status[0]`. The file name
+    /// picks the system (`.gg` / `.sms`) and the region; "" is plain `create`.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.CherryNative")]
+    pub fn create_named<'c>(
+        mut env: EnvUnowned<'c>,
+        _this: JObject<'c>,
+        rom: JByteArray<'c>,
+        name: JString<'c>,
+        status: JIntArray<'c>,
+    ) -> jlong {
+        env.with_env(|env| -> jni::errors::Result<jlong> {
+            let rom = bytes(env, &rom)?;
+            let name = if name.is_null() { String::new() } else { name.try_to_string(env)? };
+            let (h, st) = match unsafe { ffi::cherry_create_named(&rom, &name) } {
+                Ok(h) => (h as usize as jlong, ffi::OK),
+                Err(st) => (0, st),
+            };
+            if !status.is_null() {
+                status.set_region(env, 0, &[st as jint])?;
+            }
+            Ok(h)
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+}
+
 pub mod snes {
     jni_core!(ffi::Snes, "net.ethanaldrich.fruitbasket.core.SnesNative");
 

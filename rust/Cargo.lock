@@ -39,6 +39,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
+name = "cherry-core"
+version = "1.0.0"
+source = "git+https://github.com/0x000NULL/cherry?rev=41aa1d1f5f3ac3c57d8e3b272e4749c285d4dcb7#41aa1d1f5f3ac3c57d8e3b272e4749c285d4dcb7"
+dependencies = [
+ "bincode",
+ "serde",
+]
+
+[[package]]
+name = "cherry-ffi"
+version = "1.0.0"
+source = "git+https://github.com/0x000NULL/cherry?rev=41aa1d1f5f3ac3c57d8e3b272e4749c285d4dcb7#41aa1d1f5f3ac3c57d8e3b272e4749c285d4dcb7"
+dependencies = [
+ "cherry-core",
+]
+
+[[package]]
 name = "cipher"
 version = "0.4.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -115,6 +132,7 @@ dependencies = [
 name = "fbandroid"
 version = "0.1.0"
 dependencies = [
+ "cherry-ffi",
  "coconut-ffi",
  "fbtools",
  "fig-ffi",

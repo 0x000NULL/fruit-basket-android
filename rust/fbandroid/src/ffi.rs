@@ -1,4 +1,4 @@
-//! One Rust trait over the eight `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core,
+//! One Rust trait over the nine `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core,
 //! [`FfiAxes`] for the v1.3 cores with sticks or paddles, and [`FfiV13`] for the disc one), so
 //! the JNI glue (`bridge.rs`) is
 //! written once. Each impl maps the trait 1:1 onto its crate's CORE-ABI functions; nothing is
@@ -450,6 +450,40 @@ impl_ffi!(
     buffer_free: fb_kiwi_buffer_free,
     v1_1 { display: fb_kiwi_display, frame_size: fb_kiwi_frame_size }
 );
+
+impl_ffi!(
+    Cherry, cherry_ffi, minor: cherry_ffi::fb_cherry_abi_minor(),
+    abi_version: fb_cherry_abi_version,
+    create: fb_cherry_create, destroy: fb_cherry_destroy, info: fb_cherry_info,
+    reset: fb_cherry_reset, run_frame: fb_cherry_run_frame, framebuffer: fb_cherry_framebuffer,
+    audio_read: fb_cherry_audio_read, set_input: fb_cherry_set_input,
+    sram_size: fb_cherry_sram_size, sram_read: fb_cherry_sram_read, sram_write: fb_cherry_sram_write,
+    sram_dirty: fb_cherry_sram_dirty,
+    state_save: fb_cherry_state_save, state_load: fb_cherry_state_load,
+    buffer_free: fb_cherry_buffer_free,
+    v1_1 { display: fb_cherry_display, frame_size: fb_cherry_frame_size }
+);
+
+/// `fb_cherry_create_named`: the cart with its file name, whose extension picks the system
+/// (`.gg` / `.sms`) and whose tags the region. An empty name is plain `create`.
+///
+/// # Safety
+/// As for [`Ffi`].
+pub unsafe fn cherry_create_named(rom: &[u8], file_name: &str) -> Result<Handle, Status> {
+    if file_name.is_empty() {
+        return unsafe { Cherry::create(rom, &[]) };
+    }
+    // An interior NUL can't be in a file name; cut there.
+    let name = std::ffi::CString::new(file_name.split('\0').next().unwrap_or("")).unwrap_or_default();
+    let mut st = cherry_ffi::FbStatus::ErrPanic;
+    #[allow(unused_unsafe)]
+    let core = unsafe { cherry_ffi::fb_cherry_create_named(ptr_or_null(rom), rom.len(), name.as_ptr(), &mut st) };
+    if core.is_null() {
+        Err(match st as Status { OK => ERR_ROM, s => s })
+    } else {
+        Ok(core.cast())
+    }
+}
 
 /// `fb_snes_cart_chip` as a Rust string ("" for none or a NULL core).
 ///
