@@ -892,7 +892,8 @@ data class OverlayLayout(
                     item(OverlayControl.Pause, l, 16f, 44f, 44f, OverlayShape.RECT, "Pause"),
                     item(OverlayControl.FastForward, l + 44 + 8, 16f, 44f, 44f, OverlayShape.RECT, "FF"),
                     button(InputMask.L, l, 68f, 72f, 36f, OverlayShape.SHOULDER_LEFT, "L"),
-                    button(InputMask.L2, l + 72 + 6, 68f, 72f, 36f, OverlayShape.RECT, "Z"),
+                    // A shoulder like portrait's Z, so its label matches L's.
+                    button(InputMask.L2, l + 72 + 6, 68f, 72f, 36f, OverlayShape.SHOULDER_LEFT, "Z"),
                     button(InputMask.R, r - 72, 68f, 72f, 36f, OverlayShape.SHOULDER_RIGHT, "R"),
                     item(OverlayControl.Dpad, stick.midX - 50, 112f, 100f, 100f, OverlayShape.CROSS, ""),
                     OverlayItem(OverlayControl.Stick, stick, OverlayShape.STICK, ""),
