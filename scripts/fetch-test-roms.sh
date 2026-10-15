@@ -6,7 +6,7 @@
 #
 # All are free test ROMs (MIT), the same files and commits fruit-basket-ios/test-roms/README.md
 # lists. They are never committed here. The Pear, Fig, Coconut, Kiwi, Cherry, Durian, Plum and Kumquat ones need
-# $FB_DEPS_TOKEN (read on 0x000NULL/pear, fig, coconut, kiwi, cherry, durian, plum and kumquat).
+# $FB_DEPS_TOKEN (read on 0x000NULL/pear, fig, coconut, kiwi, cherry, durian, plum, kumquat and starfruit).
 set -euo pipefail
 out="${1:-build/test-roms}"
 
@@ -68,6 +68,11 @@ roms=(
   # covers it too (the same pspsdk pieces).
   "psp/kumquat-stick.pbp|9ad5b8d39b23877251f19febd4ad491d72f9c5e26cce0c5b2ef25254f5de863b|https://api.github.com/repos/0x000NULL/kumquat/contents/tests/roms/bin/stick.pbp?ref=v1.0.0"
   "psp/LICENSE-kumquat|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/kumquat/releases/assets/644346280"
+  # Starfruit's own MIT N64 test ROM (tests/roms/hello.z64, libdragon's open IPL3), from the
+  # private starfruit v1.0.0 release as starfruit-hello.z64; its LICENSE travels with it (the
+  # release has no NOTICE).
+  "n64/starfruit-hello.z64|1f57e456bdc9498d19d12ad522a5af4e9d89f1fbb078d5e2943b7aa79b3fea33|https://api.github.com/repos/0x000NULL/starfruit/releases/assets/645324423"
+  "n64/LICENSE-starfruit|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/starfruit/releases/assets/645324425"
   "neo/LICENSE-durian|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/durian/releases/assets/635496224"
 )
 

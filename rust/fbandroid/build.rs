@@ -1,4 +1,4 @@
-//! Records which core FFI crates (gba, nes, olive, snes, pear, fig, coconut, kiwi, cherry, durian, plum, kumquat) went into this build, read from the workspace Cargo.lock, so
+//! Records which core FFI crates (gba, nes, olive, snes, pear, fig, coconut, kiwi, cherry, durian, plum, kumquat, starfruit) went into this build, read from the workspace Cargo.lock, so
 //! the app can show "built in · core <version>" in the Basket and in Settings › About.
 
 use std::{env, fs, path::PathBuf};
@@ -36,7 +36,7 @@ fn main() {
     fs::write(
         out,
         format!(
-            "pub const GBA_FFI: &str = \"{}\\0\";\npub const NES_FFI: &str = \"{}\\0\";\npub const OLIVE_FFI: &str = \"{}\\0\";\npub const SNES_FFI: &str = \"{}\\0\";\npub const PEAR_FFI: &str = \"{}\\0\";\npub const FIG_FFI: &str = \"{}\\0\";\npub const COCONUT_FFI: &str = \"{}\\0\";\npub const KIWI_FFI: &str = \"{}\\0\";\npub const CHERRY_FFI: &str = \"{}\\0\";\npub const DURIAN_FFI: &str = \"{}\\0\";\npub const PLUM_FFI: &str = \"{}\\0\";\npub const KUMQUAT_FFI: &str = \"{}\\0\";\n",
+            "pub const GBA_FFI: &str = \"{}\\0\";\npub const NES_FFI: &str = \"{}\\0\";\npub const OLIVE_FFI: &str = \"{}\\0\";\npub const SNES_FFI: &str = \"{}\\0\";\npub const PEAR_FFI: &str = \"{}\\0\";\npub const FIG_FFI: &str = \"{}\\0\";\npub const COCONUT_FFI: &str = \"{}\\0\";\npub const KIWI_FFI: &str = \"{}\\0\";\npub const CHERRY_FFI: &str = \"{}\\0\";\npub const DURIAN_FFI: &str = \"{}\\0\";\npub const PLUM_FFI: &str = \"{}\\0\";\npub const KUMQUAT_FFI: &str = \"{}\\0\";\npub const STARFRUIT_FFI: &str = \"{}\\0\";\n",
             describe(&lock, "gba-ffi"),
             describe(&lock, "nes-ffi"),
             describe(&lock, "olive-ffi"),
@@ -49,6 +49,7 @@ fn main() {
             describe(&lock, "durian-ffi"),
             describe(&lock, "plum-ffi"),
             describe(&lock, "kumquat-ffi"),
+            describe(&lock, "starfruit-ffi"),
         ),
     )
     .unwrap();

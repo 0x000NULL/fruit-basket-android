@@ -1,6 +1,6 @@
-//! One Rust trait over the twelve `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core,
-//! [`FfiAxes`] for the v1.3 cores with sticks or paddles, and [`FfiV13`] for the disc one), so
-//! the JNI glue (`bridge.rs`) is
+//! One Rust trait over the thirteen `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core,
+//! [`FfiAxes`] for the v1.3 cores with sticks or paddles, [`FfiPads`] for those with v1.3's pads,
+//! rumble and memory cards, and [`FfiV13`] for the disc one), so the JNI glue (`bridge.rs`) is
 //! written once. Each impl maps the trait 1:1 onto its crate's CORE-ABI functions; nothing is
 //! added or reinterpreted here. The crates' own `FbStatus` / `FbInfo` / `FbDisplay` types are
 //! flattened to `u32`s, which `lib.rs` const-asserts are identical across the crates.
@@ -94,14 +94,23 @@ macro_rules! impl_ffi {
         $(, v1_1 { display: $display:ident, frame_size: $frame_size:ident })?
         $(, v1_2 { screens: $screens:ident, set_touch: $set_touch:ident, set_lid: $set_lid:ident })?
         $(, axes { set_axes: $set_axes:ident })?
-        $(, v1_3 {
-            create_disc: $create_disc:ident, set_disc: $set_disc:ident, disc_id: $disc_id:ident,
+        $(, pads {
             set_pad: $set_pad:ident, pad_analog: $pad_analog:ident,
             rumble: $rumble:ident,
             card_size: $card_size:ident, card_read: $card_read:ident, card_write: $card_write:ident,
             card_dirty: $card_dirty:ident, card_insert: $card_insert:ident
         })?
+        $(, v1_3 { create_disc: $create_disc:ident, set_disc: $set_disc:ident, disc_id: $disc_id:ident })?
     ) => {
+        $(
+            impl_pads!(
+                $ty, $krate,
+                set_pad: $set_pad, pad_analog: $pad_analog, rumble: $rumble,
+                card_size: $card_size, card_read: $card_read, card_write: $card_write,
+                card_dirty: $card_dirty, card_insert: $card_insert
+            );
+        )?
+
         pub struct $ty;
 
         #[allow(unused_unsafe)] // some crates declare these `unsafe extern`, some not
@@ -255,6 +264,23 @@ macro_rules! impl_ffi {
                     buf.truncate(n.min(buf.len() - 1));
                     String::from_utf8_lossy(&buf).into_owned()
                 }
+            }
+        )?
+    };
+}
+
+/// The `pads { .. }` half of [`impl_ffi!`]'s v1.3 (a separate macro arm would need the type's
+/// whole call list again).
+macro_rules! impl_pads {
+    (
+        $ty:ident, $krate:ident,
+        set_pad: $set_pad:ident, pad_analog: $pad_analog:ident,
+        rumble: $rumble:ident,
+        card_size: $card_size:ident, card_read: $card_read:ident, card_write: $card_write:ident,
+        card_dirty: $card_dirty:ident, card_insert: $card_insert:ident
+    ) => {
+            #[allow(unused_unsafe)]
+            impl FfiPads for $ty {
                 unsafe fn set_pad(core: Handle, port: u32, kind: u32) {
                     unsafe { $krate::$set_pad(core.cast(), port, kind) }
                 }
@@ -286,7 +312,6 @@ macro_rules! impl_ffi {
                     unsafe { $krate::$card_insert(core.cast(), slot, inserted) }
                 }
             }
-        )?
     };
 }
 
@@ -300,26 +325,35 @@ pub trait FfiAxes: Ffi {
     unsafe fn set_axes(core: Handle, port: u32, axes: &[i16]);
 }
 
-/// CORE-ABI v1.3 (Fig): discs read through callbacks, memory-card slots, pads and analog sticks.
+/// CORE-ABI v1.3 (Fig): discs read through callbacks, on top of [`FfiPads`].
 ///
 /// # Safety
 /// As for [`Ffi`]. A [`DiscSet`] handed to `create_disc` / `set_disc` must outlive its use by the
 /// core (v1.3 §4): until `destroy`, until a later `set_disc` that replaces it returns `OK`, and
 /// not at all after the call that was given it fails.
-pub trait FfiV13: FfiAxes {
+pub trait FfiV13: FfiPads {
     /// `fb_<x>_create_disc`: boots the disc. On `Err` the core kept nothing of `disc`.
     unsafe fn create_disc(disc: &DiscSet) -> Result<Handle, Status>;
     /// `fb_<x>_set_disc`; `None` opens the lid and leaves the drive empty.
     unsafe fn set_disc(core: Handle, disc: Option<&DiscSet>) -> Status;
     /// The boot file's name ("SCUS_941.63"), "" for none.
     unsafe fn disc_id(core: Handle) -> String;
+}
+
+/// CORE-ABI v1.3's pads, rumble and memory-card slots, which a cartridge core can carry without
+/// discs (Fig's memory cards; Starfruit's Controller Paks, slot = port).
+///
+/// # Safety
+/// As for [`Ffi`].
+pub trait FfiPads: FfiAxes {
     /// `FbPadKind` as u32: 0 none, 1 digital, 2 DualShock.
     unsafe fn set_pad(core: Handle, port: u32, kind: u32);
     unsafe fn pad_analog(core: Handle, port: u32) -> bool;
     /// The small motor (0 or 255) and the large one (0-255) after the last frame.
     unsafe fn rumble(core: Handle, port: u32) -> [u8; 2];
     unsafe fn card_size(core: Handle, slot: u32) -> usize;
-    /// The whole card (empty when none is inserted); clears its dirty flag.
+    /// The whole card (empty when none is inserted, on Fig; Starfruit's Controller Paks read
+    /// whether or not they are plugged in); clears its dirty flag.
     unsafe fn card_read(core: Handle, slot: u32) -> Vec<u8>;
     unsafe fn card_write(core: Handle, slot: u32, data: &[u8]) -> Status;
     unsafe fn card_dirty(core: Handle, slot: u32) -> bool;
@@ -415,13 +449,13 @@ impl_ffi!(
     buffer_free: fb_fig_buffer_free,
     v1_1 { display: fb_fig_display, frame_size: fb_fig_frame_size },
     axes { set_axes: fb_fig_set_axes },
-    v1_3 {
-        create_disc: fb_fig_create_disc, set_disc: fb_fig_set_disc, disc_id: fb_fig_disc_id,
+    pads {
         set_pad: fb_fig_set_pad, pad_analog: fb_fig_pad_analog,
         rumble: fb_fig_rumble,
         card_size: fb_fig_card_size, card_read: fb_fig_card_read, card_write: fb_fig_card_write,
         card_dirty: fb_fig_card_dirty, card_insert: fb_fig_card_insert
-    }
+    },
+    v1_3 { create_disc: fb_fig_create_disc, set_disc: fb_fig_set_disc, disc_id: fb_fig_disc_id }
 );
 
 impl_ffi!(
@@ -706,4 +740,54 @@ pub unsafe fn snes_cart_chip(core: Handle) -> String {
         return String::new();
     }
     unsafe { CStr::from_ptr(p) }.to_string_lossy().into_owned()
+}
+
+impl_ffi!(
+    Starfruit, starfruit_ffi, minor: starfruit_ffi::fb_starfruit_abi_minor(),
+    abi_version: fb_starfruit_abi_version,
+    create: fb_starfruit_create, destroy: fb_starfruit_destroy, info: fb_starfruit_info,
+    reset: fb_starfruit_reset, run_frame: fb_starfruit_run_frame, framebuffer: fb_starfruit_framebuffer,
+    audio_read: fb_starfruit_audio_read, set_input: fb_starfruit_set_input,
+    sram_size: fb_starfruit_sram_size, sram_read: fb_starfruit_sram_read, sram_write: fb_starfruit_sram_write,
+    sram_dirty: fb_starfruit_sram_dirty,
+    state_save: fb_starfruit_state_save, state_load: fb_starfruit_state_load,
+    buffer_free: fb_starfruit_buffer_free,
+    v1_1 { display: fb_starfruit_display, frame_size: fb_starfruit_frame_size },
+    axes { set_axes: fb_starfruit_set_axes },
+    pads {
+        set_pad: fb_starfruit_set_pad, pad_analog: fb_starfruit_pad_analog,
+        rumble: fb_starfruit_rumble,
+        card_size: fb_starfruit_card_size, card_read: fb_starfruit_card_read,
+        card_write: fb_starfruit_card_write, card_dirty: fb_starfruit_card_dirty,
+        card_insert: fb_starfruit_card_insert
+    }
+);
+
+/// v1.5 `fb_starfruit_set_pak`: 0 none, 1 Controller Pak, 2 Rumble Pak, in controller `port`. A
+/// host input; a port above 3 or another kind does nothing.
+///
+/// # Safety
+/// As for [`Ffi`].
+pub unsafe fn starfruit_set_pak(core: Handle, port: u32, kind: u32) {
+    #[allow(unused_unsafe)]
+    unsafe { starfruit_ffi::fb_starfruit_set_pak(core.cast(), port, kind) }
+}
+
+/// v1.5 `fb_starfruit_set_expansion`: the Expansion Pak, a power-on setting (at once before the
+/// first frame, else at the next reset).
+///
+/// # Safety
+/// As for [`Ffi`].
+pub unsafe fn starfruit_set_expansion(core: Handle, on: bool) -> Status {
+    #[allow(unused_unsafe)]
+    unsafe { starfruit_ffi::fb_starfruit_set_expansion(core.cast(), on) as Status }
+}
+
+/// v1.5 `fb_starfruit_game_id` ("" for a NULL core): the desktop's save stem.
+///
+/// # Safety
+/// As for [`Ffi`].
+pub unsafe fn starfruit_game_id(core: Handle) -> String {
+    #[allow(unused_unsafe)]
+    durian_string(|out, cap| unsafe { starfruit_ffi::fb_starfruit_game_id(core.cast(), out, cap) })
 }

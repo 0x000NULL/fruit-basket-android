@@ -151,6 +151,8 @@ abstract class CopyTestRoms : DefaultTask() {
                     "md/*.md", "md/LICENSE-plum",
                     // Kumquat: the PSP test program and its notices.
                     "psp/*.pbp", "psp/kumquat-hello.NOTICE.txt", "psp/LICENSE-kumquat",
+                    // Starfruit: the N64 test ROM and its licence.
+                    "n64/*.z64", "n64/LICENSE-starfruit",
                 )
             })
             into(outputDir.dir("test-roms"))

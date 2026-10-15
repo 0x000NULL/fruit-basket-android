@@ -244,6 +244,7 @@ dependencies = [
  "pear-ffi",
  "plum-ffi",
  "snes-ffi",
+ "starfruit-ffi",
 ]
 
 [[package]]
@@ -822,6 +823,23 @@ version = "0.3.1"
 source = "git+https://github.com/0x000NULL/mulberry?rev=53fe9bcb963cde06715880afcf90e4f768616e98#53fe9bcb963cde06715880afcf90e4f768616e98"
 dependencies = [
  "snes-core",
+]
+
+[[package]]
+name = "starfruit-core"
+version = "1.0.0"
+source = "git+https://github.com/0x000NULL/starfruit?rev=8ab3a1bd0eb6de08150919759aa7982769c08e08#8ab3a1bd0eb6de08150919759aa7982769c08e08"
+dependencies = [
+ "bincode",
+ "serde",
+]
+
+[[package]]
+name = "starfruit-ffi"
+version = "1.0.0"
+source = "git+https://github.com/0x000NULL/starfruit?rev=8ab3a1bd0eb6de08150919759aa7982769c08e08#8ab3a1bd0eb6de08150919759aa7982769c08e08"
+dependencies = [
+ "starfruit-core",
 ]
 
 [[package]]

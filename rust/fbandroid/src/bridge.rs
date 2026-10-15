@@ -357,7 +357,7 @@ pub mod pear {
 
 pub mod fig {
     use crate::disc::DiscSet;
-    use crate::ffi::{FfiAxes, FfiV13};
+    use crate::ffi::{FfiAxes, FfiPads, FfiV13};
     use jni::objects::JShortArray;
 
     jni_core!(ffi::Fig, "net.ethanaldrich.fruitbasket.core.FigNative");
@@ -812,6 +812,77 @@ pub mod kumquat {
             Ok(())
         })
         .resolve::<ThrowRuntimeExAndDefault>()
+    }
+}
+
+pub mod starfruit {
+    use crate::ffi::{FfiAxes, FfiPads};
+    use jni::objects::JShortArray;
+
+    jni_core!(ffi::Starfruit, "net.ethanaldrich.fruitbasket.core.StarfruitNative");
+
+    /// The stick (left X, left Y) and the C buttons past half deflection (right X, right Y).
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.StarfruitNative")]
+    pub fn set_axes<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, port: jint, axes: JShortArray<'c>) {
+        env.with_env(|env| -> jni::errors::Result<()> {
+            let mut v = vec![0i16; axes.len(env)?.min(4)];
+            axes.get_region(env, 0, &mut v)?;
+            unsafe { ffi::Starfruit::set_axes(handle(h), port as u32, &v) };
+            Ok(())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    /// v1.5 `set_pak`: 0 none, 1 Controller Pak, 2 Rumble Pak.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.StarfruitNative")]
+    pub fn set_pak<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, port: jint, kind: jint) {
+        unsafe { ffi::starfruit_set_pak(handle(h), port as u32, kind as u32) }
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.StarfruitNative")]
+    pub fn set_expansion<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, on: jboolean) -> jint {
+        unsafe { ffi::starfruit_set_expansion(handle(h), on) as jint }
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.StarfruitNative")]
+    pub fn game_id<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong) -> JString<'c> {
+        env.with_env(|env| -> jni::errors::Result<JString<'c>> {
+            JString::from_str(env, unsafe { ffi::starfruit_game_id(handle(h)) })
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    /// The Rumble Pak's motor (0 or 255) into `out[0]`; `out[1]` is always 0.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.StarfruitNative")]
+    pub fn rumble<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, port: jint, out: JIntArray<'c>) {
+        env.with_env(|env| -> jni::errors::Result<()> {
+            let r = unsafe { ffi::Starfruit::rumble(handle(h), port as u32) };
+            out.set_region(env, 0, &[r[0] as jint, r[1] as jint])
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    /// Controller `slot`'s Controller Pak, 32768 bytes, plugged in or not.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.StarfruitNative")]
+    pub fn card_read<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, slot: jint) -> JByteArray<'c> {
+        env.with_env(|env| -> jni::errors::Result<JByteArray<'c>> {
+            env.byte_array_from_slice(&unsafe { ffi::Starfruit::card_read(handle(h), slot as u32) })
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.StarfruitNative")]
+    pub fn card_write<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, slot: jint, data: JByteArray<'c>) -> jint {
+        env.with_env(|env| -> jni::errors::Result<jint> {
+            let data = bytes(env, &data)?;
+            Ok(unsafe { ffi::Starfruit::card_write(handle(h), slot as u32, &data) } as jint)
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.StarfruitNative")]
+    pub fn card_dirty<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, slot: jint) -> jboolean {
+        unsafe { ffi::Starfruit::card_dirty(handle(h), slot as u32) }
     }
 }
 

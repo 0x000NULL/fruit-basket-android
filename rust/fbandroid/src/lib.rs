@@ -1,7 +1,7 @@
 //! fbandroid: the one Rust cdylib the Android app loads (`libfbandroid.so`).
 //!
 //! The Android twin of `fruit-basket-ios/rust/fbcore`. It links `gba-ffi`, `nes-ffi` (CORE-ABI
-//! v1.0), `olive-ffi`, `snes-ffi` (v1.1), `pear-ffi` (v1.2), `fig-ffi` and `coconut-ffi` (v1.3) `kiwi-ffi` and `cherry-ffi` (v1.1 + extras) `durian-ffi` (v1.4), `plum-ffi` (v1.3, the 4:3 flag) and `kumquat-ffi` (v1.6) as rlibs and exposes them to Kotlin through JNI
+//! v1.0), `olive-ffi`, `snes-ffi` (v1.1), `pear-ffi` (v1.2), `fig-ffi` and `coconut-ffi` (v1.3) `kiwi-ffi` and `cherry-ffi` (v1.1 + extras) `durian-ffi` (v1.4), `plum-ffi` (v1.3, the 4:3 flag), `kumquat-ffi` (v1.6) and `starfruit-ffi` (v1.5) as rlibs and exposes them to Kotlin through JNI
 //! (`jni` 0.22). Kotlin never sees the C ABI; each `Java_*` function here maps onto one
 //! `fb_<x>_*` call.
 
@@ -27,6 +27,7 @@ pub use olive_ffi;
 pub use pear_ffi;
 pub use plum_ffi;
 pub use snes_ffi;
+pub use starfruit_ffi;
 
 #[allow(dead_code)] // build.rs writes a version string for every known core, linked or not
 mod versions {
@@ -115,8 +116,8 @@ macro_rules! assert_v1_3_types {
     };
 }
 
-assert_v1_types!(gba_ffi, nes_ffi, olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi, durian_ffi, plum_ffi, kumquat_ffi);
-assert_v1_1_types!(olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi, durian_ffi, plum_ffi, kumquat_ffi);
+assert_v1_types!(gba_ffi, nes_ffi, olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi, durian_ffi, plum_ffi, kumquat_ffi, starfruit_ffi);
+assert_v1_1_types!(olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi, durian_ffi, plum_ffi, kumquat_ffi, starfruit_ffi);
 assert_v1_2_types!(pear_ffi);
 assert_v1_3_types!(fig_ffi);
 // Coconut takes only the 4:3 flag and set_axes from v1.3 (no FbFile, no pad kinds).
@@ -148,6 +149,17 @@ const _: () = {
     assert!(offset_of!(kumquat_ffi::FbFile, size) == 8);
     assert!(offset_of!(kumquat_ffi::FbFile, ctx) == 16);
     assert!(offset_of!(kumquat_ffi::FbFile, read) == 24);
+};
+
+// Starfruit (v1.5) takes the 4:3 flag, set_axes, the pad kinds, rumble and the card calls from
+// v1.3 (no FbFile: a cartridge is one buffer).
+const _: () = {
+    use std::mem::size_of;
+    assert!(starfruit_ffi::FB_DISPLAY_ASPECT_4_3 == 2);
+    assert!(size_of::<starfruit_ffi::FbPadKind>() == size_of::<u32>());
+    assert!(starfruit_ffi::FbPadKind::PadNone as u32 == 0);
+    assert!(starfruit_ffi::FbPadKind::PadDigital as u32 == 1);
+    assert!(starfruit_ffi::FbPadKind::PadDualshock as u32 == 2);
 };
 
 /// fbandroid's own ABI version, the same number as fbcore's. Bumped together with CORE-ABI.
@@ -190,6 +202,9 @@ pub fn plum_version() -> &'static str {
 }
 pub fn kumquat_version() -> &'static str {
     versions::KUMQUAT_FFI.trim_end_matches('\0')
+}
+pub fn starfruit_version() -> &'static str {
+    versions::STARFRUIT_FFI.trim_end_matches('\0')
 }
 
 // ---- JNI: net.ethanaldrich.fruitbasket.core.NativeBuild ----------------------------------
@@ -306,6 +321,14 @@ pub extern "system" fn Java_net_ethanaldrich_fruitbasket_core_NativeBuild_kumqua
     version_string(env, kumquat_version())
 }
 
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_ethanaldrich_fruitbasket_core_NativeBuild_starfruitVersion<'c>(
+    env: EnvUnowned<'c>,
+    _class: JClass<'c>,
+) -> JString<'c> {
+    version_string(env, starfruit_version())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -314,7 +337,7 @@ mod tests {
 
     #[test]
     fn versions_name_the_pinned_revs() {
-        for v in [gba_version(), nes_version(), gb_version(), snes_version(), pear_version(), fig_version(), coconut_version(), kiwi_version(), cherry_version(), durian_version(), plum_version(), kumquat_version()] {
+        for v in [gba_version(), nes_version(), gb_version(), snes_version(), pear_version(), fig_version(), coconut_version(), kiwi_version(), cherry_version(), durian_version(), plum_version(), kumquat_version(), starfruit_version()] {
             // All are pinned by git rev, so all carry "+<short sha>".
             assert!(v.contains('+'), "{v}");
             assert!(!v.contains('\0'), "{v:?}");
@@ -331,6 +354,7 @@ mod tests {
         assert_eq!(durian_version(), "1.0.0+aba5862");
         assert_eq!(plum_version(), "1.0.0+8731c2e");
         assert_eq!(kumquat_version(), "1.0.0+b82dc14");
+        assert_eq!(starfruit_version(), "1.0.0+d31cb51");
     }
 
     #[test]
@@ -358,6 +382,8 @@ mod tests {
         assert_eq!(plum_ffi::fb_plum_abi_minor(), 3);
         assert_eq!(kumquat_ffi::fb_kumquat_abi_version(), ABI_VERSION);
         assert_eq!(kumquat_ffi::fb_kumquat_abi_minor(), 6);
+        assert_eq!(starfruit_ffi::fb_starfruit_abi_version(), ABI_VERSION);
+        assert_eq!(starfruit_ffi::fb_starfruit_abi_minor(), 5);
     }
 
     #[test]
@@ -423,6 +449,12 @@ mod tests {
             let k = kumquat_ffi::fb_kumquat_create(rom.as_ptr(), rom.len(), ptr::null(), 0, &mut st);
             assert!(k.is_null());
             assert_eq!(st, kumquat_ffi::FbStatus::ErrRom);
+
+            // Starfruit: no byte-order mark in the first word (CoreTests.swift's 4096 zeros).
+            let mut st = starfruit_ffi::FbStatus::Ok;
+            let s = starfruit_ffi::fb_starfruit_create(rom.as_ptr(), rom.len(), ptr::null(), 0, &mut st);
+            assert!(s.is_null());
+            assert_eq!(st, starfruit_ffi::FbStatus::ErrRom);
         }
     }
 
@@ -473,6 +505,11 @@ mod tests {
             assert_eq!(kumquat_ffi::fb_kumquat_set_memstick(ptr::null_mut(), ptr::null()), kumquat_ffi::FbStatus::ErrArg);
             assert_eq!(kumquat_ffi::fb_kumquat_game_id(ptr::null(), ptr::null_mut(), 0), 0);
             kumquat_ffi::fb_kumquat_destroy(ptr::null_mut());
+            assert_eq!(starfruit_ffi::fb_starfruit_game_id(ptr::null(), ptr::null_mut(), 0), 0);
+            assert_eq!(starfruit_ffi::fb_starfruit_set_expansion(ptr::null_mut(), false), starfruit_ffi::FbStatus::ErrArg);
+            starfruit_ffi::fb_starfruit_set_pak(ptr::null_mut(), 0, 2);
+            assert_eq!(starfruit_ffi::fb_starfruit_card_size(ptr::null(), 0), 0);
+            starfruit_ffi::fb_starfruit_destroy(ptr::null_mut());
         }
     }
 }
