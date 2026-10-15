@@ -419,23 +419,29 @@ private fun CartridgeRow(session: PlaySession) {
 
 @Composable
 private fun Footer(session: PlaySession, quit: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // A gap between the link and the save line, which takes the rest of the row, right-aligned,
+    // and wraps there in the narrow landscape panel ("saves on the memory stick").
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s12.dp)) {
         LinkButton("Quit to library", quit, Modifier.tag("pause.quit"), onShelf = true)
-        Spacer(Modifier.weight(1f))
-        // Mulberry's Cartridge row already says "no battery save"; don't repeat it here.
-        if (session.hasBatterySave || session.fruit != Fruit.MULBERRY) {
-            TokenText(
-                when {
-                    // A PSP game saves to the memory stick, never to a .sav (UI-SPEC 20).
-                    session.fruit == Fruit.KUMQUAT -> "saves on the memory stick"
-                    session.hasBatterySave -> ".${session.fruit.saveExtension} written"
-                    else -> "no battery save"
-                },
-                TypeScale.dataS,
-                Ink.shelfMuted,
-            )
+        Box(Modifier.weight(1f).tag("pause.saveLine"), contentAlignment = Alignment.CenterEnd) {
+            // Mulberry's Cartridge row already says "no battery save"; don't repeat it here.
+            if (session.hasBatterySave || session.fruit != Fruit.MULBERRY) SaveLine(session)
         }
     }
+}
+
+@Composable
+private fun SaveLine(session: PlaySession) {
+    TokenText(
+        when {
+            // A PSP game saves to the memory stick, never to a .sav (UI-SPEC 20).
+            session.fruit == Fruit.KUMQUAT -> "saves on the memory stick"
+            session.hasBatterySave -> ".${session.fruit.saveExtension} written"
+            else -> "no battery save"
+        },
+        TypeScale.dataS,
+        Ink.shelfMuted,
+    )
 }
 
 /** Controls… (UI-SPEC 4.3): Turbo for NES, touch-control opacity and haptics. */
