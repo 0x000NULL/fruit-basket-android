@@ -73,6 +73,8 @@ class CoreTests {
         assertEquals("Plum takes the 4:3 flag from v1.3", 3, PlumNative.abiMinor())
         assertEquals(1, KumquatNative.abiVersion())
         assertEquals("Kumquat is a CORE-ABI v1.6 core", 6, KumquatNative.abiMinor())
+        assertEquals(1, StarfruitNative.abiVersion())
+        assertEquals("Starfruit is a CORE-ABI v1.5 core", 5, StarfruitNative.abiMinor())
         for (fruit in Fruit.entries) assertTrue(fruit.coreVersion, "+" in fruit.coreVersion)
     }
 
@@ -141,6 +143,7 @@ class CoreTests {
             DurianCore(rom("neo/durian-hello.neo")),
             PlumCore(rom("md/plum-hello.md")),
             KumquatCore(rom("psp/kumquat-hello.pbp")),
+            StarfruitCore(rom("n64/starfruit-hello.z64")),
         )) core.use {
             val warmUp = 10
             val frames = 120
@@ -174,6 +177,7 @@ class CoreTests {
             DurianCore(rom("neo/durian-hello.neo")),
             PlumCore(rom("md/plum-hello.md")),
             KumquatCore(rom("psp/kumquat-hello.pbp")),
+            StarfruitCore(rom("n64/starfruit-hello.z64")),
         )) core.use {
             run(it, 60)
             val state = it.saveState()
@@ -254,13 +258,15 @@ class CoreTests {
         assertCoreError(CoreError.ROM) { PlumCore(garbage) }
         // And Kumquat: neither a PBP nor an ELF.
         assertCoreError(CoreError.ROM) { KumquatCore(garbage) }
+        // And Starfruit: no byte-order mark in the first word.
+        assertCoreError(CoreError.ROM) { StarfruitCore(garbage) }
     }
 
     /** NULL handles through JNI are harmless (CORE-ABI: every function accepts NULL). */
     @Test
     fun nullHandleIsHarmless() {
         val ints = IntArray(7)
-        for (n in listOf(GbaNative, NesNative, GbNative, SnesNative, PearNative, CoconutNative, KiwiNative, CherryNative, DurianNative, PlumNative, KumquatNative)) {
+        for (n in listOf(GbaNative, NesNative, GbNative, SnesNative, PearNative, CoconutNative, KiwiNative, CherryNative, DurianNative, PlumNative, KumquatNative, StarfruitNative)) {
             assertEquals(CoreError.ARGUMENT.status, n.runFrame(0))
             assertEquals(0, n.sramSize(0))
             assertEquals(0, n.sramRead(0).size)

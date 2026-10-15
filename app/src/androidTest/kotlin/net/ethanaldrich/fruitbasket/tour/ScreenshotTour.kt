@@ -677,6 +677,66 @@ class ScreenshotTour {
         shot("96i-settings-memory-stick")
     }
 
+    /**
+     * Starfruit (N64, UI-SPEC 21): the Game sheet with its Pak fact, Settings… › Controller pak,
+     * the N64 overlay (the stick, the C buttons, Z), the stick held off-centre, Pause with no
+     * Aspect or rewind, landscape, the fruit library, and the frame queue's two-fruit footer.
+     */
+    @Test
+    fun starfruitTour() {
+        launch(seed = true)
+        waitFor("library.sortLink")
+
+        tapCover("starfruit-hello")
+        assertTrue("the Pak fact", compose.onAllNodesWithText("Controller Pak", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        shot("97a-starfruit-game-sheet")
+        tap("game.settings", expecting = "gameSettings.pak.controller")
+        node("gameSettings.pak.controller").performScrollTo()
+        settle(400)
+        shot("97b-starfruit-game-settings")
+        // Settings sits on the Game sheet: close the top one, and the Game sheet is back.
+        compose.onAllNodesWithTag("sheet.close", useUnmergedTree = true).onLast().performClick()
+        waitGone("gameSettings.pak.controller")
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.nub")
+        waitFor("overlay.cUp")
+        waitFor("overlay.l2")
+        settle(2000)
+        shot("97c-starfruit-portrait")
+
+        // The stick held up and left: the knob follows the finger.
+        node("overlay.nub").performTouchInput {
+            down(center)
+            moveBy(Offset(-width * 0.3f, -height * 0.25f))
+        }
+        settle(600)
+        shot("97d-starfruit-stick")
+        node("overlay.nub").performTouchInput { up() }
+
+        tap("play.pause", expecting = "pause.resume")
+        assertFalse("no Aspect row: every frame fills 4:3", exists("pause.aspect"))
+        assertFalse("no rewind for N64", exists("pause.rewind"))
+        shot("97e-starfruit-pause")
+        tap("pause.resume", expecting = "play.pause")
+
+        rotate(LANDSCAPE)
+        shot("97f-starfruit-landscape")
+        tap("overlay.pause", expecting = "pause.quit")
+        shot("97g-starfruit-pause-landscape")
+        quitToLibrary()
+
+        tap("tab.basket", expecting = "basket.fruit.starfruit")
+        node("basket.fruit.starfruit").performScrollTo()
+        tap("basket.fruit.starfruit", expecting = "fruitLibrary.back")
+        shot("97h-starfruit-library")
+        tap("fruitLibrary.back", expecting = "basket.fruit.starfruit")
+
+        tap("tab.settings", expecting = "settings.appearance")
+        node("settings.frameQueue").performScrollTo()
+        settle(400)
+        shot("97i-settings-frame-queue")
+    }
+
     /** Pause's lid button text ("Close lid" / "Open lid"). */
     private fun lidLabel(): String? =
         compose.onAllNodesWithText("lid", substring = true, ignoreCase = true, useUnmergedTree = true)
@@ -951,6 +1011,7 @@ class ScreenshotTour {
             "neo/durian-hello.zip" to "Durian",
             "md/plum-hello.md" to "Plum",
             "psp/kumquat-hello.pbp" to "Kumquat",
+            "n64/starfruit-hello.z64" to "Starfruit",
         )
     }
 }

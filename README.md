@@ -1,11 +1,12 @@
 # Fruit Basket for Android
 
-One Android app with twelve Fruit Basket emulators built in:
+One Android app with thirteen Fruit Basket emulators built in:
 
 | No. | Fruit | Plays |
 |--:|---|---|
 | 2 | **Strawberry** | Game Boy Advance |
 | 4 | **Fig** | PlayStation |
+| 5 | **Starfruit** | Nintendo 64 |
 | 7 | **Crabapple** | NES / Famicom |
 | 8 | **Mulberry** | Super Nintendo |
 | 9 | **Olive** | Game Boy / Game Boy Color |
@@ -26,7 +27,7 @@ Compose app. It ships no games: you add your own.
 the in-app updater. No Play Store. v0.7.0 added Kumquat (PSP) on the new frame queue and Fig
 v1.0.1. Releases: v0.1.0 (`bdcd88b`), v0.2.0 (`d4335eb`), v0.2.1 (`8af8b55`), v0.3.0
 (`f17826f`), v0.4.0 (`abcc9cf`), v0.5.0 (`13e8846`), v0.6.0 (`29ed7b0`), v0.7.0 (`9c4714b`); notes in
-[CHANGELOG.md](CHANGELOG.md). History, decisions and what's next: [docs/PLAN.md](docs/PLAN.md).
+[CHANGELOG.md](CHANGELOG.md). In progress: v0.8.0, Starfruit (N64), on branch `starfruit`. History, decisions and what's next: [docs/PLAN.md](docs/PLAN.md).
 How to build, test and release: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What it does
@@ -58,7 +59,7 @@ How to build, test and release: [CONTRIBUTING.md](CONTRIBUTING.md).
 | Path | What |
 |---|---|
 | `app/` | The Kotlin + Compose app, one package per iOS module (see CONTRIBUTING.md) |
-| `rust/fbandroid` | The JNI cdylib: the twelve core FFI crates by git rev, golden tests, `update.rs` |
+| `rust/fbandroid` | The JNI cdylib: the thirteen core FFI crates by git rev, golden tests, `update.rs` |
 | `rust/fbtools` | Host-only: throwaway minisign keys and signatures for the update tests |
 | `installstub/` | A code-free app the installer test installs; never shipped |
 | `scripts/` | Theme and icon generators, CI helpers, the screenshot tour, update-survival |

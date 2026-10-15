@@ -2,6 +2,26 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
+## v0.8.0 (2026-10-15)
+
+Starfruit, No. 5: the Nintendo 64, the thirteenth fruit in the basket.
+
+- **N64 games** as `.z64`, `.n64` or `.v64`, in any byte order, or a zip holding one. A game is
+  known by its header, so a `.z64` and a `.v64` of the same game share their saves, states,
+  cover and play time.
+- **Saves** sit beside the game, named for it as the desktop names them: the cartridge's save as
+  `<game>.sav` (it appears once the game first saves) and controller 1's Controller Pak as
+  `<game>.mpk`. Pause says which was written last.
+- **Game sheet › Settings… › Controller pak:** Controller Pak (the default), Rumble Pak or None,
+  from the next start. The Rumble Pak shakes the controller, or the phone when the controller
+  can't (with Settings › Play › Haptics on touch controls on); it stops at Pause.
+- **The N64's controls** on screen: the stick you drag, the C buttons, Z, L, R and Start. On a
+  controller the left stick is the stick and the right stick the C buttons; north and east are
+  C-Left and C-Down too, and either trigger is Z.
+- **Frame queue** (Settings › Play): N64 games run two frames ahead of the screen too, so heavy
+  scenes don't stutter. Fast forward 2×; no rewind. GoldenEye 007 runs slow in its heaviest
+  scenes on phones.
+
 ## v0.7.0 (2026-10-15)
 
 Kumquat, No. 14: the PlayStation Portable, the twelfth fruit in the basket.

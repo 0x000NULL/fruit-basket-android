@@ -54,6 +54,7 @@ class FruitPlayTest {
             Triple(Fruit.PLUM, "md/plum-hello.md", 320 to 224),
             // On the frame queue: the presenter publishes what the emulation thread made.
             Triple(Fruit.KUMQUAT, "psp/kumquat-hello.pbp", 480 to 272),
+            Triple(Fruit.STARFRUIT, "n64/starfruit-hello.z64", 320 to 237),
         )
         for ((fruit, path, size) in cases) session(path).use { s ->
             Thread.sleep(1500)
