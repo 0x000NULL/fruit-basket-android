@@ -21,11 +21,11 @@ It is the Android twin of Fruit Basket for iOS, ported from it file for file: th
 cores, linked in-process through one JNI library (`libfbandroid.so`), under a Kotlin + Jetpack
 Compose app. It ships no games: you add your own.
 
-**Status (2026-10-13):** **v0.6.0** is live on projects.ethanaldrich.net as a signed APK
+**Status (2026-10-15):** **v0.7.0** is live on projects.ethanaldrich.net as a signed APK
 (Android 10 or newer, arm64 phones; x86_64 for emulators), offered to earlier installs through
-the in-app updater. No Play Store. v0.6.0 added Coconut, Kiwi, Cherry, Durian and Plum.
-Releases: v0.1.0 (`bdcd88b`), v0.2.0 (`d4335eb`), v0.2.1 (`8af8b55`), v0.3.0 (`f17826f`),
-v0.4.0 (`abcc9cf`), v0.5.0 (`13e8846`), v0.6.0 (`29ed7b0`); notes in
+the in-app updater. No Play Store. v0.7.0 added Kumquat (PSP) on the new frame queue and Fig
+v1.0.1. Releases: v0.1.0 (`bdcd88b`), v0.2.0 (`d4335eb`), v0.2.1 (`8af8b55`), v0.3.0
+(`f17826f`), v0.4.0 (`abcc9cf`), v0.5.0 (`13e8846`), v0.6.0 (`29ed7b0`), v0.7.0 (`9c4714b`); notes in
 [CHANGELOG.md](CHANGELOG.md). History, decisions and what's next: [docs/PLAN.md](docs/PLAN.md).
 How to build, test and release: [CONTRIBUTING.md](CONTRIBUTING.md).
 
