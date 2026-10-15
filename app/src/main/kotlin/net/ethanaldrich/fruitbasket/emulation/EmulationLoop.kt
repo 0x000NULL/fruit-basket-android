@@ -87,6 +87,19 @@ class EmulationLoop(
 
     @Volatile private var running = false
 
+    /**
+     * Read on the core's thread right after each frame runs (Starfruit: `rumble(0)`), and carried
+     * with that frame through the queue (UI-SPEC 21). Set before [start].
+     */
+    var frameSignal: ((FruitCore) -> Boolean)? = null
+
+    /**
+     * Called on the vsync thread when the presented frame's signal changes (with the queue off,
+     * the frame just run's).
+     */
+    @Volatile var onSignal: ((Boolean) -> Unit)? = null
+    private var shownSignal = false
+
     /** Called on the core's thread after a core error (the core is poisoned after FB_ERR_PANIC). */
     @Volatile var onError: ((CoreError) -> Unit)? = null
 
@@ -280,6 +293,7 @@ class EmulationLoop(
             // In fast-forward only every other frame's audio is kept.
             drainAudio(keep = !f.ff || i % 2 == 0)
         }
+        frameSignal?.let { showSignal(it(core)) }
         republish()
         // Cap latency at ~100 ms if the device fell behind.
         audio.trim(AudioOutput.SAMPLE_RATE / 10)
@@ -310,7 +324,15 @@ class EmulationLoop(
     private fun showAndPlay(queue: FrameQueue, frame: QueuedFrame, keepAudio: Boolean) {
         frames.publish(frame.pixels, frame.width, frame.height)
         if (keepAudio && frame.audioFrames > 0) audio.write(frame.audio, frame.audioFrames)
+        if (frameSignal != null) showSignal(frame.signal)
         queue.recycle(frame)
+    }
+
+    /** Vsync thread: tells [onSignal] when the shown frame's signal changes. */
+    private fun showSignal(on: Boolean) {
+        if (on == shownSignal) return
+        shownSignal = on
+        onSignal?.invoke(on)
     }
 
     // ---- Queue mode: the emulation thread ----
@@ -340,6 +362,7 @@ class EmulationLoop(
                 queue.giveBack(frame)
                 continue
             }
+            frame.signal = frameSignal?.invoke(core) ?: false
             val (w, h) = core.frameSize
             frame.setPicture(core.framebuffer(), w, h)
             while (true) {

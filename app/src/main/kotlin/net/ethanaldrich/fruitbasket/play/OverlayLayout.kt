@@ -26,8 +26,9 @@ sealed interface OverlayControl {
     data object Rewind : OverlayControl
 
     /**
-     * Kumquat's analog nub (UI-SPEC 20): a virtual stick. A touch that starts on it stays bound
-     * to it; its offset from the centre, clamped to the circle, is the left stick.
+     * Kumquat's analog nub (UI-SPEC 20), Starfruit's stick (21): a virtual stick. A touch that
+     * starts on it stays bound to it; its offset from the centre, clamped to the circle, is the
+     * left stick.
      */
     data object Stick : OverlayControl
 
@@ -46,7 +47,13 @@ sealed interface OverlayControl {
     val accessibilityName: String
         get() = when (this) {
             Dpad -> "D-pad"
-            is Button -> buttonName(bit).replaceFirstChar { it.uppercase() }
+            is Button -> when (bit) {
+                InputMask.C_UP -> "C up"
+                InputMask.C_DOWN -> "C down"
+                InputMask.C_LEFT -> "C left"
+                InputMask.C_RIGHT -> "C right"
+                else -> buttonName(bit).replaceFirstChar { it.uppercase() }
+            }
             is Turbo -> "Turbo ${buttonName(bit).uppercase()}"
             Pause -> "Pause"
             FastForward -> "Fast forward"
@@ -74,6 +81,10 @@ sealed interface OverlayControl {
             InputMask.L3 -> "l3"
             InputMask.R3 -> "r3"
             InputMask.ANALOG -> "analog"
+            InputMask.C_UP -> "cUp"
+            InputMask.C_DOWN -> "cDown"
+            InputMask.C_LEFT -> "cLeft"
+            InputMask.C_RIGHT -> "cRight"
             else -> "mask${bit.raw}"
         }
     }
@@ -239,6 +250,7 @@ data class OverlayLayout(
                 Fruit.DURIAN -> if (landscape) durianLandscape(width, height, safe, aes) else durianPortrait(width, height, safe, aes)
                 Fruit.PLUM -> if (landscape) plumLandscape(width, height, safe, sixButton) else plumPortrait(width, height, safe, sixButton)
                 Fruit.KUMQUAT -> if (landscape) kumquatLandscape(width, height, safe) else kumquatPortrait(width, height, safe)
+                Fruit.STARFRUIT -> if (landscape) starfruitLandscape(width, height, safe) else starfruitPortrait(width, height, safe)
             }
         }
 
@@ -824,6 +836,84 @@ data class OverlayLayout(
                     button(InputMask.START, r - 56, bottomRow, 56f, 36f, OverlayShape.RECT, "Start"),
                 ),
                 reservedBottom = 0f,
+            )
+        }
+
+        /**
+         * Starfruit (N64) portrait (UI-SPEC 21), from the top, 440 dp above the safe-area bottom: L
+         * and R (88x44) at the top corners, Z (88x44) under L; the d-pad (120) at left 20 with the
+         * stick (128) under it, centred on it; the C buttons (a 132 diamond of 44 keys) at right 16,
+         * level with the d-pad, and under them B (52) up and left of A (64), as on the pad; Start
+         * (72x36) centred along the bottom. A is bit B (south) and B is bit Y (west), by position.
+         */
+        private fun starfruitPortrait(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val sb = h - safe.bottom
+            val l = safe.leading + 20
+            val r = w - safe.trailing - 16
+            val topY = sb - 440
+            val pad = Box(l, topY + 104, 120f, 120f)
+            val c = Box(r - 132, pad.midY - 66, 132f, 132f)
+            val a = Box(r - 64, c.maxY + 20, 64f, 64f)
+            val b = Box(a.minX - 8 - 52, c.maxY + 8, 52f, 52f)
+            return OverlayLayout(
+                listOf(
+                    button(InputMask.L, l, topY, 88f, 44f, OverlayShape.SHOULDER_LEFT, "L"),
+                    button(InputMask.R, w - safe.trailing - 20 - 88, topY, 88f, 44f, OverlayShape.SHOULDER_RIGHT, "R"),
+                    button(InputMask.L2, l, topY + 44 + 8, 88f, 44f, OverlayShape.SHOULDER_LEFT, "Z"),
+                    item(OverlayControl.Dpad, pad.x, pad.y, pad.width, pad.height, OverlayShape.CROSS, ""),
+                    item(OverlayControl.Stick, pad.midX - 64, pad.maxY + 8, 128f, 128f, OverlayShape.STICK, ""),
+                ) + cButtons(c, 44f) + listOf(
+                    OverlayItem(OverlayControl.Button(InputMask.Y), b, OverlayShape.CIRCLE, "B"),
+                    OverlayItem(OverlayControl.Button(InputMask.B), a, OverlayShape.CIRCLE, "A"),
+                    button(InputMask.START, w / 2 - 36, sb - 36 - 12, 72f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 440f + 8,
+            )
+        }
+
+        /**
+         * Starfruit (N64) landscape (UI-SPEC 21): Pause + FF top left; L and Z (72x36) side by side
+         * below them, R (72x36) at right; the d-pad (100) under L and the stick (108) under it; the
+         * C diamond (112, 36 keys) under R with B (44) and A (56) under it; Start (64x32) bottom
+         * right. Inside the symmetric inset and at most 150 dp in from it, so the 4:3 picture fits
+         * between the controls.
+         */
+        private fun starfruitLandscape(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 12f)
+            val l = i
+            val r = w - i
+            val bottomRow = h - maxOf(safe.bottom, 8f) - 32 - 6
+            val stick = Box(l, 112f + 100 + 8, 108f, 108f)
+            val c = Box(r - 112, 112f, 112f, 112f)
+            val a = Box(r - 56, c.maxY + 10, 56f, 56f)
+            val b = Box(a.minX - 6 - 44, c.maxY + 4, 44f, 44f)
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Pause, l, 16f, 44f, 44f, OverlayShape.RECT, "Pause"),
+                    item(OverlayControl.FastForward, l + 44 + 8, 16f, 44f, 44f, OverlayShape.RECT, "FF"),
+                    button(InputMask.L, l, 68f, 72f, 36f, OverlayShape.SHOULDER_LEFT, "L"),
+                    button(InputMask.L2, l + 72 + 6, 68f, 72f, 36f, OverlayShape.RECT, "Z"),
+                    button(InputMask.R, r - 72, 68f, 72f, 36f, OverlayShape.SHOULDER_RIGHT, "R"),
+                    item(OverlayControl.Dpad, stick.midX - 50, 112f, 100f, 100f, OverlayShape.CROSS, ""),
+                    OverlayItem(OverlayControl.Stick, stick, OverlayShape.STICK, ""),
+                ) + cButtons(c, 36f) + listOf(
+                    OverlayItem(OverlayControl.Button(InputMask.Y), b, OverlayShape.CIRCLE, "B"),
+                    OverlayItem(OverlayControl.Button(InputMask.B), a, OverlayShape.CIRCLE, "A"),
+                    button(InputMask.START, r - 64, bottomRow, 64f, 32f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 0f,
+            )
+        }
+
+        /** The N64's C buttons as a diamond: C-Up north, C-Right east, C-Down south, C-Left west. */
+        private fun cButtons(box: Box, d: Float): List<OverlayItem> {
+            val midX = box.midX - d / 2
+            val midY = box.midY - d / 2
+            return listOf(
+                button(InputMask.C_UP, midX, box.minY, d, d, OverlayShape.CIRCLE, "▲"),
+                button(InputMask.C_RIGHT, box.maxX - d, midY, d, d, OverlayShape.CIRCLE, "▶"),
+                button(InputMask.C_DOWN, midX, box.maxY - d, d, d, OverlayShape.CIRCLE, "▼"),
+                button(InputMask.C_LEFT, box.minX, midY, d, d, OverlayShape.CIRCLE, "◀"),
             )
         }
 

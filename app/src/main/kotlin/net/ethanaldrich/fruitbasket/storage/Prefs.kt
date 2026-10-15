@@ -1,5 +1,6 @@
 package net.ethanaldrich.fruitbasket.storage
 
+import net.ethanaldrich.fruitbasket.core.N64Pak
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
@@ -67,6 +68,7 @@ class Prefs(private val sp: SharedPreferences) {
         fun scaleModeKey(relativePath: String) = "scaleMode.$relativePath"
         fun cheatsKey(relativePath: String) = "cheats.$relativePath"
         fun sixButtonKey(relativePath: String) = "kiwiSixButton.$relativePath"
+        fun n64PakKey(relativePath: String) = "starfruitPak.$relativePath"
         fun durianMachineKey(relativePath: String) = "durianMachine.$relativePath"
         fun durianGameIdKey(relativePath: String) = "durianGameId.$relativePath"
         fun paletteKey(relativePath: String) = "dmgPalette.$relativePath"
@@ -181,6 +183,11 @@ class Prefs(private val sp: SharedPreferences) {
 
     fun setSixButton(relativePath: String, on: Boolean) = write { putBoolean(sixButtonKey(relativePath), on) }
 
+    /** Starfruit: the pak in controller 1 (Game sheet › Settings… › Controller pak; applied at the next start). */
+    fun n64Pak(relativePath: String): N64Pak = N64Pak.of(sp.getString(n64PakKey(relativePath), null))
+
+    fun setN64Pak(relativePath: String, pak: N64Pak) = write { putString(n64PakKey(relativePath), pak.key) }
+
     /** Pear: how landscape shows the two DS screens (Pause › Screens in landscape), for every DS game. */
     var landscapeScreens: ScreenArrangement
         get() = ScreenArrangement.landscape(sp.getString(PEAR_LANDSCAPE_SCREENS, null))
@@ -216,7 +223,7 @@ class Prefs(private val sp: SharedPreferences) {
         set(value) = write { putBoolean(CONTROL_HAPTICS, value) }
 
     /**
-     * The frame queue for the fruits that opt in (Kumquat): on, they run two frames ahead of the
+     * The frame queue for the fruits that opt in (Kumquat, Starfruit): on, they run two frames ahead of the
      * screen; off, lockstep for the lowest input lag. Applies from the next game started.
      */
     var frameQueue: Boolean

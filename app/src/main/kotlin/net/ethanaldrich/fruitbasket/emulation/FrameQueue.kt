@@ -15,6 +15,9 @@ class QueuedFrame internal constructor(capacityBytes: Int) {
     var height = 0
         private set
 
+    /** The loop's per-frame signal (Starfruit: the Rumble Pak's motor), read right after the frame ran. */
+    var signal = false
+
     /** Interleaved stereo; the first [audioFrames] frames are this frame's sound. */
     var audio = ShortArray(2 * 1024)
         private set

@@ -108,7 +108,6 @@ fun FirstRunScreen(launcher: GameLauncher, ui: LauncherUi) {
 
 /** Fruits not in the app yet, shown as "Still growing" in the Basket (UI-SPEC 3.5). No Pomegranate. */
 enum class GrowingFruit(val title: String, val console: String, val icon: Int) {
-    STARFRUIT("Starfruit", "N64", R.drawable.icon_starfruit),
     MANGOSTEEN("Mangosteen", "GameCube", R.drawable.icon_mangosteen),
 }
 
@@ -407,6 +406,7 @@ private fun savesFact(fruit: Fruit): String = when (fruit) {
     Fruit.FIG -> "Memory card 1 sits beside the game as .mcd."
     Fruit.COCONUT -> "A 2600 cartridge keeps no saves; save states still work."
     Fruit.KUMQUAT -> "Games save to the memory stick, one folder for every PSP game; Settings › Storage exports it."
+    Fruit.STARFRUIT -> "The cartridge's save sits beside the game as .sav, the Controller Pak as .mpk."
     else -> "Battery saves sit beside the game as .${fruit.saveExtension}."
 }
 
@@ -428,6 +428,8 @@ private fun EmptyFacts(fruit: Fruit) {
                 "Add a disc's .cue with its .bin files, an .iso, a zip, or a game's folder (with a folder per disc); they're copied into Fruit Basket."
             } else if (fruit == Fruit.KUMQUAT) {
                 "Add .iso, .cso or .chd images, .pbp or .elf homebrew, or a zip holding one; they're copied into Fruit Basket. Kumquat plays decrypted games only."
+            } else if (fruit == Fruit.STARFRUIT) {
+                "Add .z64, .n64 or .v64 files, in any byte order, or a zip holding one; they're copied into Fruit Basket."
             } else if (fruit == Fruit.DURIAN) {
                 "Add MAME-style .zip sets (with a clone's parent zip too) or .neo files; zips are kept whole. No BIOS needed."
             } else {

@@ -478,3 +478,43 @@ object KumquatNative : NativeCore {
     /** The nub: left X, left Y (-32768..32767, Y positive down); the right stick is ignored. */
     external fun setAxes(handle: Long, port: Int, axes: ShortArray)
 }
+
+/** Starfruit (Nintendo 64), `fb_starfruit_*`, CORE-ABI v1.5. */
+object StarfruitNative : NativeCore {
+    init { NativeLib.ensureLoaded() }
+
+    external override fun abiVersion(): Int
+    external override fun abiMinor(): Int
+    external override fun create(rom: ByteArray, bios: ByteArray?, status: IntArray): Long
+    external override fun destroy(handle: Long)
+    external override fun info(handle: Long, out: IntArray)
+    external override fun display(handle: Long, out: IntArray)
+    external override fun frameSize(handle: Long, out: IntArray)
+    external override fun reset(handle: Long): Int
+    external override fun runFrame(handle: Long): Int
+    external override fun copyFramebuffer(handle: Long, dst: ByteBuffer): Int
+    external override fun audioRead(handle: Long, out: ShortArray, maxFrames: Int): Int
+    external override fun setInput(handle: Long, port: Int, mask: Int)
+    external override fun sramSize(handle: Long): Int
+    external override fun sramRead(handle: Long): ByteArray
+    external override fun sramWrite(handle: Long, data: ByteArray): Int
+    external override fun sramDirty(handle: Long): Boolean
+    external override fun stateSave(handle: Long, status: IntArray): ByteArray?
+    external override fun stateLoad(handle: Long, data: ByteArray): Int
+
+    /** The stick (left X, left Y) and the C buttons past half deflection (right X, right Y). */
+    external fun setAxes(handle: Long, port: Int, axes: ShortArray)
+
+    /** v1.5 `set_pak`: 0 none, 1 Controller Pak, 2 Rumble Pak. */
+    external fun setPak(handle: Long, port: Int, kind: Int)
+    external fun setExpansion(handle: Long, on: Boolean): Int
+    external fun gameId(handle: Long): String
+
+    /** The Rumble Pak's motor (0 or 255) into `out[0]`; `out[1]` is always 0. */
+    external fun rumble(handle: Long, port: Int, out: IntArray)
+
+    /** Controller `slot`'s Controller Pak (32768 bytes, plugged in or not); clears its dirty flag. */
+    external fun cardRead(handle: Long, slot: Int): ByteArray
+    external fun cardWrite(handle: Long, slot: Int, data: ByteArray): Int
+    external fun cardDirty(handle: Long, slot: Int): Boolean
+}

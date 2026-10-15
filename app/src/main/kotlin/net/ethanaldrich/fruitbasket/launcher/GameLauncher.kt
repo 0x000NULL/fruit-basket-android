@@ -99,7 +99,11 @@ class GameLauncher(
 
     /** The game as its save file is named: Durian's by the game_id from its first boot. */
     fun saveGame(game: Game): Game =
-        if (game.fruit == Fruit.DURIAN) game.copy(saveKey = prefs.durianGameId(game.relativePath)) else game
+        when (game.fruit) {
+            Fruit.DURIAN -> game.copy(saveKey = prefs.durianGameId(game.relativePath))
+            Fruit.STARFRUIT -> store.starfruitSaveGame(game)
+            else -> game
+        }
 
     /** The game's history; reading it makes a composable follow index changes. */
     fun record(game: Game): LibraryRecord {
@@ -122,6 +126,9 @@ class GameLauncher(
         if (game.fruit == Fruit.KUMQUAT) {
             // The probe's game_id, known before the first play (UI-SPEC 20).
             kumquatInfo(game)?.gameId ?: record(game).sha1
+        } else if (game.fruit == Fruit.STARFRUIT) {
+            // The header's game_id, known before the first play (UI-SPEC 21).
+            runCatching { store.starfruitId(game) }.getOrNull() ?: record(game).sha1
         } else if (game.fruit == Fruit.FIG && game.isFolder) {
             prefs.figDiscId(game.relativePath, prefs.figDisc(game.relativePath)) ?: record(game).sha1
         } else {

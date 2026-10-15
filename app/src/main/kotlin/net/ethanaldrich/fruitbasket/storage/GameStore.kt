@@ -7,6 +7,7 @@ import kotlinx.serialization.json.Json
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.GameBoyHeader
 import net.ethanaldrich.fruitbasket.core.KumquatProbe
+import net.ethanaldrich.fruitbasket.core.N64Header
 import java.io.File
 import java.io.InputStream
 import java.util.zip.ZipInputStream
@@ -18,7 +19,10 @@ import java.util.zip.ZipInputStream
 data class Game(
     val fruit: Fruit,
     val file: File,
-    /** Durian: the save's name, the core's game_id ("mslug" for mslug.sav), once known (UI-SPEC 18). */
+    /**
+     * Durian: the save's name, the core's game_id ("mslug" for mslug.sav), once known (UI-SPEC 18).
+     * Starfruit: the header's game_id ("nsme-635a2bff.sav", UI-SPEC 21).
+     */
     val saveKey: String? = null,
 ) {
     /** The file name without its extension; a folder's whole name. */
@@ -29,6 +33,9 @@ data class Game(
 
     /** The battery save beside the ROM (UI-SPEC 6): `.sav`, `.srm` for Mulberry, `.mcd` for Fig. */
     val saveFile: File get() = File(file.parentFile, "${saveKey ?: title}.${fruit.saveExtension}")
+
+    /** Starfruit: controller 1's Controller Pak beside the games, `<game_id>.mpk`, 32 KiB (UI-SPEC 21). */
+    val controllerPakFile: File get() = File(file.parentFile, "${saveKey ?: title}.mpk")
 
     /** Cherry: the `.sav` as it was before the first battery write after a state load (UI-SPEC 17). */
     val saveBackup: File get() = File(file.parentFile, "${saveFile.name}.bak")
@@ -62,6 +69,10 @@ class PickedFile(val name: String, val path: String = name, val size: Long = -1,
 
 /** The largest disc zip the importer takes (UI-SPEC 14; iOS unpacks entries in memory). */
 const val MAX_DISC_ZIP_BYTES = 1_500_000_000L
+
+/** A remembered Starfruit game_id, valid while the file keeps its size and modification time. */
+@Serializable
+private data class CachedId(val size: Long, val modified: Long, val gameId: String)
 
 /** A remembered probe, valid while the file keeps its size and modification time. */
 @Serializable
@@ -129,6 +140,52 @@ class GameStore(val root: File, private val kumquatProbe: (File) -> KumquatProbe
             // Only a cache: the next look probes again.
         }
     }
+
+    // ---- Starfruit's game_ids (UI-SPEC 21: from the header, once per file, remembered) ----
+
+    private val idSerializer = MapSerializer(String.serializer(), CachedId.serializer())
+    private val idFile = File(root, "Starfruit/ids.json")
+    private val n64Ids: MutableMap<String, CachedId> = try {
+        if (idFile.isFile) probeJson.decodeFromString(idSerializer, idFile.readText()).toMutableMap() else mutableMapOf()
+    } catch (_: Exception) {
+        mutableMapOf()
+    }
+
+    /**
+     * A Starfruit game's game_id (CORE-ABI v1.5 rule (c)), the key for its saves, states, cover
+     * and play time: read from the header (the whole image only for blank CRCs), remembered by
+     * name, size and date. Null for a file that isn't an N64 cartridge.
+     */
+    fun starfruitId(game: Game): String? = synchronized(n64Ids) {
+        val f = game.file
+        n64Ids[f.name]?.takeIf { it.size == f.length() && it.modified == f.lastModified() }?.let { return it.gameId }
+        val id = try {
+            N64Header.gameId(f)
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        n64Ids[f.name] = CachedId(f.length(), f.lastModified(), id)
+        try {
+            val text = probeJson.encodeToString(idSerializer, n64Ids.toSortedMap())
+            writeAtomically(idFile) { it.write(text.toByteArray()) }
+        } catch (_: Exception) {
+            // Only a cache: the next look reads the header again.
+        }
+        id
+    }
+
+    /** Starfruit: the game as its saves are named, `<game_id>.sav` / `.mpk`; the game itself if unreadable. */
+    fun starfruitSaveGame(game: Game): Game = starfruitId(game)?.let { game.copy(saveKey = it) } ?: game
+
+    /** Starfruit: the Controller Pak's bytes, or null for none (or not exactly 32 KiB). */
+    fun loadControllerPak(game: Game): ByteArray? = try {
+        game.controllerPakFile.takeIf { it.isFile && it.length() == 32768L }?.readBytes()
+    } catch (_: Exception) {
+        null
+    }
+
+    /** Starfruit: writes the Controller Pak atomically beside the games. */
+    fun writeControllerPak(data: ByteArray, game: Game) = writeAtomically(game.controllerPakFile) { it.write(data) }
 
     fun rescan() {
         games = Fruit.entries.flatMap { fruit ->

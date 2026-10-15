@@ -26,6 +26,8 @@ import net.ethanaldrich.fruitbasket.core.InputMask
 import net.ethanaldrich.fruitbasket.core.KiwiCore
 import net.ethanaldrich.fruitbasket.core.KiwiRegion
 import net.ethanaldrich.fruitbasket.core.KumquatCore
+import net.ethanaldrich.fruitbasket.core.N64Pak
+import net.ethanaldrich.fruitbasket.core.StarfruitCore
 import net.ethanaldrich.fruitbasket.core.MulberryCore
 import net.ethanaldrich.fruitbasket.core.NesCore
 import net.ethanaldrich.fruitbasket.core.OliveCore
@@ -68,7 +70,8 @@ data class SavedToast(
  * changing it, on pause, and unconditionally on suspend and stop, together with `auto.state`,
  * which the next boot continues from. Per fruit: NES gets its Turbo defaults, cheats and the
  * rewind ring; Olive its DMG palette; Mulberry its pixel aspect; Pear its screens, stylus and lid;
- * Coconut its console switches and paddles; Kumquat its memory stick, its nub and the frame queue.
+ * Coconut its console switches and paddles; Kumquat its memory stick, its nub and the frame queue;
+ * Starfruit its pak, its Controller Pak (`.mpk`), the Rumble Pak's motor, the stick and the queue.
  *
  * Main thread, except where noted. Compose reads the `mutableStateOf` fields.
  */
@@ -184,6 +187,9 @@ class PlaySession(
     /** The game as its save file is named: Durian's by game_id (`mslug.sav`), every other fruit's by title. */
     val saveGame: Game
 
+    /** Starfruit: this game's pak, applied right after create (Game sheet › Settings… › Controller pak). */
+    val n64Pak: N64Pak = if (game.fruit == Fruit.STARFRUIT) prefs?.n64Pak(game.relativePath) ?: N64Pak.DEFAULT else N64Pak.NONE
+
     /** Durian: this game's machine, applied at power-on (Game sheet › Settings… › Machine). */
     val durianMachine: DurianMachine = if (game.fruit == Fruit.DURIAN) prefs?.durianMachine(game.relativePath) ?: DurianMachine() else DurianMachine()
 
@@ -220,6 +226,33 @@ class PlaySession(
             states = s
             romSha1 = (c as KumquatCore).gameId
             saveGame = game
+        } else if (game.fruit == Fruit.STARFRUIT) {
+            // UI-SPEC 21: the pak right after create, the .sav (sram_write) and the .mpk (card_write
+            // on slot 0, plugged in or not) before the first frame; everything keys on game_id.
+            val rom = game.file.readBytes()
+            val pak = n64Pak
+            val (c, r, s) = boot(
+                game,
+                store,
+                {
+                    StarfruitCore(rom).also { core ->
+                        core.setPak(0, pak)
+                        store.loadControllerPak(game.copy(saveKey = core.gameId))?.let { mpk ->
+                            try {
+                                core.cardWrite(0, mpk)
+                            } catch (e: Exception) {
+                                Log.e(TAG, "ignoring ${core.gameId}.mpk: $e")
+                            }
+                        }
+                    }
+                },
+                saveFor = { game.copy(saveKey = (it as StarfruitCore).gameId) },
+            ) { StateStore(store.root, game.fruit, (it as StarfruitCore).gameId) }
+            core = c
+            resumed = r
+            states = s
+            romSha1 = (c as StarfruitCore).gameId
+            saveGame = game.copy(saveKey = romSha1)
         } else if (discs.isNotEmpty()) {
             val disc = (prefs?.figDisc(game.relativePath) ?: 0).coerceIn(discs.indices)
             discIndex = disc
@@ -344,6 +377,18 @@ class PlaySession(
             main.postDelayed(this, 200)
         }
     }
+    /** Starfruit: which file the game wrote last, for Pause's footer (".sav written" / ".mpk written"). */
+    var lastWritten by mutableStateOf<String?>(null)
+        private set
+
+    /** Starfruit: the Rumble Pak's motor, on the controller or the phone (UI-SPEC 21). Main thread. */
+    var rumbleOutput: RumbleOutput? = null
+        set(value) {
+            field?.set(false)
+            field = value
+        }
+    private var motorOn = false
+
     /** Kumquat: the memory stick, and the stick writes last seen and last backed up (UI-SPEC 20). */
     private val memstick = if (game.fruit == Fruit.KUMQUAT) Memstick(store.memstickFolder) else null
     private var stickWritesSeen = 0L
@@ -453,6 +498,17 @@ class PlaySession(
     init {
         loop.onError = { e -> main.post { error = e } }
         loop.setTurbo(turbo)
+        if (n64Pak == N64Pak.RUMBLE) {
+            // Read after each run_frame on the core's thread and carried with its frame (UI-SPEC 21).
+            loop.frameSignal = { c -> (c as? StarfruitCore)?.rumble(0) ?: false }
+            loop.onSignal = { on -> main.post { setMotor(on) } }
+        }
+    }
+
+    /** The Rumble Pak's motor as the presented frame has it; always off while paused. */
+    private fun setMotor(on: Boolean) {
+        motorOn = on
+        rumbleOutput?.set(on && !paused)
     }
 
     fun start() {
@@ -582,14 +638,16 @@ class PlaySession(
                 is FigCore -> c.setAxes(0, axes)
                 is CoconutCore -> c.setAxes(0, axes)
                 is KumquatCore -> c.setAxes(0, axes)
+                is StarfruitCore -> c.setAxes(0, axes)
                 else -> Unit
             }
         }
     }
 
     /**
-     * Kumquat's on-screen nub (UI-SPEC 20): -1..1 on each axis (y down), null for released (back
-     * to the centre). The left stick of `set_axes`; the right one stays at rest.
+     * Kumquat's on-screen nub (UI-SPEC 20), Starfruit's stick (21): -1..1 on each axis (y down),
+     * null for released (back to the centre). The left stick of `set_axes`; the right one stays
+     * at rest.
      */
     fun setStick(position: net.ethanaldrich.fruitbasket.layout.Pt?) {
         val x = net.ethanaldrich.fruitbasket.play.OverlayLayout.axisValue(position?.x ?: 0f)
@@ -644,6 +702,7 @@ class PlaySession(
         set(value) {
             loop.paused = value
             if (value) {
+                rumbleOutput?.set(false)
                 audio.pause()
                 flushSave(onlyIfDirty = true)
                 clock.pause()
@@ -651,6 +710,7 @@ class PlaySession(
             } else {
                 audio.resume()
                 clock.resume()
+                rumbleOutput?.set(motorOn)
             }
         }
 
@@ -790,6 +850,7 @@ class PlaySession(
         val ok = loop.performSync { c ->
             backUpMemstick(c, now = true)
             writeSave(c)
+            writeControllerPak(c)
             try {
                 states.writeAuto(c.saveState())
             } catch (e: Exception) {
@@ -802,6 +863,7 @@ class PlaySession(
 
     /** Writes the `.sav` and `auto.state`, then stops the loop and audio and releases the core. */
     fun stop() {
+        rumbleOutput = null // stops the motor
         main.removeCallbacks(saveTick)
         main.removeCallbacksAndMessages(null)
         showToast(null) // keeps the new state; drops the Undo copy
@@ -816,6 +878,7 @@ class PlaySession(
     /** Reads SRAM on the loop thread and writes the `.sav` from there. */
     private fun flushSave(onlyIfDirty: Boolean) = loop.perform { c ->
         backUpMemstick(c)
+        if (!onlyIfDirty || (c as? StarfruitCore)?.cardDirty(0) == true) writeControllerPak(c)
         if (c.sramSize <= 0) return@perform
         if (saveKept) noteBatterySave()
         if (!onlyIfDirty || c.sramDirty) writeSave(c)
@@ -863,9 +926,27 @@ class PlaySession(
             }
         }
         try {
+            val dirty = c.sramDirty
             store.writeSave(c.readSram(), saveGame)
+            if (dirty && fruit == Fruit.STARFRUIT) main.post { lastWritten = "sav" }
         } catch (e: Exception) {
             Log.e(TAG, "writing ${saveGame.saveFile.name}: $e")
+        }
+    }
+
+    /**
+     * Loop thread, Starfruit: the Controller Pak's 32 KiB to `<game_id>.mpk`, plugged in or not
+     * (UI-SPEC 21). Written once the game has written it or a file already exists.
+     */
+    private fun writeControllerPak(c: FruitCore) {
+        val sf = c as? StarfruitCore ?: return
+        val dirty = sf.cardDirty(0)
+        if (!dirty && !saveGame.controllerPakFile.isFile) return
+        try {
+            store.writeControllerPak(sf.cardRead(0), saveGame)
+            if (dirty) main.post { lastWritten = "mpk" }
+        } catch (e: Exception) {
+            Log.e(TAG, "writing ${saveGame.controllerPakFile.name}: $e")
         }
     }
 }

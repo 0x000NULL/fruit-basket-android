@@ -72,7 +72,15 @@ object ControllerMapping {
          * the left stick is the nub (`set_axes`), so callers pass `sticksAsDpad = false`.
          */
         psp: Boolean = false,
+        /**
+         * Starfruit (UI-SPEC 21), by position: south A, west B, north C-Left, east C-Down; L1 L,
+         * R1 R, either trigger Z; Start by Fig's Home rule without Select. The left stick is the
+         * stick and the right stick the C buttons (both `set_axes`), so callers pass
+         * `sticksAsDpad = false`.
+         */
+        n64: Boolean = false,
     ): InputMask {
+        if (n64) return n64Mask(p, homePad)
         var m = InputMask.NONE
         val sx = if (sticksAsDpad) p.stickX else 0f
         val sy = if (sticksAsDpad) p.stickY else 0f
@@ -103,6 +111,24 @@ object ControllerMapping {
         } else if (p.leftStickClick) {
             m += if (service) InputMask.L3 else InputMask.SELECT
         }
+        return m
+    }
+
+    private fun n64Mask(p: PadSnapshot, homePad: Boolean): InputMask {
+        var m = InputMask.NONE
+        if (p.dpadX > 0.5f) m += InputMask.RIGHT
+        if (p.dpadX < -0.5f) m += InputMask.LEFT
+        if (p.dpadY > 0.5f) m += InputMask.UP
+        if (p.dpadY < -0.5f) m += InputMask.DOWN
+        // CORE-ABI v1.5 maps by position: bit B (south) is the N64's A, bit Y (west) its B.
+        if (p.south) m += InputMask.B
+        if (p.west) m += InputMask.Y
+        if (p.north) m += InputMask.C_LEFT
+        if (p.east) m += InputMask.C_DOWN
+        if (p.leftShoulder) m += InputMask.L
+        if (p.rightShoulder) m += InputMask.R
+        if (p.leftTrigger > TRIGGER_THRESHOLD || p.rightTrigger > TRIGGER_THRESHOLD) m += InputMask.L2
+        if (if (homePad) p.menu else p.options) m += InputMask.START
         return m
     }
 
@@ -181,6 +207,13 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
             republish()
         }
 
+    /** Starfruit's mapping (C buttons, Z on the triggers, the Home rule); set while an N64 game is playing. */
+    var n64 = false
+        set(value) {
+            field = value
+            republish()
+        }
+
     /** Fig's mapping (L2/R2/L3/R3); set while a PS1 game is playing. */
     var ps1 = false
         set(value) {
@@ -244,7 +277,7 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
         if (event.deviceId != activeId) return false
         val down = event.action == KeyEvent.ACTION_DOWN
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return false
-        if (event.keyCode == ControllerMapping.pauseKey(ps1 || psp, homePad)) {
+        if (event.keyCode == ControllerMapping.pauseKey(ps1 || psp || n64, homePad)) {
             if (down && event.repeatCount == 0) onMenu?.invoke()
             return true
         }
@@ -293,7 +326,7 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
         return true
     }
 
-    private fun currentMask() = ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad, service, psp)
+    private fun currentMask() = ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad, service, psp, n64)
 
     private fun republish() = publish(currentMask())
 

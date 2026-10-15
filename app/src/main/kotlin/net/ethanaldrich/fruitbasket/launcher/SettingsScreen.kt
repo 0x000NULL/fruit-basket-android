@@ -129,7 +129,7 @@ fun SettingsScreen(launcher: GameLauncher, ui: LauncherUi) {
                 )
             }
             TokenText(
-                "Kumquat runs two frames ahead of the screen so heavy scenes don't stutter. Off lowers input lag.",
+                "Kumquat and Starfruit run two frames ahead of the screen so heavy scenes don't stutter. Off lowers input lag.",
                 TypeScale.dataS,
                 Ink.muted,
                 Modifier.padding(top = Spacing.s8.dp).tag("settings.frameQueue.footer"),
@@ -355,9 +355,10 @@ fun LicencesScreen(ui: LauncherUi) {
         Item("Durian (Neo Geo core)", "MIT · Ethan Aldrich", null),
         Item("Plum (Genesis core)", "MIT · Ethan Aldrich", null),
         Item("Kumquat (PSP core)", "MIT · Ethan Aldrich · with rusty_h264 (BSD-2), chd-rs (BSD-3) and others", "kumquat-third-party"),
+        Item("Starfruit (N64 core)", "MIT · Ethan Aldrich · with serde and bincode (MIT), as Kumquat's notices list", null),
         Item(
             "Test ROMs (tests only, not in the app)",
-            "jsmolka/gba-tests (MIT, Julian Smolka) · 100thCoin/AccuracyCoin (MIT, Chris Siebert) · dmg-acid2, cgb-acid2 (MIT, Matt Currie) · undisbeliever INIDISP tests (MIT, Marcus Rowe) · Pear's hello.nds as pear-hello.nds (MIT, Ethan Aldrich; built with BlocksDS, notices in test-roms/nds/NOTICE) · Fig's hello.exe and fig-test-disc (MIT, Ethan Aldrich; with libpsn00b, MPL 2.0, notices in test-roms/ps1/NOTICE) · Kumquat's hello.pbp as kumquat-hello.pbp (MIT, Ethan Aldrich; with pspsdk, notices in test-roms/psp/kumquat-hello.NOTICE.txt)",
+            "jsmolka/gba-tests (MIT, Julian Smolka) · 100thCoin/AccuracyCoin (MIT, Chris Siebert) · dmg-acid2, cgb-acid2 (MIT, Matt Currie) · undisbeliever INIDISP tests (MIT, Marcus Rowe) · Pear's hello.nds as pear-hello.nds (MIT, Ethan Aldrich; built with BlocksDS, notices in test-roms/nds/NOTICE) · Fig's hello.exe and fig-test-disc (MIT, Ethan Aldrich; with libpsn00b, MPL 2.0, notices in test-roms/ps1/NOTICE) · Kumquat's hello.pbp as kumquat-hello.pbp (MIT, Ethan Aldrich; with pspsdk, notices in test-roms/psp/kumquat-hello.NOTICE.txt) · Starfruit's hello.z64 as starfruit-hello.z64 (MIT, Ethan Aldrich; libdragon's open IPL3)",
             null,
         ),
     )

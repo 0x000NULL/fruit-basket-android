@@ -74,7 +74,14 @@ enum class Fruit(
      * every PSP game, keyed by the probe's game_id, on the frame queue (UI-SPEC 20). A `.iso` is
      * Kumquat's only when the probe accepts it; otherwise it stays Fig's.
      */
-    KUMQUAT("kumquat", "Kumquat", "PSP", 14, listOf("iso", "cso", "chd", "pbp", "elf"));
+    KUMQUAT("kumquat", "Kumquat", "PSP", 14, listOf("iso", "cso", "chd", "pbp", "elf")),
+
+    /**
+     * Nintendo 64 (CORE-ABI v1.5, `fb_starfruit_*`): a cartridge in any byte order, variable size
+     * drawn 4:3, the stick and the C buttons, the save chip as `<game_id>.sav` and the Controller
+     * Pak as `<game_id>.mpk`, keyed by the header's game_id, on the frame queue (UI-SPEC 21).
+     */
+    STARFRUIT("starfruit", "Starfruit", "N64", 5, listOf("z64", "n64", "v64"));
 
     /** Every console the fruit plays, for the Basket and First run ("GB · GBC"). */
     val consoles: String get() = when (this) {
@@ -110,6 +117,7 @@ enum class Fruit(
             DURIAN -> NativeBuild.durianVersion()
             PLUM -> NativeBuild.plumVersion()
             KUMQUAT -> NativeBuild.kumquatVersion()
+            STARFRUIT -> NativeBuild.starfruitVersion()
         }
 
     internal val native: NativeCore
@@ -126,6 +134,7 @@ enum class Fruit(
             DURIAN -> DurianNative
             PLUM -> PlumNative
             KUMQUAT -> KumquatNative
+            STARFRUIT -> StarfruitNative
         }
 
     fun makeCore(rom: ByteArray): FruitCore = when (this) {
@@ -141,13 +150,15 @@ enum class Fruit(
         DURIAN -> DurianCore(rom)
         PLUM -> PlumCore(rom)
         KUMQUAT -> KumquatCore(rom)
+        STARFRUIT -> StarfruitCore(rom)
     }
 
     /**
      * Frames run ahead of the display on the frame queue (UI-SPEC 7) at this depth when Settings ›
-     * Play › Frame queue is on; 0 keeps the lockstep loop. Kumquat's frames vary a lot in cost.
+     * Play › Frame queue is on; 0 keeps the lockstep loop. Kumquat's and Starfruit's frames vary a
+     * lot in cost (an N64 game does a whole frame's work in one field, then idles).
      */
-    val queueDepth: Int get() = if (this == KUMQUAT) 2 else 0
+    val queueDepth: Int get() = if (this == KUMQUAT || this == STARFRUIT) 2 else 0
 
     companion object {
         fun forExtension(ext: String): Fruit? = entries.firstOrNull { ext.lowercase() in it.romExtensions }
@@ -226,7 +237,8 @@ data class CoreDisplay(
 /**
  * CORE-ABI's input mask: GBA hardware bit order, one layout for every core. NES ignores L/R;
  * X and Y (v1.1, bits 10/11) are SNES, DS and PS1 only (Coconut's X flips TV TYPE) and the v1.0 cores ignore them; bits
- * 12-16 (v1.3) are the PS1's L2, R2, L3, R3 and the DualShock's Analog button.
+ * 12-16 (v1.3) are the PS1's L2, R2, L3, R3 and the DualShock's Analog button (the N64's Z is
+ * L2); bits 17-20 (v1.5) are the N64's C buttons.
  */
 @JvmInline
 value class InputMask(val raw: Int) {
@@ -255,6 +267,12 @@ value class InputMask(val raw: Int) {
 
         /** The DualShock's mode button: a press toggles analog mode unless the game locked it. */
         val ANALOG = InputMask(1 shl 16)
+
+        /** v1.5: the N64's C buttons. */
+        val C_UP = InputMask(1 shl 17)
+        val C_DOWN = InputMask(1 shl 18)
+        val C_LEFT = InputMask(1 shl 19)
+        val C_RIGHT = InputMask(1 shl 20)
     }
 }
 

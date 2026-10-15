@@ -436,6 +436,9 @@ private fun SaveLine(session: PlaySession) {
         when {
             // A PSP game saves to the memory stick, never to a .sav (UI-SPEC 20).
             session.fruit == Fruit.KUMQUAT -> "saves on the memory stick"
+            // Whichever the game wrote last, the cartridge's chip or the Controller Pak (UI-SPEC 21).
+            session.fruit == Fruit.STARFRUIT -> session.lastWritten?.let { ".$it written" }
+                ?: if (session.hasBatterySave) ".sav written" else "no battery save"
             session.hasBatterySave -> ".${session.fruit.saveExtension} written"
             else -> "no battery save"
         },

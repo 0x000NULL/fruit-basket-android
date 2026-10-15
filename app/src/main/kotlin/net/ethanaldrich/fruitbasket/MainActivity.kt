@@ -14,11 +14,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import net.ethanaldrich.fruitbasket.emulation.RumbleOutput
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.InputMask
 import net.ethanaldrich.fruitbasket.core.KumquatCore
@@ -131,13 +133,20 @@ class MainActivity : ComponentActivity() {
                 }
                 // Fig: the PS1 mapping, and the left stick off the d-pad while the pad is analog.
                 // Fig and Coconut (paddles) take the sticks through set_axes. Kumquat: the left stick
-                // is the nub, never the d-pad, and the triggers are L/R (UI-SPEC 20).
+                // is the nub, never the d-pad, and the triggers are L/R (UI-SPEC 20). Starfruit: the left
+                // stick is the stick and the right one the C buttons, both set_axes (UI-SPEC 21).
                 LaunchedEffect(s, s?.padAnalog) {
                     controller.ps1 = s?.fruit == Fruit.FIG
                     controller.psp = s?.fruit == Fruit.KUMQUAT
-                    controller.axes = s?.fruit == Fruit.FIG || s?.fruit == Fruit.COCONUT || s?.fruit == Fruit.KUMQUAT
+                    controller.n64 = s?.fruit == Fruit.STARFRUIT
+                    controller.axes = s?.fruit in setOf(Fruit.FIG, Fruit.COCONUT, Fruit.KUMQUAT, Fruit.STARFRUIT)
                     controller.service = s?.fruit == Fruit.DURIAN
-                    controller.sticksAsDpad = s?.padAnalog != true && s?.fruit != Fruit.KUMQUAT
+                    controller.sticksAsDpad = s?.padAnalog != true && s?.fruit != Fruit.KUMQUAT && s?.fruit != Fruit.STARFRUIT
+                }
+                // Starfruit's Rumble Pak: the controller's motor, else the phone's (UI-SPEC 21).
+                DisposableEffect(s) {
+                    s?.rumbleOutput = RumbleOutput(this@MainActivity) { launcher.prefs.controlHaptics }
+                    onDispose { s?.rumbleOutput = null }
                 }
                 LaunchedEffect(s) {
                     immersive(s != null)

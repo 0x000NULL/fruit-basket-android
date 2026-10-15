@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import net.ethanaldrich.fruitbasket.core.N64Pak
 import net.ethanaldrich.fruitbasket.core.DurianRegion
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.library.LibraryLayout
@@ -153,6 +154,7 @@ fun GameSheet(game: Game, launcher: GameLauncher, ui: LauncherUi, close: () -> U
             add { FactRow("Controls", "Touch · or a controller when connected") }
             // Kumquat: listed so it doesn't vanish, but it can't run (UI-SPEC 20).
             if (encrypted) add { FactRow("Status", "Encrypted. Kumquat plays decrypted games only.") }
+            if (game.fruit == Fruit.STARFRUIT) add { FactRow("Pak", launcher.prefs.n64Pak(game.relativePath).label) }
             if (game.fruit == Fruit.OLIVE) {
                 if (store.isColor(game)) {
                     add { FactRow("Colours", "Game Boy Color · its own colours") }
@@ -247,6 +249,13 @@ fun SavesSheet(game: Game, launcher: GameLauncher, load: (Int) -> Unit) {
             if (saveGame.saveFile.isFile) "${saveGame.saveFile.name}, beside the game" else "none yet",
             onShelf = true,
         )
+        if (game.fruit == Fruit.STARFRUIT) {
+            FactRow(
+                "Controller Pak",
+                if (saveGame.controllerPakFile.isFile) "${saveGame.controllerPakFile.name}, beside the game" else "none yet",
+                onShelf = true,
+            )
+        }
     }
 }
 
@@ -315,6 +324,23 @@ fun GameSettingsSheet(game: Game, launcher: GameLauncher) {
                         "Applied the next time the game starts.",
                     TypeScale.bodyS,
                     Ink.muted,
+                )
+            }
+        }
+        if (game.fruit == Fruit.STARFRUIT) {
+            Column {
+                Eyebrow("Controller pak", Modifier.padding(bottom = Spacing.s8.dp))
+                val current = prefs.n64Pak(game.relativePath)
+                for (pak in listOf(N64Pak.CONTROLLER, N64Pak.RUMBLE, N64Pak.NONE)) {
+                    RadioRow(pak.label, current == pak, { prefs.setN64Pak(game.relativePath, pak) }, Modifier.tag("gameSettings.pak.${pak.key}"))
+                    Rule()
+                }
+                TokenText(
+                    "The Controller Pak keeps saves for games that use one; the Rumble Pak shakes the " +
+                        "controller, or the phone. Applied the next time the game starts.",
+                    TypeScale.bodyS,
+                    Ink.muted,
+                    Modifier.padding(top = Spacing.s8.dp),
                 )
             }
         }

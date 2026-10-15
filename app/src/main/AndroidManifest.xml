@@ -11,6 +11,8 @@
       permission; the user has always tapped Update first.
     -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- Starfruit's Rumble Pak on the phone's motor (UI-SPEC 21), only with haptics on. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:allowBackup="false"
