@@ -5,8 +5,8 @@
 #   scripts/fetch-test-roms.sh /tmp/test-roms && export FB_TEST_ROMS=/tmp/test-roms
 #
 # All are free test ROMs (MIT), the same files and commits fruit-basket-ios/test-roms/README.md
-# lists. They are never committed here. The Pear, Fig, Coconut, Kiwi, Cherry, Durian and Plum ones need
-# $FB_DEPS_TOKEN (read on 0x000NULL/pear, fig, coconut, kiwi, cherry, durian and plum).
+# lists. They are never committed here. The Pear, Fig, Coconut, Kiwi, Cherry, Durian, Plum and Kumquat ones need
+# $FB_DEPS_TOKEN (read on 0x000NULL/pear, fig, coconut, kiwi, cherry, durian, plum and kumquat).
 set -euo pipefail
 out="${1:-build/test-roms}"
 
@@ -58,6 +58,12 @@ roms=(
   # its LICENSE travels with it (the release has no NOTICE: no third-party code inside).
   "md/plum-hello.md|f066a70330870227cd938eed457308c49c79d4908585f4240f2ac7d17a9c11ec|https://api.github.com/repos/0x000NULL/plum/releases/assets/635634313"
   "md/LICENSE-plum|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/plum/releases/assets/635634317"
+  # Kumquat's own MIT PSP test program (tests/roms/bin/hello.pbp), from the private kumquat
+  # v1.0.0 release, named like the others (kumquat-hello.pbp); the NOTICE (the pspsdk pieces
+  # inside the binary) and LICENSE travel with it.
+  "psp/kumquat-hello.pbp|7a424a616e83ef7f37df20977ae9cbb89c7b2e7bf3ba1206b12a58c1fbfbc112|https://api.github.com/repos/0x000NULL/kumquat/releases/assets/644346281"
+  "psp/kumquat-hello.NOTICE.txt|28e20896bd3ba92b233663c7ba68c295cfdbe6bd4db389a73d62838076dabc0a|https://api.github.com/repos/0x000NULL/kumquat/releases/assets/644346275"
+  "psp/LICENSE-kumquat|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/kumquat/releases/assets/644346280"
   "neo/LICENSE-durian|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/durian/releases/assets/635496224"
 )
 

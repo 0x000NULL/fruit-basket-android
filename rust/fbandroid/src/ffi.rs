@@ -1,4 +1,4 @@
-//! One Rust trait over the eleven `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core,
+//! One Rust trait over the twelve `fb_<x>_*` function sets (plus [`FfiV12`] for the v1.2 core,
 //! [`FfiAxes`] for the v1.3 cores with sticks or paddles, and [`FfiV13`] for the disc one), so
 //! the JNI glue (`bridge.rs`) is
 //! written once. Each impl maps the trait 1:1 onto its crate's CORE-ABI functions; nothing is
@@ -518,7 +518,7 @@ fn durian_files(set: &DiscSet) -> Vec<durian_ffi::FbFile> {
         .collect()
 }
 
-/// A snprintf-style string call, as a Rust string.
+/// A snprintf-style string call, as a Rust string (Durian's and Kumquat's).
 fn durian_string(f: impl Fn(*mut std::ffi::c_char, usize) -> usize) -> String {
     let n = f(ptr::null_mut(), 0);
     if n == 0 {
@@ -582,6 +582,118 @@ pub unsafe fn durian_title(core: Handle) -> String {
 pub unsafe fn durian_game_id(core: Handle) -> String {
     #[allow(unused_unsafe)]
     durian_string(|out, cap| unsafe { durian_ffi::fb_durian_game_id(core.cast(), out, cap) })
+}
+
+impl_ffi!(
+    Kumquat, kumquat_ffi, minor: kumquat_ffi::fb_kumquat_abi_minor(),
+    abi_version: fb_kumquat_abi_version,
+    create: fb_kumquat_create, destroy: fb_kumquat_destroy, info: fb_kumquat_info,
+    reset: fb_kumquat_reset, run_frame: fb_kumquat_run_frame, framebuffer: fb_kumquat_framebuffer,
+    audio_read: fb_kumquat_audio_read, set_input: fb_kumquat_set_input,
+    sram_size: fb_kumquat_sram_size, sram_read: fb_kumquat_sram_read, sram_write: fb_kumquat_sram_write,
+    sram_dirty: fb_kumquat_sram_dirty,
+    state_save: fb_kumquat_state_save, state_load: fb_kumquat_state_load,
+    buffer_free: fb_kumquat_buffer_free,
+    v1_1 { display: fb_kumquat_display, frame_size: fb_kumquat_frame_size },
+    axes { set_axes: fb_kumquat_set_axes }
+);
+
+/// Kumquat's `FbFile`s for an image, read through the same trampoline as Fig's discs.
+fn kumquat_files(set: &DiscSet) -> Vec<kumquat_ffi::FbFile> {
+    set.entries()
+        .map(|(name, size, ctx)| kumquat_ffi::FbFile { name, size, ctx, read: Some(read_trampoline) })
+        .collect()
+}
+
+/// v1.6 `fb_kumquat_create_disc`: a UMD image (ISO, CSO or CHD) as `files[0]`. v1.3's rule: the
+/// set must outlive the core (until `destroy`); on `Err` the core kept nothing of it.
+///
+/// # Safety
+/// As for [`Ffi`].
+pub unsafe fn kumquat_create_disc(set: &DiscSet) -> Result<Handle, Status> {
+    let files = kumquat_files(set);
+    let mut st = kumquat_ffi::FbStatus::ErrPanic;
+    #[allow(unused_unsafe)]
+    let core = unsafe { kumquat_ffi::fb_kumquat_create_disc(ptr_or_null(&files), files.len(), &mut st) };
+    if core.is_null() {
+        Err(match st as Status { OK => ERR_ROM, s => s })
+    } else {
+        Ok(core.cast())
+    }
+}
+
+/// What v1.6 `fb_kumquat_probe` says of an image or executable, without booting it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KumquatProbe {
+    pub game_id: String,
+    pub title: String,
+    pub encrypted: bool,
+}
+
+/// v1.6 `fb_kumquat_probe` on the set's first file: every read happens inside the call, so the
+/// set can be dropped as soon as it returns. `Err(ERR_ROM)` for anything the core can't run
+/// (an encrypted game is `Ok` with `encrypted`).
+pub fn kumquat_probe(set: &DiscSet) -> Result<KumquatProbe, Status> {
+    let files = kumquat_files(set);
+    let Some(f) = files.first() else { return Err(ERR_ARG) };
+    // game_id is at most 32 bytes; a TITLE is at most 128 bytes in PARAM.SFO.
+    let mut id = [0u8; 64];
+    let mut title = [0u8; 512];
+    let mut encrypted = false;
+    #[allow(unused_unsafe)]
+    let st = unsafe {
+        kumquat_ffi::fb_kumquat_probe(
+            f,
+            id.as_mut_ptr().cast(),
+            id.len(),
+            title.as_mut_ptr().cast(),
+            title.len(),
+            &mut encrypted,
+        )
+    } as Status;
+    if st != OK {
+        return Err(st);
+    }
+    let cut = |b: &[u8]| String::from_utf8_lossy(&b[..b.iter().position(|&c| c == 0).unwrap_or(b.len())]).into_owned();
+    Ok(KumquatProbe { game_id: cut(&id), title: cut(&title), encrypted })
+}
+
+/// v1.6 `fb_kumquat_set_memstick`: the folder that is `ms0:/`; "" removes the stick. A power-on
+/// setting (at once before the first frame, else at the next reset).
+///
+/// # Safety
+/// As for [`Ffi`].
+pub unsafe fn kumquat_set_memstick(core: Handle, dir: &str) -> Status {
+    let Ok(c) = std::ffi::CString::new(dir) else { return ERR_ARG };
+    #[allow(unused_unsafe)]
+    unsafe { kumquat_ffi::fb_kumquat_set_memstick(core.cast(), c.as_ptr()) as Status }
+}
+
+/// v1.6 `fb_kumquat_memstick_writes`: monotonic from `create`.
+///
+/// # Safety
+/// As for [`Ffi`].
+pub unsafe fn kumquat_memstick_writes(core: Handle) -> u64 {
+    #[allow(unused_unsafe)]
+    unsafe { kumquat_ffi::fb_kumquat_memstick_writes(core.cast()) }
+}
+
+/// v1.6 `fb_kumquat_game_id` ("" for a NULL core).
+///
+/// # Safety
+/// As for [`Ffi`].
+pub unsafe fn kumquat_game_id(core: Handle) -> String {
+    #[allow(unused_unsafe)]
+    durian_string(|out, cap| unsafe { kumquat_ffi::fb_kumquat_game_id(core.cast(), out, cap) })
+}
+
+/// v1.6 `fb_kumquat_title` ("" for a NULL core).
+///
+/// # Safety
+/// As for [`Ffi`].
+pub unsafe fn kumquat_title(core: Handle) -> String {
+    #[allow(unused_unsafe)]
+    durian_string(|out, cap| unsafe { kumquat_ffi::fb_kumquat_title(core.cast(), out, cap) })
 }
 
 /// `fb_snes_cart_chip` as a Rust string ("" for none or a NULL core).

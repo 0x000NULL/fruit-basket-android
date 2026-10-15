@@ -299,6 +299,8 @@ fn goldens_through_the_ffi_trait() {
         check::<ffi::Durian>("neo/durian-hello.neo", 60, 0xfef1_1178_55f6_38ce);
         // Plum's golden (tests/plum.rs has the rest).
         check::<ffi::Plum>("md/plum-hello.md", 60, 0x01aa_248b_2266_abdd);
+        // Kumquat's golden (tests/kumquat.rs has its game_id, the stick and the images).
+        check::<ffi::Kumquat>("psp/kumquat-hello.pbp", 60, 0x4ffb_41d1_7f97_02b5);
         assert_eq!(ffi::Gba::create(&[0; 4096], &[]), Err(ffi::ERR_ROM));
         assert!(ffi::Gba::create(&[], &[]).is_err());
         // pear v0.2.0 checks the header: an all-zero image is not a DS game.

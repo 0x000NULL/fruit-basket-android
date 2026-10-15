@@ -1,7 +1,7 @@
 //! fbandroid: the one Rust cdylib the Android app loads (`libfbandroid.so`).
 //!
 //! The Android twin of `fruit-basket-ios/rust/fbcore`. It links `gba-ffi`, `nes-ffi` (CORE-ABI
-//! v1.0), `olive-ffi`, `snes-ffi` (v1.1), `pear-ffi` (v1.2), `fig-ffi` and `coconut-ffi` (v1.3) `kiwi-ffi` and `cherry-ffi` (v1.1 + extras) `durian-ffi` (v1.4) and `plum-ffi` (v1.3, the 4:3 flag) as rlibs and exposes them to Kotlin through JNI
+//! v1.0), `olive-ffi`, `snes-ffi` (v1.1), `pear-ffi` (v1.2), `fig-ffi` and `coconut-ffi` (v1.3) `kiwi-ffi` and `cherry-ffi` (v1.1 + extras) `durian-ffi` (v1.4), `plum-ffi` (v1.3, the 4:3 flag) and `kumquat-ffi` (v1.6) as rlibs and exposes them to Kotlin through JNI
 //! (`jni` 0.22). Kotlin never sees the C ABI; each `Java_*` function here maps onto one
 //! `fb_<x>_*` call.
 
@@ -20,6 +20,7 @@ pub use fig_ffi;
 pub use cherry_ffi;
 pub use durian_ffi;
 pub use kiwi_ffi;
+pub use kumquat_ffi;
 pub use gba_ffi;
 pub use nes_ffi;
 pub use olive_ffi;
@@ -114,8 +115,8 @@ macro_rules! assert_v1_3_types {
     };
 }
 
-assert_v1_types!(gba_ffi, nes_ffi, olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi, durian_ffi, plum_ffi);
-assert_v1_1_types!(olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi, durian_ffi, plum_ffi);
+assert_v1_types!(gba_ffi, nes_ffi, olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi, durian_ffi, plum_ffi, kumquat_ffi);
+assert_v1_1_types!(olive_ffi, snes_ffi, pear_ffi, fig_ffi, coconut_ffi, kiwi_ffi, cherry_ffi, durian_ffi, plum_ffi, kumquat_ffi);
 assert_v1_2_types!(pear_ffi);
 assert_v1_3_types!(fig_ffi);
 // Coconut takes only the 4:3 flag and set_axes from v1.3 (no FbFile, no pad kinds).
@@ -136,6 +137,17 @@ const _: () = {
     assert!(offset_of!(durian_ffi::FbDurianCab, coins) == 4);
     assert!(offset_of!(durian_ffi::FbDurianCab, credits) == 12);
     assert!(offset_of!(durian_ffi::FbDurianCab, demo_sound) == 20);
+};
+
+// Kumquat (v1.6) takes FbFile from v1.3 (with v1.3's disc lifetime) and set_axes; no 4:3 flag,
+// no pad kinds, no cards.
+const _: () = {
+    use std::mem::{offset_of, size_of};
+    assert!(size_of::<kumquat_ffi::FbFile>() == 32);
+    assert!(offset_of!(kumquat_ffi::FbFile, name) == 0);
+    assert!(offset_of!(kumquat_ffi::FbFile, size) == 8);
+    assert!(offset_of!(kumquat_ffi::FbFile, ctx) == 16);
+    assert!(offset_of!(kumquat_ffi::FbFile, read) == 24);
 };
 
 /// fbandroid's own ABI version, the same number as fbcore's. Bumped together with CORE-ABI.
@@ -175,6 +187,9 @@ pub fn durian_version() -> &'static str {
 }
 pub fn plum_version() -> &'static str {
     versions::PLUM_FFI.trim_end_matches('\0')
+}
+pub fn kumquat_version() -> &'static str {
+    versions::KUMQUAT_FFI.trim_end_matches('\0')
 }
 
 // ---- JNI: net.ethanaldrich.fruitbasket.core.NativeBuild ----------------------------------
@@ -283,6 +298,14 @@ pub extern "system" fn Java_net_ethanaldrich_fruitbasket_core_NativeBuild_plumVe
     version_string(env, plum_version())
 }
 
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_net_ethanaldrich_fruitbasket_core_NativeBuild_kumquatVersion<'c>(
+    env: EnvUnowned<'c>,
+    _class: JClass<'c>,
+) -> JString<'c> {
+    version_string(env, kumquat_version())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -291,7 +314,7 @@ mod tests {
 
     #[test]
     fn versions_name_the_pinned_revs() {
-        for v in [gba_version(), nes_version(), gb_version(), snes_version(), pear_version(), fig_version(), coconut_version(), kiwi_version(), cherry_version(), durian_version(), plum_version()] {
+        for v in [gba_version(), nes_version(), gb_version(), snes_version(), pear_version(), fig_version(), coconut_version(), kiwi_version(), cherry_version(), durian_version(), plum_version(), kumquat_version()] {
             // All are pinned by git rev, so all carry "+<short sha>".
             assert!(v.contains('+'), "{v}");
             assert!(!v.contains('\0'), "{v:?}");
@@ -301,12 +324,13 @@ mod tests {
         assert!(gb_version().ends_with("+ac01397"), "{}", gb_version());
         assert!(snes_version().ends_with("+fbb2790"), "{}", snes_version());
         assert_eq!(pear_version(), "1.0.0+af9fb81");
-        assert_eq!(fig_version(), "1.0.0+2521759");
+        assert_eq!(fig_version(), "1.0.1+9d0f877");
         assert_eq!(coconut_version(), "1.0.0+52e57fb");
         assert_eq!(kiwi_version(), "1.0.0+c5e4afd");
         assert_eq!(cherry_version(), "1.0.0+1d5a162");
         assert_eq!(durian_version(), "1.0.0+aba5862");
         assert_eq!(plum_version(), "1.0.0+8731c2e");
+        assert_eq!(kumquat_version(), "1.0.0+b82dc14");
     }
 
     #[test]
@@ -332,6 +356,8 @@ mod tests {
         assert_eq!(durian_ffi::fb_durian_abi_minor(), 4);
         assert_eq!(plum_ffi::fb_plum_abi_version(), ABI_VERSION);
         assert_eq!(plum_ffi::fb_plum_abi_minor(), 3);
+        assert_eq!(kumquat_ffi::fb_kumquat_abi_version(), ABI_VERSION);
+        assert_eq!(kumquat_ffi::fb_kumquat_abi_minor(), 6);
     }
 
     #[test]
@@ -391,6 +417,12 @@ mod tests {
             let p = plum_ffi::fb_plum_create(rom.as_ptr(), rom.len(), ptr::null(), 0, &mut st);
             assert!(p.is_null());
             assert_eq!(st, plum_ffi::FbStatus::ErrRom);
+
+            // Kumquat: neither a PBP nor an ELF.
+            let mut st = kumquat_ffi::FbStatus::Ok;
+            let k = kumquat_ffi::fb_kumquat_create(rom.as_ptr(), rom.len(), ptr::null(), 0, &mut st);
+            assert!(k.is_null());
+            assert_eq!(st, kumquat_ffi::FbStatus::ErrRom);
         }
     }
 
@@ -437,6 +469,10 @@ mod tests {
             durian_ffi::fb_durian_destroy(ptr::null_mut());
             assert_eq!(plum_ffi::fb_plum_sram_size(ptr::null()), 0);
             plum_ffi::fb_plum_destroy(ptr::null_mut());
+            assert_eq!(kumquat_ffi::fb_kumquat_memstick_writes(ptr::null()), 0);
+            assert_eq!(kumquat_ffi::fb_kumquat_set_memstick(ptr::null_mut(), ptr::null()), kumquat_ffi::FbStatus::ErrArg);
+            assert_eq!(kumquat_ffi::fb_kumquat_game_id(ptr::null(), ptr::null_mut(), 0), 0);
+            kumquat_ffi::fb_kumquat_destroy(ptr::null_mut());
         }
     }
 }

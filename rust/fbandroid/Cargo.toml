@@ -1,6 +1,6 @@
 [package]
 name = "fbandroid"
-description = "The Android app's one Rust cdylib: links the eleven core FFI crates (CORE-ABI v1.0-v1.3) and exposes them to Kotlin through JNI."
+description = "The Android app's one Rust cdylib: links the twelve core FFI crates (CORE-ABI v1.0-v1.6) and exposes them to Kotlin through JNI."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -25,8 +25,8 @@ olive-ffi = { git = "https://github.com/0x000NULL/olive", rev = "100f8e33a0f3daa
 snes-ffi = { git = "https://github.com/0x000NULL/mulberry", rev = "53fe9bcb963cde06715880afcf90e4f768616e98" }
 # Pear (Nintendo DS), CORE-ABI v1.2 (prefix fb_pear_), v1.0.0.
 pear-ffi = { git = "https://github.com/0x000NULL/pear", rev = "da3b6033ef4f6d8124d56d9b364fcbe4c0f26a61" }
-# Fig (PlayStation), CORE-ABI v1.3 (prefix fb_fig_), v1.0.0.
-fig-ffi = { git = "https://github.com/0x000NULL/fig", rev = "56726e7680e7425e34ccad69d0431e5f55b4abdf" }
+# Fig (PlayStation), CORE-ABI v1.3 (prefix fb_fig_), v1.0.1.
+fig-ffi = { git = "https://github.com/0x000NULL/fig", rev = "cef65e176f3de08a9f675c05d55348946a299624" }
 # Coconut (Atari 2600), CORE-ABI v1.3 (prefix fb_coconut_; the 4:3 flag and set_axes only), v1.0.0.
 coconut-ffi = { git = "https://github.com/0x000NULL/coconut", rev = "d6f882008d062d111b5e9f868e7b49bba3a90199" }
 # Kiwi (PC Engine / TurboGrafx-16), CORE-ABI v1.1 + two extras (prefix fb_kiwi_; abi_minor 3), v1.0.0.
@@ -37,6 +37,10 @@ cherry-ffi = { git = "https://github.com/0x000NULL/cherry", rev = "41aa1d1f5f3ac
 durian-ffi = { git = "https://github.com/0x000NULL/durian", rev = "3f748f2b474aca53520a7e1d7e354e5db97ca24b" }
 # Plum (Genesis / Mega Drive), CORE-ABI v1.3 (prefix fb_plum_; v1.1 plus the 4:3 flag), v1.0.0.
 plum-ffi = { git = "https://github.com/0x000NULL/plum", rev = "c3cdba1ec429d60fc45f7500de51800d154367d9" }
+# Kumquat (PlayStation Portable), CORE-ABI v1.6 (prefix fb_kumquat_; UMD images, the memory-stick
+# folder, game_id, probe), v1.0.0. Its AVC decoder is patched: see [patch.crates-io] in
+# ../Cargo.toml.
+kumquat-ffi = { git = "https://github.com/0x000NULL/kumquat", rev = "37d56d2920194dfff4637d9b4e28f63179e1b1f7" }
 # On the 0.22 line (fruit-basket/docs/DEPS.md). 0.22 changed the API from 0.21.
 jni = "0.22"
 # Checks the signed update.json (fruit-basket/docs/DEPS.md, "Outside the table"); the desktop

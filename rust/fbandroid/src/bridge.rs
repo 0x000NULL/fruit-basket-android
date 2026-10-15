@@ -699,6 +699,122 @@ pub mod plum {
     jni_core!(ffi::Plum, "net.ethanaldrich.fruitbasket.core.PlumNative");
 }
 
+pub mod kumquat {
+    use crate::disc::DiscSet;
+    use crate::ffi::FfiAxes;
+    use jni::objects::JShortArray;
+
+    jni_core!(ffi::Kumquat, "net.ethanaldrich.fruitbasket.core.KumquatNative");
+
+    fn set<'a>(d: jlong) -> Option<&'a DiscSet> {
+        if d == 0 { None } else { Some(unsafe { &*(d as usize as *const DiscSet) }) }
+    }
+
+    /// Takes ownership of `fds` (detached descriptors of the app's own files, one per
+    /// newline-separated name) and returns a file-set handle, or 0 (all closed). A set given to
+    /// [`create_disc`] lives until the core is destroyed (v1.3's rule); one given only to
+    /// [`probe`] is freed right after it.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.KumquatNative")]
+    pub fn open_files<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, names: JString<'c>, fds: JIntArray<'c>) -> jlong {
+        env.with_env(|env| -> jni::errors::Result<jlong> {
+            let names = names.try_to_string(env)?;
+            let mut raw = vec![0; fds.len(env)?];
+            fds.get_region(env, 0, &mut raw)?;
+            Ok(super::fig::open_fds(names.split('\n').collect(), &raw))
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.KumquatNative")]
+    pub fn free_files<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, d: jlong) {
+        if d != 0 {
+            drop(unsafe { Box::from_raw(d as usize as *mut DiscSet) });
+        }
+    }
+
+    /// `fb_kumquat_create_disc`: the handle, or 0 with the status in `status[0]`. On failure the
+    /// core kept nothing of the set; the app frees it.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.KumquatNative")]
+    pub fn create_disc<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, d: jlong, status: JIntArray<'c>) -> jlong {
+        env.with_env(|env| -> jni::errors::Result<jlong> {
+            let (h, st) = match set(d).map(|s| unsafe { ffi::kumquat_create_disc(s) }) {
+                Some(Ok(h)) => (h as usize as jlong, ffi::OK),
+                Some(Err(st)) => (0, st),
+                None => (0, ffi::ERR_ARG),
+            };
+            if !status.is_null() {
+                status.set_region(env, 0, &[st as jint])?;
+            }
+            Ok(h)
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    /// `fb_kumquat_probe` on the set's first file: "<game_id>\n<title>" with `flags[0]` the
+    /// status and `flags[1]` 1 for an encrypted game; null when the status isn't OK.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.KumquatNative")]
+    pub fn probe<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, d: jlong, flags: JIntArray<'c>) -> JString<'c> {
+        env.with_env(|env| -> jni::errors::Result<JString<'c>> {
+            let (s, st, enc) = match set(d).map(ffi::kumquat_probe) {
+                Some(Ok(p)) => (Some(format!("{}\n{}", p.game_id, p.title)), ffi::OK, p.encrypted),
+                Some(Err(st)) => (None, st, false),
+                None => (None, ffi::ERR_ARG, false),
+            };
+            if !flags.is_null() {
+                flags.set_region(env, 0, &[st as jint, enc as jint])?;
+            }
+            match s {
+                Some(s) => JString::from_str(env, s),
+                None => Ok(JString::default()),
+            }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    /// `fb_kumquat_set_memstick`: the folder that is `ms0:/`, "" for no stick.
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.KumquatNative")]
+    pub fn set_memstick<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, dir: JString<'c>) -> jint {
+        env.with_env(|env| -> jni::errors::Result<jint> {
+            let dir = if dir.is_null() { String::new() } else { dir.try_to_string(env)? };
+            Ok(unsafe { ffi::kumquat_set_memstick(handle(h), &dir) } as jint)
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.KumquatNative")]
+    pub fn memstick_writes<'c>(_env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong) -> jlong {
+        unsafe { ffi::kumquat_memstick_writes(handle(h)) as jlong }
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.KumquatNative")]
+    pub fn game_id<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong) -> JString<'c> {
+        env.with_env(|env| -> jni::errors::Result<JString<'c>> {
+            JString::from_str(env, unsafe { ffi::kumquat_game_id(handle(h)) })
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.KumquatNative")]
+    pub fn title<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong) -> JString<'c> {
+        env.with_env(|env| -> jni::errors::Result<JString<'c>> {
+            JString::from_str(env, unsafe { ffi::kumquat_title(handle(h)) })
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+
+    /// The nub: left X, left Y (the right stick is ignored).
+    #[jni_mangle("net.ethanaldrich.fruitbasket.core.KumquatNative")]
+    pub fn set_axes<'c>(mut env: EnvUnowned<'c>, _this: JObject<'c>, h: jlong, port: jint, axes: JShortArray<'c>) {
+        env.with_env(|env| -> jni::errors::Result<()> {
+            let mut v = vec![0i16; axes.len(env)?.min(4)];
+            axes.get_region(env, 0, &mut v)?;
+            unsafe { ffi::Kumquat::set_axes(handle(h), port as u32, &v) };
+            Ok(())
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+    }
+}
+
 pub mod snes {
     jni_core!(ffi::Snes, "net.ethanaldrich.fruitbasket.core.SnesNative");
 

@@ -20,3 +20,9 @@ publish = false
 lto = false
 codegen-units = 1
 debug = "line-tables-only"
+
+# Kumquat carries rusty_h264-decoder 0.16.0 with one patch (kumquat vendor/README.md: Crisis
+# Core's green bottom row) through its own workspace's [patch.crates-io], which does not reach a
+# git dependency. The same patch, from the same kumquat rev as kumquat-ffi; move the two together.
+[patch.crates-io]
+rusty_h264-decoder = { git = "https://github.com/0x000NULL/kumquat", rev = "37d56d2920194dfff4637d9b4e28f63179e1b1f7" }

@@ -149,6 +149,8 @@ abstract class CopyTestRoms : DefaultTask() {
                     "neo/*.neo", "neo/*.zip", "neo/durian-hello.NOTICE.txt", "neo/LICENSE-durian",
                     // Plum: the Genesis test ROM and its licence.
                     "md/*.md", "md/LICENSE-plum",
+                    // Kumquat: the PSP test program and its notices.
+                    "psp/*.pbp", "psp/kumquat-hello.NOTICE.txt", "psp/LICENSE-kumquat",
                 )
             })
             into(outputDir.dir("test-roms"))
