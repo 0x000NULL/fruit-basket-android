@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -280,8 +281,17 @@ fun FruitLibraryScreen(fruit: Fruit, backTitle: String, launcher: GameLauncher, 
                 TokenText("‹ $backTitle", TypeScale.buttonS, Ink.shelfInk)
             }
             TokenText("01", TypeScale.section, Ink.shelfSeed)
-            TokenText("Library", TypeScale.nameM, Ink.shelfInk, Modifier.weight(1f))
-            TokenText("${counted(allGames.size, if (fruit == Fruit.FIG || fruit == Fruit.KUMQUAT) "game" else "cartridge")} · ${fruit.title}/games", TypeScale.dataS, Ink.shelfMuted)
+            // The heading keeps its own width and never wraps; the subtitle takes the rest, on up
+            // to two lines ("LIBRAR / Y" otherwise, with a long "N cartridges · Starfruit/games").
+            TokenText("Library", TypeScale.nameM, Ink.shelfInk, maxLines = 1)
+            TokenText(
+                "${counted(allGames.size, if (fruit == Fruit.FIG || fruit == Fruit.KUMQUAT) "game" else "cartridge")} · ${fruit.title}/games",
+                TypeScale.dataS,
+                Ink.shelfMuted,
+                Modifier.weight(1f).tag("fruitLibrary.subtitle"),
+                maxLines = 2,
+                textAlign = TextAlign.End,
+            )
         }
         if (fruit == Fruit.OLIVE && allGames.isNotEmpty()) {
             val color = allGames.count { store.isColor(it) }

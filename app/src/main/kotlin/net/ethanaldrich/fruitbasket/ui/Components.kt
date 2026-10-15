@@ -63,6 +63,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -99,6 +100,8 @@ fun TokenText(
     underline: Boolean = false,
     /** Shrinks down to 60% to fit, rather than breaking mid-word (iOS minimumScaleFactor 0.6). */
     autoShrink: Boolean = false,
+    /** Null: the style's own (start). */
+    textAlign: TextAlign? = null,
 ) {
     if (autoShrink) {
         val style = token.style()
@@ -116,6 +119,7 @@ fun TokenText(
         token.cased(text),
         style = token.style().let { if (underline) it.copy(textDecoration = TextDecoration.Underline) else it },
         color = color,
+        textAlign = textAlign,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
