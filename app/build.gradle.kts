@@ -18,8 +18,8 @@ android {
         minSdk = 29
         targetSdk = 35
         // The site's update.json names this versionCode; update it with each release.
-        versionCode = 7
-        versionName = "0.6.0"
+        versionCode = 8
+        versionName = "0.7.0"
         // scripts/update-survival.sh builds a second APK one versionCode higher to install over
         // the first (-Pfb.versionCodeOffset=1). Never set for a release.
         providers.gradleProperty("fb.versionCodeOffset").orNull?.let { versionCode = versionCode!! + it.toInt() }

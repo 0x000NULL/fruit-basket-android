@@ -1,6 +1,6 @@
 # Fruit Basket for Android
 
-One Android app with eleven Fruit Basket emulators built in:
+One Android app with twelve Fruit Basket emulators built in:
 
 | No. | Fruit | Plays |
 |--:|---|---|
@@ -11,6 +11,7 @@ One Android app with eleven Fruit Basket emulators built in:
 | 9 | **Olive** | Game Boy / Game Boy Color |
 | 10 | **Pear** | Nintendo DS |
 | 11 | **Plum** | Genesis / Mega Drive |
+| 14 | **Kumquat** | PlayStation Portable |
 | 17 | **Cherry** | Master System / Game Gear |
 | 18 | **Kiwi** | PC Engine / TurboGrafx-16 |
 | 21 | **Durian** | Neo Geo (MVS / AES) |
@@ -57,7 +58,7 @@ How to build, test and release: [CONTRIBUTING.md](CONTRIBUTING.md).
 | Path | What |
 |---|---|
 | `app/` | The Kotlin + Compose app, one package per iOS module (see CONTRIBUTING.md) |
-| `rust/fbandroid` | The JNI cdylib: the eleven core FFI crates by git rev, golden tests, `update.rs` |
+| `rust/fbandroid` | The JNI cdylib: the twelve core FFI crates by git rev, golden tests, `update.rs` |
 | `rust/fbtools` | Host-only: throwaway minisign keys and signatures for the update tests |
 | `installstub/` | A code-free app the installer test installs; never shipped |
 | `scripts/` | Theme and icon generators, CI helpers, the screenshot tour, update-survival |

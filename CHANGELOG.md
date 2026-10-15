@@ -2,6 +2,23 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
+## v0.7.0 (2026-10-15)
+
+Kumquat, No. 14: the PlayStation Portable, the twelfth fruit in the basket.
+
+- **PSP games** as `.iso`, `.cso` or `.chd` images, or homebrew as `.pbp` / `.elf`. An image is
+  read from the file as the game runs, never loaded whole. A `.iso` that isn't a PSP disc goes
+  to Fig, as before. Kumquat plays decrypted games only: an encrypted one is listed but says so.
+- **The memory stick:** every PSP game saves to one stick, as on a PSP. After a game saves, a
+  backup copy of that save is kept. Settings › Storage exports the stick as a zip
+  (`ms0/PSP/SAVEDATA`, the layout of a real stick) and imports one, or a zip of save folders.
+- **The PSP's controls** on screen, with the analog nub as a stick you drag; on a controller the
+  left stick is the nub. Fast forward 2×; no rewind.
+- **Frame queue** (Settings › Play): PSP games run two frames ahead of the screen, so heavy
+  scenes don't stutter. Off lowers input lag. Every other fruit runs as before.
+- **Fig v1.0.1:** PS1 movies no longer tear. PS1 save states from v0.6.0 won't load, so those
+  games start fresh once; memory cards (`.mcd`) are kept.
+
 ## v0.6.0 (2026-10-13)
 
 Five more fruits: the basket now plays eleven consoles.
