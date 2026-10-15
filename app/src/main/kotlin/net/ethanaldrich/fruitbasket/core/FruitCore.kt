@@ -66,7 +66,15 @@ enum class Fruit(
      * Genesis / Mega Drive (CORE-ABI v1.3, `fb_plum_*`: v1.1 plus the 4:3 flag): the 3- or
      * 6-button pad the header lists (UI-SPEC 19). `.bin` stays Fig's.
      */
-    PLUM("plum", "Plum", "Genesis", 11, listOf("md", "gen", "smd"));
+    PLUM("plum", "Plum", "Genesis", 11, listOf("md", "gen", "smd")),
+
+    /**
+     * PlayStation Portable (CORE-ABI v1.6, `fb_kumquat_*`): UMD images (`.iso` `.cso` `.chd`, read
+     * through FbFile callbacks) and homebrew (`.pbp` `.elf`), the memory stick a folder shared by
+     * every PSP game, keyed by the probe's game_id, on the frame queue (UI-SPEC 20). A `.iso` is
+     * Kumquat's only when the probe accepts it; otherwise it stays Fig's.
+     */
+    KUMQUAT("kumquat", "Kumquat", "PSP", 14, listOf("iso", "cso", "chd", "pbp", "elf"));
 
     /** Every console the fruit plays, for the Basket and First run ("GB · GBC"). */
     val consoles: String get() = when (this) {
@@ -101,6 +109,7 @@ enum class Fruit(
             CHERRY -> NativeBuild.cherryVersion()
             DURIAN -> NativeBuild.durianVersion()
             PLUM -> NativeBuild.plumVersion()
+            KUMQUAT -> NativeBuild.kumquatVersion()
         }
 
     internal val native: NativeCore
@@ -116,6 +125,7 @@ enum class Fruit(
             CHERRY -> CherryNative
             DURIAN -> DurianNative
             PLUM -> PlumNative
+            KUMQUAT -> KumquatNative
         }
 
     fun makeCore(rom: ByteArray): FruitCore = when (this) {
@@ -130,7 +140,14 @@ enum class Fruit(
         CHERRY -> CherryCore(rom)
         DURIAN -> DurianCore(rom)
         PLUM -> PlumCore(rom)
+        KUMQUAT -> KumquatCore(rom)
     }
+
+    /**
+     * Frames run ahead of the display on the frame queue (UI-SPEC 7) at this depth when Settings ›
+     * Play › Frame queue is on; 0 keeps the lockstep loop. Kumquat's frames vary a lot in cost.
+     */
+    val queueDepth: Int get() = if (this == KUMQUAT) 2 else 0
 
     companion object {
         fun forExtension(ext: String): Fruit? = entries.firstOrNull { ext.lowercase() in it.romExtensions }

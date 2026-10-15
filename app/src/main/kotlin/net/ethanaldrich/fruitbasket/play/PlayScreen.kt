@@ -114,7 +114,7 @@ fun PlayScreen(
             OverlayControl.FastForward -> if (began) session.toggleFastForward()
             OverlayControl.Rewind -> session.holdRewind(began)
             is OverlayControl.Turbo -> if (began) session.toggleTurbo(control.bit)
-            OverlayControl.Dpad, is OverlayControl.Button -> Unit
+            OverlayControl.Dpad, is OverlayControl.Button, OverlayControl.Stick -> Unit
         }
     }
 
@@ -191,6 +191,7 @@ fun PlayScreen(
                 haptics = controlHaptics,
                 stylus = stylus,
                 analogOn = session.padAnalog,
+                onStick = session::setStick,
                 onInput = session::setTouch,
                 onAction = ::handle,
             )

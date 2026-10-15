@@ -21,10 +21,12 @@ data class SlotInfo(val slot: Int, val savedAt: Long, val thumbnail: File?)
  * Keyed by the ROM's SHA-1 so renaming or re-importing a game keeps its states. State files are
  * raw-DEFLATE-compressed behind the iOS header ("FBZ1" + raw length), the same bytes iOS
  * writes. Saving over a slot keeps the old files as `.prev` until [commit], so the Saved toast's
- * Undo can restore them.
+ * Undo can restore them. Kumquat's states (about 36 MB, the PSP's RAM) are keyed by game_id and
+ * deflated at the fastest level, so the synchronous auto.state write on suspend stays short
+ * (UI-SPEC 20: the files aren't shared, so each app keeps its own store's codec).
  */
 class StateStore(root: File, fruit: Fruit, romSha1: String) {
-    /** What the states are keyed by: the ROM's SHA-1, or a Fig disc's disc_id. */
+    /** What the states are keyed by: the ROM's SHA-1, a Fig disc's disc_id, or a Durian / Kumquat game_id. */
     val key: String = romSha1
 
     companion object {
@@ -37,8 +39,8 @@ class StateStore(root: File, fruit: Fruit, romSha1: String) {
             MessageDigest.getInstance("SHA-1").digest(data).joinToString("") { "%02x".format(it) }
 
         /** "FBZ1" + raw length (u32 LE) + raw DEFLATE (Apple's `.zlib` is RFC 1951, no header). */
-        fun compress(raw: ByteArray): ByteArray {
-            val d = Deflater(Deflater.DEFAULT_COMPRESSION, true)
+        fun compress(raw: ByteArray, level: Int = Deflater.DEFAULT_COMPRESSION): ByteArray {
+            val d = Deflater(level, true)
             d.setInput(raw)
             d.finish()
             val out = ByteArrayOutputStream(raw.size / 4 + 64)
@@ -76,6 +78,9 @@ class StateStore(root: File, fruit: Fruit, romSha1: String) {
 
     val folder: File = folder(root, fruit, romSha1).apply { mkdirs() }
 
+    /** Kumquat's big states favour speed; the rest keep the default (the same bytes as iOS). */
+    private val level = if (fruit == Fruit.KUMQUAT) Deflater.BEST_SPEED else Deflater.DEFAULT_COMPRESSION
+
     fun stateFile(slot: Int) = File(folder, "slot$slot.state")
     fun thumbnailFile(slot: Int) = File(folder, "slot$slot.png")
     val autoFile get() = File(folder, "auto.state")
@@ -101,7 +106,7 @@ class StateStore(root: File, fruit: Fruit, romSha1: String) {
             previous(f).delete()
             if (f.exists() && !f.renameTo(previous(f))) throw IOException("keeping ${f.name}")
         }
-        writeAtomically(stateFile(slot)) { it.write(compress(state)) }
+        writeAtomically(stateFile(slot)) { it.write(compress(state, level)) }
         if (thumbnailPng != null) writeAtomically(thumbnailFile(slot)) { it.write(thumbnailPng) }
         return replaced
     }
@@ -130,7 +135,7 @@ class StateStore(root: File, fruit: Fruit, romSha1: String) {
 
     // ---- auto.state ----
 
-    fun writeAuto(state: ByteArray) = writeAtomically(autoFile) { it.write(compress(state)) }
+    fun writeAuto(state: ByteArray) = writeAtomically(autoFile) { it.write(compress(state, level)) }
 
     fun readAuto(): ByteArray? = try {
         autoFile.takeIf { it.isFile }?.readBytes()?.let { decompress(it) }

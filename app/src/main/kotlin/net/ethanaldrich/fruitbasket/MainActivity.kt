@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.InputMask
+import net.ethanaldrich.fruitbasket.core.KumquatCore
 import net.ethanaldrich.fruitbasket.emulation.PlaySession
 import net.ethanaldrich.fruitbasket.launcher.GameLauncher
 import net.ethanaldrich.fruitbasket.launcher.LauncherUi
@@ -87,7 +88,7 @@ class MainActivity : ComponentActivity() {
         )
         // Android's install confirmation and Install unknown apps open over this activity.
         updater.startActivity = { startActivity(it) }
-        launcher = GameLauncher(GameStore(filesDir), LibraryIndex(File(filesDir, "Library")), prefs, updater)
+        launcher = GameLauncher(GameStore(filesDir, KumquatCore::probe), LibraryIndex(File(filesDir, "Library")), prefs, updater)
         ui.requestImport = { picker.launch(arrayOf("*/*")) }
         ui.requestFolderImport = { folderPicker.launch(null) }
         controller = ControllerInput(this).apply {
@@ -129,12 +130,14 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 // Fig: the PS1 mapping, and the left stick off the d-pad while the pad is analog.
-                // Fig and Coconut (paddles) take the sticks through set_axes.
+                // Fig and Coconut (paddles) take the sticks through set_axes. Kumquat: the left stick
+                // is the nub, never the d-pad, and the triggers are L/R (UI-SPEC 20).
                 LaunchedEffect(s, s?.padAnalog) {
                     controller.ps1 = s?.fruit == Fruit.FIG
-                    controller.axes = s?.fruit == Fruit.FIG || s?.fruit == Fruit.COCONUT
+                    controller.psp = s?.fruit == Fruit.KUMQUAT
+                    controller.axes = s?.fruit == Fruit.FIG || s?.fruit == Fruit.COCONUT || s?.fruit == Fruit.KUMQUAT
                     controller.service = s?.fruit == Fruit.DURIAN
-                    controller.sticksAsDpad = s?.padAnalog != true
+                    controller.sticksAsDpad = s?.padAnalog != true && s?.fruit != Fruit.KUMQUAT
                 }
                 LaunchedEffect(s) {
                     immersive(s != null)

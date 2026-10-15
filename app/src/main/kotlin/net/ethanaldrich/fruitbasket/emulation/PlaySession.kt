@@ -25,6 +25,7 @@ import net.ethanaldrich.fruitbasket.core.FruitCore
 import net.ethanaldrich.fruitbasket.core.InputMask
 import net.ethanaldrich.fruitbasket.core.KiwiCore
 import net.ethanaldrich.fruitbasket.core.KiwiRegion
+import net.ethanaldrich.fruitbasket.core.KumquatCore
 import net.ethanaldrich.fruitbasket.core.MulberryCore
 import net.ethanaldrich.fruitbasket.core.NesCore
 import net.ethanaldrich.fruitbasket.core.OliveCore
@@ -41,6 +42,7 @@ import net.ethanaldrich.fruitbasket.storage.Disc
 import net.ethanaldrich.fruitbasket.storage.FigLayout
 import net.ethanaldrich.fruitbasket.storage.Game
 import net.ethanaldrich.fruitbasket.storage.GameStore
+import net.ethanaldrich.fruitbasket.storage.Memstick
 import net.ethanaldrich.fruitbasket.storage.Prefs
 import net.ethanaldrich.fruitbasket.storage.SlotInfo
 import net.ethanaldrich.fruitbasket.storage.StateStore
@@ -66,7 +68,7 @@ data class SavedToast(
  * changing it, on pause, and unconditionally on suspend and stop, together with `auto.state`,
  * which the next boot continues from. Per fruit: NES gets its Turbo defaults, cheats and the
  * rewind ring; Olive its DMG palette; Mulberry its pixel aspect; Pear its screens, stylus and lid;
- * Coconut its console switches and paddles.
+ * Coconut its console switches and paddles; Kumquat its memory stick, its nub and the frame queue.
  *
  * Main thread, except where noted. Compose reads the `mutableStateOf` fields.
  */
@@ -204,6 +206,20 @@ class PlaySession(
             romSha1 = (c as DurianCore).gameId
             prefs?.setDurianGameId(game.relativePath, romSha1)
             saveGame = game.copy(saveKey = romSha1)
+        } else if (game.fruit == Fruit.KUMQUAT) {
+            // UI-SPEC 20: the stick is set right after create, before the first frame; states,
+            // covers and play time key on the core's game_id. A UMD image stays open until close.
+            val stick = store.memstickFolder
+            val (c, r, s) = boot(
+                game,
+                store,
+                { KumquatCore.boot(game.file).also { it.setMemstick(stick) } },
+            ) { StateStore(store.root, game.fruit, (it as KumquatCore).gameId) }
+            core = c
+            resumed = r
+            states = s
+            romSha1 = (c as KumquatCore).gameId
+            saveGame = game
         } else if (discs.isNotEmpty()) {
             val disc = (prefs?.figDisc(game.relativePath) ?: 0).coerceIn(discs.indices)
             discIndex = disc
@@ -303,7 +319,12 @@ class PlaySession(
     val aspectApplies get() = !display.aspect43 && display.tvParNum != display.tvParDen
 
     private val audio = AudioOutput()
-    val loop = EmulationLoop(core, audio.ring)
+
+    /**
+     * The fruits that opt in (Kumquat) run ahead of the display on the frame queue, unless
+     * Settings › Play › Frame queue is Off (UI-SPEC 7).
+     */
+    val loop = EmulationLoop(core, audio.ring, if (prefs?.frameQueue == false) 0 else game.fruit.queueDepth)
     private val main = Handler(Looper.getMainLooper())
 
     /** PNG encoding off the loop and main threads. */
@@ -323,6 +344,11 @@ class PlaySession(
             main.postDelayed(this, 200)
         }
     }
+    /** Kumquat: the memory stick, and the stick writes last seen and last backed up (UI-SPEC 20). */
+    private val memstick = if (game.fruit == Fruit.KUMQUAT) Memstick(store.memstickFolder) else null
+    private var stickWritesSeen = 0L
+    private var stickWritesBackedUp = 0L
+
     private val clock = PlayClock()
     private var recordedMs = 0L
 
@@ -548,16 +574,27 @@ class PlaySession(
 
     /**
      * The controller's sticks (left X, left Y, right X, right Y; Y positive down) on port 0: Fig's
-     * analog pad, Coconut's paddle knob (left X, paddle mode only).
+     * analog pad, Coconut's paddle knob (left X, paddle mode only), Kumquat's nub (left X, Y).
      */
     fun setAxes(axes: ShortArray) {
         loop.perform { c ->
             when (c) {
                 is FigCore -> c.setAxes(0, axes)
                 is CoconutCore -> c.setAxes(0, axes)
+                is KumquatCore -> c.setAxes(0, axes)
                 else -> Unit
             }
         }
+    }
+
+    /**
+     * Kumquat's on-screen nub (UI-SPEC 20): -1..1 on each axis (y down), null for released (back
+     * to the centre). The left stick of `set_axes`; the right one stays at rest.
+     */
+    fun setStick(position: net.ethanaldrich.fruitbasket.layout.Pt?) {
+        val x = net.ethanaldrich.fruitbasket.play.OverlayLayout.axisValue(position?.x ?: 0f)
+        val y = net.ethanaldrich.fruitbasket.play.OverlayLayout.axisValue(position?.y ?: 0f)
+        setAxes(shortArrayOf(x, y, 0, 0))
     }
 
     /**
@@ -751,6 +788,7 @@ class PlaySession(
      */
     fun suspend() {
         val ok = loop.performSync { c ->
+            backUpMemstick(c, now = true)
             writeSave(c)
             try {
                 states.writeAuto(c.saveState())
@@ -777,9 +815,31 @@ class PlaySession(
 
     /** Reads SRAM on the loop thread and writes the `.sav` from there. */
     private fun flushSave(onlyIfDirty: Boolean) = loop.perform { c ->
+        backUpMemstick(c)
         if (c.sramSize <= 0) return@perform
         if (saveKept) noteBatterySave()
         if (!onlyIfDirty || c.sramDirty) writeSave(c)
+    }
+
+    /**
+     * Loop thread, Kumquat: once the game's stick writes have changed and then stayed put for a
+     * tick (a second: the game finished saving), each save folder that changed is copied to
+     * `ms0-backup` (UI-SPEC 20). Between frames, when the core leaves the stick alone.
+     */
+    private fun backUpMemstick(c: FruitCore, now: Boolean = false) {
+        val stick = memstick ?: return
+        val writes = (c as? KumquatCore)?.memstickWrites ?: return
+        if (writes != stickWritesSeen && !now) {
+            stickWritesSeen = writes
+            return
+        }
+        if (writes == stickWritesBackedUp) return
+        stickWritesBackedUp = writes
+        try {
+            stick.backUpChangedSaves()
+        } catch (e: Exception) {
+            Log.e(TAG, "backing up the memory stick: $e")
+        }
     }
 
     /** Loop thread: a DS save chip is sized when the game first uses it; the Pause line follows. */

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import net.ethanaldrich.fruitbasket.core.Fruit
+import net.ethanaldrich.fruitbasket.core.KumquatCore
 import net.ethanaldrich.fruitbasket.library.LibraryIndex
 import net.ethanaldrich.fruitbasket.library.LibraryLayout
 import net.ethanaldrich.fruitbasket.storage.GameStore
@@ -43,7 +44,7 @@ class LauncherTest {
         root.deleteRecursively()
         val sp = ctx.targetContext.getSharedPreferences("launcher-test", Context.MODE_PRIVATE)
         sp.edit().clear().commit()
-        launcher = GameLauncher(GameStore(File(root, "files")), LibraryIndex(File(root, "Library")), Prefs(sp))
+        launcher = GameLauncher(GameStore(File(root, "files"), KumquatCore::probe), LibraryIndex(File(root, "Library")), Prefs(sp))
         compose.setContent { FruitBasketTheme { RootScreen(launcher, ui) } }
     }
 

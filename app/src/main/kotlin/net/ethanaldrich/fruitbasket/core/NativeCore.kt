@@ -3,7 +3,7 @@ package net.ethanaldrich.fruitbasket.core
 import java.nio.ByteBuffer
 
 /**
- * CORE-ABI v1.0-v1.3 over JNI: one `object` per fruit, each mapping 1:1 onto `fb_<x>_*`
+ * CORE-ABI v1.0-v1.6 over JNI: one `object` per fruit, each mapping 1:1 onto `fb_<x>_*`
  * (rust/fbandroid/src/bridge.rs). The `FruitCore` classes wrap these; nothing else should call
  * them.
  *
@@ -424,4 +424,57 @@ object PlumNative : NativeCore {
     external override fun sramDirty(handle: Long): Boolean
     external override fun stateSave(handle: Long, status: IntArray): ByteArray?
     external override fun stateLoad(handle: Long, data: ByteArray): Int
+}
+
+/**
+ * Kumquat (PlayStation Portable), `fb_kumquat_*`, CORE-ABI v1.6: UMD images through `FbFile`,
+ * the memory-stick folder, the game's id and title, a core-less probe, and the nub (`set_axes`).
+ */
+object KumquatNative : NativeCore {
+    init { NativeLib.ensureLoaded() }
+
+    external override fun abiVersion(): Int
+    external override fun abiMinor(): Int
+    external override fun create(rom: ByteArray, bios: ByteArray?, status: IntArray): Long
+    external override fun destroy(handle: Long)
+    external override fun info(handle: Long, out: IntArray)
+    external override fun display(handle: Long, out: IntArray)
+    external override fun frameSize(handle: Long, out: IntArray)
+    external override fun reset(handle: Long): Int
+    external override fun runFrame(handle: Long): Int
+    external override fun copyFramebuffer(handle: Long, dst: ByteBuffer): Int
+    external override fun audioRead(handle: Long, out: ShortArray, maxFrames: Int): Int
+    external override fun setInput(handle: Long, port: Int, mask: Int)
+    external override fun sramSize(handle: Long): Int
+    external override fun sramRead(handle: Long): ByteArray
+    external override fun sramWrite(handle: Long, data: ByteArray): Int
+    external override fun sramDirty(handle: Long): Boolean
+    external override fun stateSave(handle: Long, status: IntArray): ByteArray?
+    external override fun stateLoad(handle: Long, data: ByteArray): Int
+
+    /**
+     * Files for [createDisc] / [probe]: takes ownership of `fds` (detached descriptors, one per
+     * newline-separated name) and returns a handle, or 0 (all closed). A set given to
+     * [createDisc] lives until the core is destroyed; one given to [probe] is freed right after.
+     */
+    external fun openFiles(names: String, fds: IntArray): Long
+    external fun freeFiles(files: Long)
+
+    /** `fb_kumquat_create_disc` (files[0] the image): the handle, or 0 with the status in `status[0]`. */
+    external fun createDisc(files: Long, status: IntArray): Long
+
+    /**
+     * `fb_kumquat_probe` on the first file: "<game_id>\n<title>", with `flags[0]` the status and
+     * `flags[1]` 1 for an encrypted game; null when the status isn't OK.
+     */
+    external fun probe(files: Long, flags: IntArray): String?
+
+    /** `fb_kumquat_set_memstick`: the folder that is `ms0:/`, "" for no stick. */
+    external fun setMemstick(handle: Long, dir: String): Int
+    external fun memstickWrites(handle: Long): Long
+    external fun gameId(handle: Long): String
+    external fun title(handle: Long): String
+
+    /** The nub: left X, left Y (-32768..32767, Y positive down); the right stick is ignored. */
+    external fun setAxes(handle: Long, port: Int, axes: ShortArray)
 }

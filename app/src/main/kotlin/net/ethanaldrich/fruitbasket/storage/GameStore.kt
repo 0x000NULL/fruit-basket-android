@@ -1,7 +1,12 @@
 package net.ethanaldrich.fruitbasket.storage
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.GameBoyHeader
+import net.ethanaldrich.fruitbasket.core.KumquatProbe
 import java.io.File
 import java.io.InputStream
 import java.util.zip.ZipInputStream
@@ -45,6 +50,8 @@ data class ImportResult(
     val imported: List<String> = emptyList(),
     /** File names that weren't games (or zips without one), or failed to copy. */
     val skipped: List<String> = emptyList(),
+    /** Imported, but can't be played: "<name>: encrypted, can't be played" (UI-SPEC 20). */
+    val notes: List<String> = emptyList(),
 )
 
 /**
@@ -56,11 +63,19 @@ class PickedFile(val name: String, val path: String = name, val size: Long = -1,
 /** The largest disc zip the importer takes (UI-SPEC 14; iOS unpacks entries in memory). */
 const val MAX_DISC_ZIP_BYTES = 1_500_000_000L
 
+/** A remembered probe, valid while the file keeps its size and modification time. */
+@Serializable
+private data class CachedProbe(val size: Long, val modified: Long, val gameId: String, val title: String, val encrypted: Boolean)
+
 /**
  * `<root>/<Fruit>/games/` (the iOS Documents layout), import, and the battery-save files. iOS
  * `GameStore`. Plain files, no Android types, so the JVM tests cover it.
+ *
+ * `kumquatProbe` is `KumquatCore.probe` in the app (v1.6 `fb_kumquat_probe`: a file's game_id,
+ * title and whether it's encrypted, or null for anything Kumquat can't run); tests pass a fake.
+ * Without one, no file is a PSP game, so a `.iso` stays Fig's.
  */
-class GameStore(val root: File) {
+class GameStore(val root: File, private val kumquatProbe: (File) -> KumquatProbe? = { null }) {
     var games: List<Game> = emptyList()
         private set
 
@@ -74,6 +89,46 @@ class GameStore(val root: File) {
     }
 
     fun gamesFolder(fruit: Fruit) = File(root, "${fruit.title}/games")
+
+    /**
+     * Kumquat's memory stick, `ms0:/`: one folder for every PSP game, as on a PSP (UI-SPEC 20).
+     * Made on every read, so `set_memstick` always gets a folder that exists.
+     */
+    val memstickFolder: File get() = File(root, "Kumquat/ms0").apply { mkdirs() }
+
+    // ---- Kumquat's probes (UI-SPEC 20: once per file, remembered by name, size and date) ----
+
+    private val probeJson = Json { ignoreUnknownKeys = true }
+    private val probeSerializer = MapSerializer(String.serializer(), CachedProbe.serializer())
+    private val probeFile = File(root, "Kumquat/probes.json")
+    private val probes: MutableMap<String, CachedProbe> = try {
+        if (probeFile.isFile) probeJson.decodeFromString(probeSerializer, probeFile.readText()).toMutableMap() else mutableMapOf()
+    } catch (_: Exception) {
+        mutableMapOf()
+    }
+
+    /**
+     * What a Kumquat game is: its game_id (the key for covers, play time and states), title and
+     * whether it's encrypted. Probed once and remembered; null for a file the probe refuses.
+     */
+    fun kumquatInfo(game: Game): KumquatProbe? = synchronized(probes) {
+        val f = game.file
+        probes[f.name]?.takeIf { it.size == f.length() && it.modified == f.lastModified() }
+            ?.let { return KumquatProbe(it.gameId, it.title, it.encrypted) }
+        val p = kumquatProbe(f) ?: return null
+        remember(f, p)
+        p
+    }
+
+    private fun remember(f: File, p: KumquatProbe) = synchronized(probes) {
+        probes[f.name] = CachedProbe(f.length(), f.lastModified(), p.gameId, p.title, p.encrypted)
+        try {
+            val text = probeJson.encodeToString(probeSerializer, probes.toSortedMap())
+            writeAtomically(probeFile) { it.write(text.toByteArray()) }
+        } catch (_: Exception) {
+            // Only a cache: the next look probes again.
+        }
+    }
 
     fun rescan() {
         games = Fruit.entries.flatMap { fruit ->
@@ -129,6 +184,7 @@ class GameStore(val root: File) {
     fun importFiles(files: List<PickedFile>): ImportResult {
         val imported = mutableListOf<String>()
         val skipped = mutableListOf<String>()
+        val notes = mutableListOf<String>()
         // Picked folders, whole: a disc game (UI-SPEC §14), or else their files one by one.
         val (inFolders, loose) = files.partition { '/' in it.path }
         val looseFiles = loose.toMutableList()
@@ -166,14 +222,16 @@ class GameStore(val root: File) {
         }
         for (f in looseFiles.filter { it !in claimed }) {
             val ext = f.name.substringAfterLast('.', "").lowercase()
-            if (ext == "iso" || ext == "bin") {
+            if (ext == "bin") {
                 importFigFolder(f.name.substringBeforeLast('.'), listOf(f.name to f), imported, skipped)
                 continue
             }
             try {
                 val fruit = Fruit.forExtension(ext)
                 when {
-                    ext == "zip" -> importZip(f, imported, skipped)
+                    // A lone .iso is Kumquat's if the probe takes it, else Fig's (UI-SPEC 20).
+                    ext in Fruit.KUMQUAT.romExtensions -> importPsp(f.name, imported, skipped, notes) { out -> f.open().use { it.copyTo(out) } }
+                    ext == "zip" -> importZip(f, imported, skipped, notes)
                     fruit != null -> {
                         val dest = uniqueDestination(f.name, gamesFolder(fruit))
                         writeAtomically(dest) { out -> f.open().use { it.copyTo(out) } }
@@ -186,7 +244,46 @@ class GameStore(val root: File) {
             }
         }
         rescan()
-        return ImportResult(imported, skipped)
+        return ImportResult(imported, skipped, notes)
+    }
+
+    /**
+     * A PSP file (UI-SPEC 20): copied to a hidden temp file in `Kumquat/games`, probed, then
+     * renamed into place (an `EBOOT.PBP` to its title), or, refused, skipped; a refused `.iso`
+     * becomes a Fig disc game instead. An encrypted game is kept, with a note.
+     */
+    private fun importPsp(
+        name: String,
+        imported: MutableList<String>,
+        skipped: MutableList<String>,
+        notes: MutableList<String>,
+        write: (java.io.OutputStream) -> Unit,
+    ) {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        val folder = gamesFolder(Fruit.KUMQUAT)
+        val tmp = File(folder, ".import-${System.nanoTime()}.tmp")
+        try {
+            tmp.outputStream().use(write)
+            val probe = kumquatProbe(tmp)
+            if (probe == null) {
+                when (ext) {
+                    "iso" -> importFigFolder(name.substringBeforeLast('.'), imported, skipped) { fig ->
+                        val dest = File(fig, name)
+                        if (!tmp.renameTo(dest)) tmp.copyTo(dest, overwrite = true)
+                    }
+                    "chd" -> skipped += "$name: not a PSP disc"
+                    else -> skipped += "$name: not a PSP game"
+                }
+                return
+            }
+            val dest = uniqueDestination(pspFileName(name, probe.title), folder)
+            check(tmp.renameTo(dest)) { "rename ${tmp.name} to ${dest.name}" }
+            remember(dest, probe)
+            imported += dest.name
+            if (probe.encrypted) notes += "${dest.name}: encrypted, can't be played"
+        } finally {
+            tmp.delete()
+        }
     }
 
     /**
@@ -242,7 +339,7 @@ class GameStore(val root: File) {
      * A zip: one holding a cue, .iso or .bin is unpacked whole into a Fig game folder named after
      * it (refused over 1.5 GB, as on iOS); otherwise its first ROM entry (macOS resource forks skipped) under its own name.
      */
-    private fun importZip(f: PickedFile, imported: MutableList<String>, skipped: MutableList<String>) {
+    private fun importZip(f: PickedFile, imported: MutableList<String>, skipped: MutableList<String>, notes: MutableList<String>) {
         // Durian (UI-SPEC 18): the BIOS set is never needed; a set with a P ROM is kept whole.
         if (f.name.equals("neogeo.zip", ignoreCase = true)) {
             skipped += "neogeo.zip: not needed, Durian has its own BIOS"
@@ -253,6 +350,30 @@ class GameStore(val root: File) {
             val dest = uniqueDestination(f.name, gamesFolder(Fruit.DURIAN))
             writeAtomically(dest) { out -> f.open().use { it.copyTo(out) } }
             imported += dest.name
+            return
+        }
+        // Kumquat (UI-SPEC 20): a zip holding one PSP image or PBP (and no cue or bin) is unpacked
+        // into Kumquat/games, through the probe like a loose file.
+        val files = members.filter { !it.endsWith("/") && !it.startsWith("__MACOSX/") && !it.substringAfterLast('/').startsWith("._") }
+        val exts = files.map { it.substringAfterLast('.', "").lowercase() }
+        val psp = files.filterIndexed { i, _ -> exts[i] in Fruit.KUMQUAT.romExtensions }
+        if (psp.size == 1 && exts.none { it in setOf("cue", "bin", "m3u") }) {
+            if (f.size > MAX_DISC_ZIP_BYTES) {
+                skipped += "${f.name}: unzip it in Files, then add the folder"
+                return
+            }
+            val entryName = psp.single()
+            importPsp(entryName.substringAfterLast('/'), imported, skipped, notes) { out ->
+                ZipInputStream(f.open()).use { zip ->
+                    while (true) {
+                        val e = zip.nextEntry ?: throw java.io.IOException("$entryName vanished")
+                        if (e.name == entryName) {
+                            zip.copyTo(out)
+                            break
+                        }
+                    }
+                }
+            }
             return
         }
         val disc = ZipInputStream(f.open()).use { zip ->
@@ -352,6 +473,17 @@ class GameStore(val root: File) {
 
     /** Atomic write (temp + rename), so a crash mid-write never leaves half a save. */
     fun writeSave(data: ByteArray, game: Game) = writeAtomically(game.saveFile) { it.write(data) }
+}
+
+/**
+ * A PSP file's name in `Kumquat/games` (UI-SPEC 20): its own, except that an `EBOOT.PBP` takes its
+ * PARAM.SFO title (`/ \ : * ? " < > |` become spaces), so two homebrew games don't both import as
+ * "EBOOT". With no title it stays "EBOOT.pbp".
+ */
+internal fun pspFileName(name: String, title: String): String {
+    if (!name.equals("EBOOT.PBP", ignoreCase = true)) return name
+    val clean = title.map { if (it in "/\\:*?\"<>|" || it.isISOControl()) ' ' else it }.joinToString("").trim()
+    return "${clean.ifEmpty { "EBOOT" }}.pbp"
 }
 
 /** Neo Geo sets among zips (UI-SPEC 18), by their members' names. */

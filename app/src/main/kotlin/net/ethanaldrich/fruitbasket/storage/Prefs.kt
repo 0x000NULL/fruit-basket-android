@@ -44,6 +44,9 @@ class Prefs(private val sp: SharedPreferences) {
         const val HIDE_CONTROLS_WITH_CONTROLLER = "hideControlsWithController"
         const val CONTROL_OPACITY = "controlOpacity"
         const val CONTROL_HAPTICS = "controlHaptics"
+
+        /** Settings › Play › Frame queue: 2 (on, the default) or Off (UI-SPEC 7). */
+        const val FRAME_QUEUE = "frameQueue"
         const val SORT = "librarySort"
         const val LAYOUT = "libraryLayout"
         const val FILTER = "libraryFilter"
@@ -211,6 +214,14 @@ class Prefs(private val sp: SharedPreferences) {
     var controlHaptics: Boolean
         get() = sp.getBoolean(CONTROL_HAPTICS, true)
         set(value) = write { putBoolean(CONTROL_HAPTICS, value) }
+
+    /**
+     * The frame queue for the fruits that opt in (Kumquat): on, they run two frames ahead of the
+     * screen; off, lockstep for the lowest input lag. Applies from the next game started.
+     */
+    var frameQueue: Boolean
+        get() = sp.getBoolean(FRAME_QUEUE, true)
+        set(value) = write { putBoolean(FRAME_QUEUE, value) }
 
     // ---- Launcher ----
 

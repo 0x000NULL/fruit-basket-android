@@ -10,6 +10,7 @@ import net.ethanaldrich.fruitbasket.core.Fruit
 import net.ethanaldrich.fruitbasket.core.CoreException
 import net.ethanaldrich.fruitbasket.core.DurianCore
 import net.ethanaldrich.fruitbasket.core.DurianSetInfo
+import net.ethanaldrich.fruitbasket.core.KumquatProbe
 import net.ethanaldrich.fruitbasket.emulation.PlaySession
 import net.ethanaldrich.fruitbasket.library.LibraryIndex
 import net.ethanaldrich.fruitbasket.library.LibraryRecord
@@ -92,6 +93,10 @@ class GameLauncher(
         return if (durianSets.values.any { it.second.setName == parent }) null else "$parent.zip"
     }
 
+    /** Kumquat: the game's id, title and whether it's encrypted (probed once, remembered). */
+    fun kumquatInfo(game: Game): KumquatProbe? =
+        if (game.fruit != Fruit.KUMQUAT) null else runCatching { store.kumquatInfo(game) }.getOrNull()
+
     /** The game as its save file is named: Durian's by the game_id from its first boot. */
     fun saveGame(game: Game): Game =
         if (game.fruit == Fruit.DURIAN) game.copy(saveKey = prefs.durianGameId(game.relativePath)) else game
@@ -114,7 +119,10 @@ class GameLauncher(
     fun states(game: Game): StateStore? = stateKey(game)?.let { StateStore(store.root, game.fruit, it) }
 
     private fun stateKey(game: Game): String? =
-        if (game.fruit == Fruit.FIG && game.isFolder) {
+        if (game.fruit == Fruit.KUMQUAT) {
+            // The probe's game_id, known before the first play (UI-SPEC 20).
+            kumquatInfo(game)?.gameId ?: record(game).sha1
+        } else if (game.fruit == Fruit.FIG && game.isFolder) {
             prefs.figDiscId(game.relativePath, prefs.figDisc(game.relativePath)) ?: record(game).sha1
         } else {
             record(game).sha1
@@ -129,6 +137,10 @@ class GameLauncher(
         playing?.let { return it }
         durianMissingParent(game)?.let {
             failure = "Needs $it in Durian/games"
+            return null
+        }
+        if (kumquatInfo(game)?.encrypted == true) {
+            failure = "${game.title} is encrypted. Kumquat plays decrypted games only."
             return null
         }
         val session = try {
@@ -173,10 +185,12 @@ class GameLauncher(
         rescan()
         val n = outcome.imported.size
         val s = outcome.skipped.size
-        importMessage = when {
+        val added = when {
             n == 0 -> "No games in what you picked."
             s == 0 -> if (n == 1) "Added ${outcome.imported[0]}." else "Added $n games."
             else -> "Added $n, skipped $s that weren't games."
         }
+        // Kumquat: an encrypted game is kept but can't be played (UI-SPEC 20).
+        importMessage = (listOf(added) + outcome.notes.map { "$it." }).joinToString(" ")
     }
 }

@@ -67,6 +67,11 @@ object ControllerMapping {
         homePad: Boolean = false,
         /** Durian: the left-stick click is SERVICE (L3), not Select (UI-SPEC 18). */
         service: Boolean = false,
+        /**
+         * Kumquat (UI-SPEC 20): the triggers are L/R too, and Select/Start follow Fig's Home rule;
+         * the left stick is the nub (`set_axes`), so callers pass `sticksAsDpad = false`.
+         */
+        psp: Boolean = false,
     ): InputMask {
         var m = InputMask.NONE
         val sx = if (sticksAsDpad) p.stickX else 0f
@@ -81,7 +86,7 @@ object ControllerMapping {
         if (p.west) m += InputMask.Y
         if (p.leftShoulder) m += InputMask.L
         if (p.rightShoulder) m += InputMask.R
-        if (ps1 && homePad) {
+        if ((ps1 || psp) && homePad) {
             if (p.options) m += InputMask.SELECT
             if (p.menu) m += InputMask.START
         } else if (p.options) {
@@ -92,6 +97,9 @@ object ControllerMapping {
             if (p.rightStickClick) m += InputMask.R3
             if (p.leftTrigger > TRIGGER_THRESHOLD) m += InputMask.L2
             if (p.rightTrigger > TRIGGER_THRESHOLD) m += InputMask.R2
+        } else if (psp) {
+            if (p.leftTrigger > TRIGGER_THRESHOLD) m += InputMask.L
+            if (p.rightTrigger > TRIGGER_THRESHOLD) m += InputMask.R
         } else if (p.leftStickClick) {
             m += if (service) InputMask.L3 else InputMask.SELECT
         }
@@ -166,6 +174,13 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
             republish()
         }
 
+    /** Kumquat's mapping (triggers as L/R, Fig's Home rule); set while a PSP game is playing. */
+    var psp = false
+        set(value) {
+            field = value
+            republish()
+        }
+
     /** Fig's mapping (L2/R2/L3/R3); set while a PS1 game is playing. */
     var ps1 = false
         set(value) {
@@ -229,7 +244,7 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
         if (event.deviceId != activeId) return false
         val down = event.action == KeyEvent.ACTION_DOWN
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return false
-        if (event.keyCode == ControllerMapping.pauseKey(ps1, homePad)) {
+        if (event.keyCode == ControllerMapping.pauseKey(ps1 || psp, homePad)) {
             if (down && event.repeatCount == 0) onMenu?.invoke()
             return true
         }
@@ -254,7 +269,7 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
             else -> return false
         }
         onActivity?.invoke()
-        publish(ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad, service))
+        publish(currentMask())
         return true
     }
 
@@ -272,13 +287,15 @@ class ControllerInput(context: Context) : InputManager.InputDeviceListener {
             leftTrigger = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)),
             rightTrigger = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)),
         )
-        val mask = ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad, service)
+        val mask = currentMask()
         if (mask != lastMask) onActivity?.invoke()
         publish(mask)
         return true
     }
 
-    private fun republish() = publish(ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad, service))
+    private fun currentMask() = ControllerMapping.mask(pad, ps1, sticksAsDpad, homePad, service, psp)
+
+    private fun republish() = publish(currentMask())
 
     private fun publish(mask: InputMask) {
         if (ps1 || axes) {

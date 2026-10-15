@@ -123,6 +123,27 @@ fn memstick_folder() {
     }
 }
 
+/// kumquat-stick.pbp (kumquat's own stick test program) saves through sceUtilitySavedata: the
+/// save lands under PSP/SAVEDATA in the folder, and memstick_writes counts it.
+#[test]
+fn stick_save_lands_in_the_folder() {
+    let stick = scratch("kumquat-stick");
+    unsafe {
+        let core = ffi::Kumquat::create(&std::fs::read(test_rom("psp/kumquat-stick.pbp")).unwrap(), &[]).unwrap();
+        assert_eq!(ffi::kumquat_set_memstick(core, stick.to_str().unwrap()), ffi::OK);
+        for _ in 0..120 {
+            assert_eq!(ffi::Kumquat::run_frame(core), ffi::OK);
+        }
+        let writes = ffi::kumquat_memstick_writes(core);
+        ffi::Kumquat::destroy(core);
+        assert!(writes > 0, "the game wrote to the stick");
+        let saves: Vec<_> = std::fs::read_dir(stick.join("PSP/SAVEDATA")).unwrap().flatten().collect();
+        assert!(!saves.is_empty(), "a save folder under PSP/SAVEDATA");
+        assert!(saves.iter().any(|d| d.path().join("PARAM.SFO").is_file()), "with its PARAM.SFO");
+        eprintln!("kumquat-stick.pbp: {writes} writes, {:?}", saves.iter().map(|d| d.file_name()).collect::<Vec<_>>());
+    }
+}
+
 /// A state round trip lands on the same frame; garbage is refused and changes nothing.
 #[test]
 fn state_round_trip() {

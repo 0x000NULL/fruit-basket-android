@@ -622,6 +622,61 @@ class ScreenshotTour {
         shot("95f-plum-library")
     }
 
+    /**
+     * Kumquat (PSP, UI-SPEC 20): the Game sheet, the PSP overlay with the nub (and the nub held
+     * off-centre), Pause with "saves on the memory stick" and no Aspect or rewind, landscape, the
+     * fruit library, and Settings' Frame queue and memory-stick rows.
+     */
+    @Test
+    fun kumquatTour() {
+        launch(seed = true)
+        waitFor("library.sortLink")
+
+        tapCover("kumquat-hello")
+        shot("96a-kumquat-game-sheet")
+        tap("game.continue", expecting = "play.pause")
+        waitFor("overlay.nub")
+        waitFor("overlay.x")
+        settle(2000)
+        shot("96b-kumquat-portrait")
+
+        // The nub held up and right: the knob follows the finger.
+        node("overlay.nub").performTouchInput {
+            down(center)
+            moveBy(Offset(width * 0.3f, -height * 0.25f))
+        }
+        settle(600)
+        shot("96c-kumquat-nub")
+        node("overlay.nub").performTouchInput { up() }
+
+        tap("play.pause", expecting = "pause.resume")
+        assertFalse("no Aspect row: square pixels", exists("pause.aspect"))
+        assertFalse("no rewind for PSP", exists("pause.rewind"))
+        assertTrue("saves on the stick", compose.onAllNodesWithText("saves on the memory stick", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        shot("96d-kumquat-pause")
+        tap("pause.resume", expecting = "play.pause")
+
+        rotate(LANDSCAPE)
+        shot("96e-kumquat-landscape")
+        tap("overlay.pause", expecting = "pause.quit")
+        shot("96f-kumquat-pause-landscape")
+        quitToLibrary()
+
+        tap("tab.basket", expecting = "basket.fruit.kumquat")
+        node("basket.fruit.kumquat").performScrollTo()
+        tap("basket.fruit.kumquat", expecting = "fruitLibrary.back")
+        shot("96g-kumquat-library")
+        tap("fruitLibrary.back", expecting = "basket.fruit.kumquat")
+
+        tap("tab.settings", expecting = "settings.appearance")
+        node("settings.frameQueue").performScrollTo()
+        settle(400)
+        shot("96h-settings-frame-queue")
+        node("settings.memstick.export").performScrollTo()
+        settle(400)
+        shot("96i-settings-memory-stick")
+    }
+
     /** Pause's lid button text ("Close lid" / "Open lid"). */
     private fun lidLabel(): String? =
         compose.onAllNodesWithText("lid", substring = true, ignoreCase = true, useUnmergedTree = true)
@@ -895,6 +950,7 @@ class ScreenshotTour {
             "sms/cherry-hello.sms" to "Cherry",
             "neo/durian-hello.zip" to "Durian",
             "md/plum-hello.md" to "Plum",
+            "psp/kumquat-hello.pbp" to "Kumquat",
         )
     }
 }

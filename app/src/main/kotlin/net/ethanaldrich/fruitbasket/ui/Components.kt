@@ -489,6 +489,7 @@ val Fruit.slotAspect: Float
         Fruit.CHERRY -> 256f / 224f // a Master System; Game Gear games use Game.slotAspect's 10:9
         Fruit.DURIAN -> 4f / 3f // the 4:3 picture (UI-SPEC 18)
         Fruit.PLUM -> 4f / 3f // the 4:3 picture (UI-SPEC 19)
+        Fruit.KUMQUAT -> 480f / 272f // 30:17, square pixels (UI-SPEC 20)
     }
 
 /** A game's thumbnail aspect: its fruit's, or 10:9 for a Game Gear game (UI-SPEC 17). */
@@ -511,6 +512,7 @@ val Fruit.spriteRes: Int
             Fruit.CHERRY -> R.drawable.sprite_cherry // cherry's 16 px favicon, likewise
             Fruit.DURIAN -> R.drawable.sprite_durian // durian's 16 px favicon, likewise
             Fruit.PLUM -> R.drawable.sprite_plum // plum's 16 px favicon, likewise
+            Fruit.KUMQUAT -> if (night) R.drawable.sprite_kumquat_night else R.drawable.sprite_kumquat
         }
     }
 
@@ -528,6 +530,7 @@ val Fruit.shelfSpriteRes: Int
         Fruit.CHERRY -> R.drawable.sprite_cherry
         Fruit.DURIAN -> R.drawable.sprite_durian
         Fruit.PLUM -> R.drawable.sprite_plum
+        Fruit.KUMQUAT -> R.drawable.sprite_kumquat_night
     }
 
 /** 256 px icon for the Basket card. */
@@ -544,6 +547,7 @@ val Fruit.iconRes: Int
         Fruit.CHERRY -> R.drawable.icon_cherry
         Fruit.DURIAN -> R.drawable.icon_durian
         Fruit.PLUM -> R.drawable.icon_plum
+        Fruit.KUMQUAT -> R.drawable.icon_kumquat
     }
 
 /**

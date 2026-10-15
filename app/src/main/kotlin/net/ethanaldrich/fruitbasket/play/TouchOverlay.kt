@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.CornerRadius
@@ -48,7 +50,8 @@ import net.ethanaldrich.fruitbasket.theme.style
  * every finger. Buttons and the d-pad feed the input mask on every change; Pause, FF and Turbo
  * fire on touch-down; Rewind is active while held. The overlay must fill the full screen, the
  * space the layout's dp coordinates use. With a [stylus] (Pear), a finger that lands on no control
- * goes to the touch screen if it's there.
+ * goes to the touch screen if it's there. Kumquat's nub ([OverlayControl.Stick]) reports its
+ * position through `onStick` (-1..1, y down; null when released) and draws a knob at the finger.
  */
 @Composable
 fun TouchOverlay(
@@ -63,6 +66,8 @@ fun TouchOverlay(
     stylus: Stylus? = null,
     /** Fig: the pad is in analog mode, so the Analog key is lit. */
     analogOn: Boolean = false,
+    /** The nub moved: -1..1 on each axis (y down), or null when the finger left it. */
+    onStick: (Pt?) -> Unit = {},
     onInput: (InputMask) -> Unit,
     onAction: (OverlayControl, began: Boolean) -> Unit,
 ) {
@@ -71,6 +76,8 @@ fun TouchOverlay(
     val currentLayout by rememberUpdatedState(layout)
     val currentOnInput by rememberUpdatedState(onInput)
     val currentOnAction by rememberUpdatedState(onAction)
+    val currentOnStick by rememberUpdatedState(onStick)
+    var knob by remember { mutableStateOf<Pt?>(null) }
     val currentHaptics by rememberUpdatedState(haptics)
     val currentStylus by rememberUpdatedState(stylus)
     val measurer = rememberTextMeasurer()
@@ -85,10 +92,11 @@ fun TouchOverlay(
             .semantics { contentDescription = "Touch controls" }
             .pointerInput(Unit) {
                 // The tracked state of each finger: where it started and whether it's an action.
-                class Tracked(val startedOnDpad: Boolean, val action: OverlayControl?)
+                class Tracked(val startedOnDpad: Boolean, val action: OverlayControl?, val startedOnStick: Boolean = false)
 
                 val tracked = HashMap<PointerId, Tracked>()
                 var lastMask = InputMask.NONE
+                var lastStick: Pt? = null
                 fun buzz() {
                     if (currentHaptics) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 }
@@ -117,7 +125,7 @@ fun TouchOverlay(
                                     is OverlayControl.Turbo -> control
                                     else -> null
                                 }
-                                tracked[change.id] = Tracked(control == OverlayControl.Dpad, action)
+                                tracked[change.id] = Tracked(control == OverlayControl.Dpad, action, control == OverlayControl.Stick)
                                 if (action != null) {
                                     currentOnAction(action, true)
                                     buzz()
@@ -133,7 +141,14 @@ fun TouchOverlay(
                             OverlayTouch(
                                 Pt(change.position.x / density.density, change.position.y / density.density),
                                 t.startedOnDpad,
+                                t.startedOnStick,
                             )
+                        }
+                        val stick = lay.stickPosition(live)
+                        if (stick != lastStick) {
+                            lastStick = stick
+                            knob = stick
+                            currentOnStick(stick)
                         }
                         val mask = lay.mask(live)
                         if (mask != lastMask) {
@@ -154,15 +169,16 @@ fun TouchOverlay(
                     OverlayControl.FastForward -> fastForward
                     OverlayControl.Rewind -> rewinding
                     OverlayControl.Pause -> false
+                    OverlayControl.Stick -> knob != null
                 }
                 val (token, style) = when (item.shape) {
                     OverlayShape.CIRCLE -> TypeScale.nameM to nameM
                     OverlayShape.SHOULDER_LEFT, OverlayShape.SHOULDER_RIGHT -> TypeScale.nameS to nameS
                     OverlayShape.RECT ->
                         if (item.label == "Turbo") TypeScaleExtra.turbo to turboStyle else TypeScale.buttonS to buttonS
-                    OverlayShape.CROSS -> TypeScale.buttonS to buttonS
+                    OverlayShape.CROSS, OverlayShape.STICK -> TypeScale.buttonS to buttonS
                 }
-                drawControl(item, active)
+                drawControl(item, active, knob)
                 if (item.label.isNotEmpty()) {
                     val text = measurer.measure(token.cased(item.label), style.copy(color = Ink.shelfInk))
                     val f = item.frame.px(this)
@@ -198,8 +214,11 @@ private fun LBox.px(scope: DrawScope) = with(scope) {
 private fun Modifier.placeAt(frame: LBox): Modifier =
     offset(frame.x.dp, frame.y.dp).size(frame.width.dp, frame.height.dp)
 
-/** Draws one control in shelf ink: a key, a round face button, a shoulder or the d-pad cross. */
-private fun DrawScope.drawControl(item: OverlayItem, active: Boolean) {
+/**
+ * Draws one control in shelf ink: a key, a round face button, a shoulder, the d-pad cross, or the
+ * nub's well with its knob at `knob` (-1..1, null: centred).
+ */
+private fun DrawScope.drawControl(item: OverlayItem, active: Boolean, knob: Pt?) {
     val f = item.frame.px(this)
     val fill = Ink.shelfInk.copy(alpha = if (active) 0.45f else 0.10f)
     val ink: Color = Ink.shelfInk
@@ -237,6 +256,18 @@ private fun DrawScope.drawControl(item: OverlayItem, active: Boolean) {
             }
             drawPath(path, fill)
             drawPath(path, ink, style = Stroke(strong))
+        }
+        OverlayShape.STICK -> {
+            val r = minOf(f.width, f.height) / 2
+            val c = Offset(f.midX, f.midY)
+            drawCircle(Ink.shelfInk.copy(alpha = 0.06f), r, c)
+            drawCircle(ink, r - control / 2, c, style = Stroke(control))
+            // The knob follows the finger, kept inside the well.
+            val k = knob ?: Pt(0f, 0f)
+            val kr = r * 0.42f
+            val kc = Offset(c.x + k.x * (r - kr), c.y + k.y * (r - kr))
+            drawCircle(fill, kr, kc)
+            drawCircle(ink, kr - strong / 2, kc, style = Stroke(strong))
         }
         OverlayShape.CROSS -> {
             // Arms are 31% of the size (48 of 156 in the mockup).

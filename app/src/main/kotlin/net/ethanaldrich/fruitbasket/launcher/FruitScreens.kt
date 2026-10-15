@@ -282,7 +282,7 @@ fun FruitLibraryScreen(fruit: Fruit, backTitle: String, launcher: GameLauncher, 
             }
             TokenText("01", TypeScale.section, Ink.shelfSeed)
             TokenText("Library", TypeScale.nameM, Ink.shelfInk, Modifier.weight(1f))
-            TokenText("${counted(allGames.size, if (fruit == Fruit.FIG) "game" else "cartridge")} · ${fruit.title}/games", TypeScale.dataS, Ink.shelfMuted)
+            TokenText("${counted(allGames.size, if (fruit == Fruit.FIG || fruit == Fruit.KUMQUAT) "game" else "cartridge")} · ${fruit.title}/games", TypeScale.dataS, Ink.shelfMuted)
         }
         if (fruit == Fruit.OLIVE && allGames.isNotEmpty()) {
             val color = allGames.count { store.isColor(it) }
@@ -406,6 +406,7 @@ private fun Console(game: Game, fruit: Fruit, launcher: GameLauncher) {
 private fun savesFact(fruit: Fruit): String = when (fruit) {
     Fruit.FIG -> "Memory card 1 sits beside the game as .mcd."
     Fruit.COCONUT -> "A 2600 cartridge keeps no saves; save states still work."
+    Fruit.KUMQUAT -> "Games save to the memory stick, one folder for every PSP game; Settings › Storage exports it."
     else -> "Battery saves sit beside the game as .${fruit.saveExtension}."
 }
 
@@ -425,6 +426,8 @@ private fun EmptyFacts(fruit: Fruit) {
         TokenText(
             if (fruit == Fruit.FIG) {
                 "Add a disc's .cue with its .bin files, an .iso, a zip, or a game's folder (with a folder per disc); they're copied into Fruit Basket."
+            } else if (fruit == Fruit.KUMQUAT) {
+                "Add .iso, .cso or .chd images, .pbp or .elf homebrew, or a zip holding one; they're copied into Fruit Basket. Kumquat plays decrypted games only."
             } else if (fruit == Fruit.DURIAN) {
                 "Add MAME-style .zip sets (with a clone's parent zip too) or .neo files; zips are kept whole. No BIOS needed."
             } else {

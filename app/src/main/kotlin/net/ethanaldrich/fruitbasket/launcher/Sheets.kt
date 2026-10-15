@@ -117,6 +117,7 @@ fun GameSheet(game: Game, launcher: GameLauncher, ui: LauncherUi, close: () -> U
         launcher.durianMissingParent(game)?.let { parent ->
             TokenText("Needs $parent in Durian/games", TypeScale.bodyS, Ink.muted, Modifier.tag("game.needsParent"))
         }
+        val encrypted = launcher.kumquatInfo(game)?.encrypted == true
 
         PrimaryButton(
             if (record.lastPlayed == null) "Play" else "Continue",
@@ -150,6 +151,8 @@ fun GameSheet(game: Game, launcher: GameLauncher, ui: LauncherUi, close: () -> U
             add { FactRow("Play time", RelativeDay.playTime(record.playSeconds)) }
             add { FactRow("File", breakablePath(game.relativePath), data = true) }
             add { FactRow("Controls", "Touch · or a controller when connected") }
+            // Kumquat: listed so it doesn't vanish, but it can't run (UI-SPEC 20).
+            if (encrypted) add { FactRow("Status", "Encrypted. Kumquat plays decrypted games only.") }
             if (game.fruit == Fruit.OLIVE) {
                 if (store.isColor(game)) {
                     add { FactRow("Colours", "Game Boy Color · its own colours") }

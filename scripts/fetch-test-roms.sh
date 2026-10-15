@@ -63,6 +63,10 @@ roms=(
   # inside the binary) and LICENSE travel with it.
   "psp/kumquat-hello.pbp|7a424a616e83ef7f37df20977ae9cbb89c7b2e7bf3ba1206b12a58c1fbfbc112|https://api.github.com/repos/0x000NULL/kumquat/releases/assets/644346281"
   "psp/kumquat-hello.NOTICE.txt|28e20896bd3ba92b233663c7ba68c295cfdbe6bd4db389a73d62838076dabc0a|https://api.github.com/repos/0x000NULL/kumquat/releases/assets/644346275"
+  # Kumquat's stick test program (tests/roms/bin/stick.pbp at v1.0.0: a save through
+  # sceUtilitySavedata), from the repo's contents at the tag, as iOS vendors it. The hello NOTICE
+  # covers it too (the same pspsdk pieces).
+  "psp/kumquat-stick.pbp|9ad5b8d39b23877251f19febd4ad491d72f9c5e26cce0c5b2ef25254f5de863b|https://api.github.com/repos/0x000NULL/kumquat/contents/tests/roms/bin/stick.pbp?ref=v1.0.0"
   "psp/LICENSE-kumquat|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/kumquat/releases/assets/644346280"
   "neo/LICENSE-durian|dc6adc4ad5898e405648b8f95c70fd9354b58825d48cdbb26eb108680cbf997c|https://api.github.com/repos/0x000NULL/durian/releases/assets/635496224"
 )
@@ -79,7 +83,10 @@ for entry in "${roms[@]}"; do
       echo "::error::$path is a private release asset; FB_DEPS_TOKEN is not set" >&2
       exit 1
     fi
-    curl -sSfL --retry 3 -o "$dest.part" -H "Accept: application/octet-stream" \
+    # A release asset is octet-stream; a file in a repo's contents comes raw.
+    accept="application/octet-stream"
+    [[ "$url" == */contents/* ]] && accept="application/vnd.github.raw"
+    curl -sSfL --retry 3 -o "$dest.part" -H "Accept: $accept" \
       -H "Authorization: Bearer $FB_DEPS_TOKEN" "$url"
   else
     curl -sSfL --retry 3 -o "$dest.part" "$url"

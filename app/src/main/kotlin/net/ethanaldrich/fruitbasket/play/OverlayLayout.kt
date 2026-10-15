@@ -25,6 +25,12 @@ sealed interface OverlayControl {
     /** NES rewind, active while held. */
     data object Rewind : OverlayControl
 
+    /**
+     * Kumquat's analog nub (UI-SPEC 20): a virtual stick. A touch that starts on it stays bound
+     * to it; its offset from the centre, clamped to the circle, is the left stick.
+     */
+    data object Stick : OverlayControl
+
     /** Stable id fragment for test tags ("pause", "a", "turbo.b", "dpad"). */
     val identifier: String
         get() = when (this) {
@@ -34,6 +40,7 @@ sealed interface OverlayControl {
             Pause -> "pause"
             FastForward -> "fastForward"
             Rewind -> "rewind"
+            Stick -> "nub"
         }
 
     val accessibilityName: String
@@ -44,6 +51,7 @@ sealed interface OverlayControl {
             Pause -> "Pause"
             FastForward -> "Fast forward"
             Rewind -> "Rewind"
+            Stick -> "Analog nub"
         }
 
     companion object {
@@ -71,7 +79,7 @@ sealed interface OverlayControl {
     }
 }
 
-enum class OverlayShape { CIRCLE, RECT, SHOULDER_LEFT, SHOULDER_RIGHT, CROSS }
+enum class OverlayShape { CIRCLE, RECT, SHOULDER_LEFT, SHOULDER_RIGHT, CROSS, STICK }
 
 data class OverlayItem(
     val control: OverlayControl,
@@ -83,9 +91,10 @@ data class OverlayItem(
 
 /**
  * One finger on the overlay. A touch that starts on the d-pad stays bound to it while it slides
- * (UI-SPEC 4.1: slide between directions without lifting), even past the d-pad's edge.
+ * (UI-SPEC 4.1: slide between directions without lifting), even past the d-pad's edge; one that
+ * starts on the nub stays bound to the nub (UI-SPEC 20).
  */
-data class OverlayTouch(val point: Pt, val startedOnDpad: Boolean)
+data class OverlayTouch(val point: Pt, val startedOnDpad: Boolean, val startedOnStick: Boolean = false)
 
 /**
  * Touch-control positions for a fruit and orientation (UI-SPEC 4.1/4.2), in full-screen dp,
@@ -102,6 +111,19 @@ data class OverlayLayout(
     val reservedBottom: Float,
 ) {
     val dpad: OverlayItem? get() = items.firstOrNull { it.control == OverlayControl.Dpad }
+
+    /** Kumquat's nub, if the layout has one. */
+    val stick: OverlayItem? get() = items.firstOrNull { it.control == OverlayControl.Stick }
+
+    /**
+     * The nub's position for the touches: the first one bound to it, as -1..1 on each axis (y
+     * down), or null when no finger is on it (the stick springs back to the centre).
+     */
+    fun stickPosition(touches: List<OverlayTouch>): Pt? {
+        val s = stick ?: return null
+        val t = touches.firstOrNull { it.startedOnStick } ?: return null
+        return stickOffset(s.frame, t.point)
+    }
 
     /**
      * Landscape: the widest region centred on the screen that no control covers, inside
@@ -120,6 +142,7 @@ data class OverlayLayout(
         var mask = InputMask.NONE
         val pad = dpad
         for (touch in touches) {
+            if (touch.startedOnStick) continue
             if (touch.startedOnDpad && pad != null) {
                 mask += directions(pad.frame, touch.point)
             } else {
@@ -136,7 +159,7 @@ data class OverlayLayout(
      */
     fun control(point: Pt): OverlayControl? =
         items.filter { item ->
-            val grow = if (item.control == OverlayControl.Dpad) BUTTON_SLOP / 2 else BUTTON_SLOP
+            val grow = if (item.control == OverlayControl.Dpad || item.control == OverlayControl.Stick) BUTTON_SLOP / 2 else BUTTON_SLOP
             point in item.frame.inset(-grow, -grow)
         }.minByOrNull { it.frame.center.distanceTo(point) }?.control
 
@@ -146,6 +169,29 @@ data class OverlayLayout(
 
         /** Fraction of the d-pad radius with no direction. */
         const val DPAD_DEAD_ZONE = 0.18f
+
+        /** Fraction of the nub's radius that reads as centred (UI-SPEC 20). */
+        const val STICK_DEAD_ZONE = 0.10f
+
+        /**
+         * A finger's offset from the nub's centre, clamped to its circle, as -1..1 on each axis
+         * (y down); (0, 0) inside the dead zone.
+         */
+        fun stickOffset(stick: Box, point: Pt): Pt {
+            val radius = stick.width / 2
+            var dx = (point.x - stick.midX) / radius
+            var dy = (point.y - stick.midY) / radius
+            val r = sqrt(dx * dx + dy * dy)
+            if (r <= STICK_DEAD_ZONE) return Pt(0f, 0f)
+            if (r > 1f) {
+                dx /= r
+                dy /= r
+            }
+            return Pt(dx, dy)
+        }
+
+        /** -1..1 as CORE-ABI's axis range, -32768..32767. */
+        fun axisValue(v: Float): Short = (v.coerceIn(-1f, 1f) * if (v < 0) 32768f else 32767f).toInt().toShort()
 
         /**
          * Eight-way d-pad. Each cardinal covers 135 degrees, so the 45-degree wedges between two
@@ -192,6 +238,7 @@ data class OverlayLayout(
                 Fruit.CHERRY -> if (landscape) cherryLandscape(width, height, safe, gameGear) else cherryPortrait(width, height, safe, gameGear)
                 Fruit.DURIAN -> if (landscape) durianLandscape(width, height, safe, aes) else durianPortrait(width, height, safe, aes)
                 Fruit.PLUM -> if (landscape) plumLandscape(width, height, safe, sixButton) else plumPortrait(width, height, safe, sixButton)
+                Fruit.KUMQUAT -> if (landscape) kumquatLandscape(width, height, safe) else kumquatPortrait(width, height, safe)
             }
         }
 
@@ -717,6 +764,64 @@ data class OverlayLayout(
                     button(InputMask.SELECT, l, bottomRow, 70f, 36f, OverlayShape.RECT, "Select"),
                     button(InputMask.ANALOG, r - 70 - 8 - 70, bottomRow, 70f, 36f, OverlayShape.RECT, "Analog"),
                     button(InputMask.START, r - 70, bottomRow, 70f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 0f,
+            )
+        }
+
+        /**
+         * Kumquat (PSP) portrait (UI-SPEC 20): L and R (112x44) at the top corners, 440 dp above the
+         * safe-area bottom; the d-pad (140) at left 20 below L, the nub (104) under it and centred
+         * on it; the face diamond (168, 56 faces) at right 16, level with the d-pad; Select and
+         * Start (72x36) centred along the bottom. The faces by position: triangle north (X),
+         * circle east (A), cross south (B), square west (Y).
+         */
+        private fun kumquatPortrait(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val sb = h - safe.bottom
+            val l = safe.leading + 20
+            val r = w - safe.trailing - 16
+            val topY = sb - 440
+            val padY = topY + 44 + 16 // the 168 diamond, centred on the d-pad, clears R
+            val pad = Box(l, padY, 140f, 140f)
+            val ssY = sb - 86
+            return OverlayLayout(
+                listOf(
+                    button(InputMask.L, l, topY, 112f, 44f, OverlayShape.SHOULDER_LEFT, "L"),
+                    button(InputMask.R, w - safe.trailing - 20 - 112, topY, 112f, 44f, OverlayShape.SHOULDER_RIGHT, "R"),
+                    item(OverlayControl.Dpad, pad.x, pad.y, pad.width, pad.height, OverlayShape.CROSS, ""),
+                    item(OverlayControl.Stick, pad.midX - 52, pad.maxY + 12, 104f, 104f, OverlayShape.STICK, ""),
+                ) + diamond(Box(r - 168, padY - 14, 168f, 168f), 56f, PS_LABELS) + listOf(
+                    button(InputMask.SELECT, w / 2 - 12 - 72, ssY, 72f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, w / 2 + 12, ssY, 72f, 36f, OverlayShape.RECT, "Start"),
+                ),
+                reservedBottom = 440f + 8,
+            )
+        }
+
+        /**
+         * Kumquat (PSP) landscape (UI-SPEC 20): Pause + FF top left; L and R (120x40) below the top
+         * edge; the d-pad (120) under L with the nub (88) under it; the diamond (120, 40 faces)
+         * under R; Select + Start bottom right. Inside the symmetric inset and at most 120 dp in
+         * from it, so the 3x picture fits between the controls.
+         */
+        private fun kumquatLandscape(w: Float, h: Float, safe: Insets): OverlayLayout {
+            val i = SymmetricInsets.horizontal(safe.leading, safe.trailing, 12f)
+            val l = i
+            val r = w - i
+            val bottomRow = h - maxOf(safe.bottom, 8f) - 36 - 6
+            val pad = Box(l, 116f, 120f, 120f)
+            return OverlayLayout(
+                listOf(
+                    item(OverlayControl.Pause, l, 16f, 44f, 44f, OverlayShape.RECT, "Pause"),
+                    item(OverlayControl.FastForward, l + 44 + 8, 16f, 44f, 44f, OverlayShape.RECT, "FF"),
+                    button(InputMask.L, l, 68f, 120f, 40f, OverlayShape.SHOULDER_LEFT, "L"),
+                    button(InputMask.R, r - 120, 68f, 120f, 40f, OverlayShape.SHOULDER_RIGHT, "R"),
+                    item(OverlayControl.Dpad, pad.x, pad.y, pad.width, pad.height, OverlayShape.CROSS, ""),
+                    item(OverlayControl.Stick, pad.midX - 44, pad.maxY + 8, 88f, 88f, OverlayShape.STICK, ""),
+                ) + diamond(Box(r - 120, 116f, 120f, 120f), 40f, PS_LABELS) + listOf(
+                    // 56 wide, so the pair stays within 120 of the inset too.
+                    button(InputMask.SELECT, r - 56 - 8 - 56, bottomRow, 56f, 36f, OverlayShape.RECT, "Select"),
+                    button(InputMask.START, r - 56, bottomRow, 56f, 36f, OverlayShape.RECT, "Start"),
                 ),
                 reservedBottom = 0f,
             )

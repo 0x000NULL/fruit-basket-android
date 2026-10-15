@@ -2,6 +2,7 @@ package net.ethanaldrich.fruitbasket.emulation
 
 import androidx.test.platform.app.InstrumentationRegistry
 import net.ethanaldrich.fruitbasket.core.Fruit
+import net.ethanaldrich.fruitbasket.core.KumquatCore
 import net.ethanaldrich.fruitbasket.storage.Game
 import net.ethanaldrich.fruitbasket.storage.GameStore
 import java.io.File
@@ -10,7 +11,7 @@ import java.io.File
 class TestGames(name: String) {
     private val ctx = InstrumentationRegistry.getInstrumentation()
     val root = File(ctx.targetContext.cacheDir, "games-$name").apply { deleteRecursively() }
-    val store = GameStore(root)
+    val store = GameStore(root, KumquatCore::probe)
 
     fun rom(path: String): ByteArray = ctx.context.assets.open("test-roms/$path").use { it.readBytes() }
 

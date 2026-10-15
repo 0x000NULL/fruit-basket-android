@@ -425,7 +425,12 @@ private fun Footer(session: PlaySession, quit: () -> Unit) {
         // Mulberry's Cartridge row already says "no battery save"; don't repeat it here.
         if (session.hasBatterySave || session.fruit != Fruit.MULBERRY) {
             TokenText(
-                if (session.hasBatterySave) ".${session.fruit.saveExtension} written" else "no battery save",
+                when {
+                    // A PSP game saves to the memory stick, never to a .sav (UI-SPEC 20).
+                    session.fruit == Fruit.KUMQUAT -> "saves on the memory stick"
+                    session.hasBatterySave -> ".${session.fruit.saveExtension} written"
+                    else -> "no battery save"
+                },
                 TypeScale.dataS,
                 Ink.shelfMuted,
             )

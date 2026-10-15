@@ -20,4 +20,5 @@ object NativeBuild {
     @JvmStatic external fun cherryVersion(): String
     @JvmStatic external fun durianVersion(): String
     @JvmStatic external fun plumVersion(): String
+    @JvmStatic external fun kumquatVersion(): String
 }

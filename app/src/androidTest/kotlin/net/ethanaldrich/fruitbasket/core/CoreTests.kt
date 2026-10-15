@@ -71,6 +71,8 @@ class CoreTests {
         assertEquals("Durian is a CORE-ABI v1.4 core", 4, DurianNative.abiMinor())
         assertEquals(1, PlumNative.abiVersion())
         assertEquals("Plum takes the 4:3 flag from v1.3", 3, PlumNative.abiMinor())
+        assertEquals(1, KumquatNative.abiVersion())
+        assertEquals("Kumquat is a CORE-ABI v1.6 core", 6, KumquatNative.abiMinor())
         for (fruit in Fruit.entries) assertTrue(fruit.coreVersion, "+" in fruit.coreVersion)
     }
 
@@ -138,6 +140,7 @@ class CoreTests {
             CherryCore(rom("sms/cherry-hello.sms"), "cherry-hello.sms"),
             DurianCore(rom("neo/durian-hello.neo")),
             PlumCore(rom("md/plum-hello.md")),
+            KumquatCore(rom("psp/kumquat-hello.pbp")),
         )) core.use {
             val warmUp = 10
             val frames = 120
@@ -170,6 +173,7 @@ class CoreTests {
             CherryCore(rom("sms/cherry-hello.sms"), "cherry-hello.sms"),
             DurianCore(rom("neo/durian-hello.neo")),
             PlumCore(rom("md/plum-hello.md")),
+            KumquatCore(rom("psp/kumquat-hello.pbp")),
         )) core.use {
             run(it, 60)
             val state = it.saveState()
@@ -248,13 +252,15 @@ class CoreTests {
         assertCoreError(CoreError.ROM) { DurianCore(garbage) }
         // And Plum: no SEGA header.
         assertCoreError(CoreError.ROM) { PlumCore(garbage) }
+        // And Kumquat: neither a PBP nor an ELF.
+        assertCoreError(CoreError.ROM) { KumquatCore(garbage) }
     }
 
     /** NULL handles through JNI are harmless (CORE-ABI: every function accepts NULL). */
     @Test
     fun nullHandleIsHarmless() {
         val ints = IntArray(7)
-        for (n in listOf(GbaNative, NesNative, GbNative, SnesNative, PearNative, CoconutNative, KiwiNative, CherryNative, DurianNative, PlumNative)) {
+        for (n in listOf(GbaNative, NesNative, GbNative, SnesNative, PearNative, CoconutNative, KiwiNative, CherryNative, DurianNative, PlumNative, KumquatNative)) {
             assertEquals(CoreError.ARGUMENT.status, n.runFrame(0))
             assertEquals(0, n.sramSize(0))
             assertEquals(0, n.sramRead(0).size)

@@ -138,22 +138,23 @@ class FigTest {
     }
 
     /**
-     * A state from an older Fig (v0.4.0 shipped fig v0.1.1, STATE_VERSION 1) is refused after an
-     * update: the session starts fresh, drops the stale auto.state, and keeps memory card 1.
+     * A state from an older Fig (v0.6.0 shipped fig v1.0.0, STATE_VERSION 2; v1.0.1's MDEC timing
+     * made it 3) is refused after an update: the session starts fresh, drops the stale auto.state
+     * quietly, and keeps memory card 1.
      */
     @Test
     fun anOlderFigStateStartsFreshAndKeepsTheCard() {
         val game = games.discGame()
         val card = ByteArray(131_072) { (it * 11).toByte() }
         game.saveFile.writeBytes(card)
-        // This core's own state, rewritten as STATE_VERSION 1: "FIG\0", then the version (LE u32).
+        // This core's own state, rewritten as STATE_VERSION 2:"FIG\0", then the version (LE u32).
         val old = FigCore.boot(games.discFiles()).use { core ->
             run(core, 30)
             core.saveState()
         }
         assertArrayEquals("FIG\u0000".toByteArray(), old.copyOf(4))
-        assertEquals("this core writes STATE_VERSION 2", 2, old[4].toInt())
-        old[4] = 1
+        assertEquals("this core writes STATE_VERSION 3", 3, old[4].toInt())
+        old[4] = 2
         val states = StateStore(games.store.root, Fruit.FIG, "HELLO.EXE")
         states.writeAuto(old)
         val s = PlaySession(game, games.store, prefs)
