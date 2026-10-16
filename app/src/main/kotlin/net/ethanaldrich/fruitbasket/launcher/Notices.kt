@@ -95,5 +95,24 @@ data class Notices(val schema: Int, val entries: List<Entry>, val texts: Map<Str
         private val json = Json { ignoreUnknownKeys = true }
 
         fun parse(text: String): Notices = json.decodeFromString(serializer(), text)
+
+        /** A line that starts its own line even inside a paragraph: a list item or a copyright. */
+        private val keepBreak = Regex("""^(\d+\.|\([a-z0-9]+\)|[-*•]|Copyright\b|\(c\)\s|©)""", RegexOption.IGNORE_CASE)
+
+        /**
+         * A licence text for a phone's width: the files are hard-wrapped near 80 columns, which a
+         * narrow screen wraps a second time. Each paragraph's lines are joined, except before a
+         * list item or a copyright line; blank lines stay.
+         */
+        fun reflow(text: String): String = text.trimEnd().split(Regex("\n\\s*\n")).joinToString("\n\n") { para ->
+            val out = StringBuilder()
+            for (raw in para.lines()) {
+                val line = raw.trim()
+                if (line.isEmpty()) continue
+                if (out.isNotEmpty()) out.append(if (keepBreak.containsMatchIn(line)) "\n" else " ")
+                out.append(line)
+            }
+            out.toString()
+        }
     }
 }

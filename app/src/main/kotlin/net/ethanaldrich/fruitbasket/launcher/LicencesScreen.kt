@@ -115,10 +115,10 @@ private fun LicenceRow(row: Notices.Row, isOpen: Boolean, toggle: () -> Unit) {
                 TokenText(row.facts.joinToString("\n"), TypeScale.dataS, Ink.muted)
                 if (row.copyright.isNotEmpty()) TokenText(row.copyright.joinToString("\n"), TypeScale.dataS, Ink.ink)
                 row.credit?.let { TokenText(it, TypeScale.dataS, Ink.ink) }
-                for (text in row.texts) TokenText(text, TypeScale.dataS, Ink.ink)
+                for (text in row.texts) TokenText(Notices.reflow(text), TypeScale.dataS, Ink.ink)
                 for (notice in row.notices) {
                     Eyebrow("Notice")
-                    TokenText(notice, TypeScale.dataS, Ink.ink)
+                    TokenText(Notices.reflow(notice), TypeScale.dataS, Ink.ink)
                 }
             }
         }

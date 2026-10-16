@@ -38,6 +38,35 @@ class NoticesTest {
     }
 
     @Test
+    fun reflow() {
+        val bsd = """
+            BSD 2-Clause License
+
+            Copyright (c) 2026, Mata Network
+
+            Redistribution and use in source and binary forms, with or without
+            modification, are permitted provided that the following conditions are met:
+
+            1. Redistributions of source code must retain the above copyright notice, this
+               list of conditions and the following disclaimer.
+        """.trimIndent()
+        assertEquals(
+            "BSD 2-Clause License\n\nCopyright (c) 2026, Mata Network\n\n" +
+                "Redistribution and use in source and binary forms, with or without modification, " +
+                "are permitted provided that the following conditions are met:\n\n" +
+                "1. Redistributions of source code must retain the above copyright notice, this list of " +
+                "conditions and the following disclaimer.",
+            Notices.reflow(bsd),
+        )
+        // Copyright lines and list items keep their own lines inside a paragraph.
+        assertEquals(
+            "MIT License\nCopyright 2013 A\nCopyright (c) 2017 B",
+            Notices.reflow("MIT License\nCopyright 2013 A\nCopyright (c) 2017 B\n"),
+        )
+        assertEquals("a b\n- c d\n- e", Notices.reflow("a\nb\n- c\n  d\n- e"))
+    }
+
+    @Test
     fun rows() {
         val rows = notices.sections().flatMap { it.rows }.associateBy { it.key }
         val starfruit = rows.getValue("Starfruit")
