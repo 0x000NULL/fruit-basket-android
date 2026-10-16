@@ -1,0 +1,2993 @@
+{
+  "entries": [
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": null,
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Fruit Basket for Android",
+      "notices": [],
+      "root": true,
+      "texts": [
+        "60427ca4ff67"
+      ],
+      "usedBy": [],
+      "versions": []
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": "Master System and Game Gear",
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Cherry",
+      "notices": [],
+      "texts": [
+        "60427ca4ff67"
+      ],
+      "usedBy": [
+        "Cherry"
+      ],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": "Atari 2600",
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Coconut",
+      "notices": [],
+      "texts": [
+        "63b7c10e80ab"
+      ],
+      "usedBy": [
+        "Coconut"
+      ],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": "NES",
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Crabapple",
+      "notices": [],
+      "texts": [
+        "dc6adc4ad589"
+      ],
+      "usedBy": [
+        "Crabapple"
+      ],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": "Neo Geo",
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Durian",
+      "notices": [],
+      "texts": [
+        "dc6adc4ad589"
+      ],
+      "usedBy": [
+        "Durian"
+      ],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": "PlayStation",
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Fig",
+      "notices": [],
+      "texts": [
+        "dc6adc4ad589"
+      ],
+      "usedBy": [
+        "Fig"
+      ],
+      "versions": [
+        "1.0.1"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": "PC Engine / TurboGrafx-16",
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Kiwi",
+      "notices": [],
+      "texts": [
+        "dc6adc4ad589"
+      ],
+      "usedBy": [
+        "Kiwi"
+      ],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": "PlayStation Portable",
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Kumquat",
+      "notices": [],
+      "texts": [
+        "dc6adc4ad589"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": "SNES",
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Mulberry",
+      "notices": [],
+      "texts": [
+        "dc6adc4ad589"
+      ],
+      "usedBy": [
+        "Mulberry"
+      ],
+      "versions": [
+        "0.3.1"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": "Game Boy and Game Boy Color",
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Olive",
+      "notices": [],
+      "texts": [
+        "dc6adc4ad589"
+      ],
+      "usedBy": [
+        "Olive"
+      ],
+      "versions": [
+        "0.3.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": "Nintendo DS",
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Pear",
+      "notices": [],
+      "texts": [
+        "dc6adc4ad589"
+      ],
+      "usedBy": [
+        "Pear"
+      ],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": "Genesis / Mega Drive",
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Plum",
+      "notices": [],
+      "texts": [
+        "dc6adc4ad589"
+      ],
+      "usedBy": [
+        "Plum"
+      ],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": "Nintendo 64",
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Starfruit",
+      "notices": [],
+      "texts": [
+        "dc6adc4ad589"
+      ],
+      "usedBy": [
+        "Starfruit"
+      ],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2026 Ethan Aldrich"
+      ],
+      "credit": "Game Boy Advance",
+      "kind": "core",
+      "licence": "MIT",
+      "name": "Strawberry",
+      "notices": [],
+      "texts": [
+        "5ed1c9983e4b"
+      ],
+      "usedBy": [
+        "Strawberry"
+      ],
+      "versions": [
+        "1.7.1"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) The Rust Project Contributors"
+      ],
+      "credit": "core, alloc and std, compiled into the native library by the stable toolchain the release is built with.",
+      "kind": "std",
+      "licence": "MIT OR Apache-2.0",
+      "name": "Rust standard library",
+      "notices": [],
+      "texts": [
+        "b71bd43a069c"
+      ],
+      "usedBy": [],
+      "versions": []
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Authors: Jonas Schievink, oyvindln"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "0BSD OR MIT OR Apache-2.0",
+      "name": "adler2",
+      "notices": [],
+      "texts": [
+        "23f18e03dc49"
+      ],
+      "usedBy": [
+        "Durian",
+        "Kumquat"
+      ],
+      "versions": [
+        "2.0.1"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) Ulrik Sverdrup \"bluss\" 2015-2023"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "arrayvec",
+      "notices": [],
+      "texts": [
+        "4da95ec4ecb6"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.7.8"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2014 Ty Overby"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT",
+      "name": "bincode",
+      "notices": [],
+      "texts": [
+        "90d7e0626340"
+      ],
+      "usedBy": [
+        "Cherry",
+        "Coconut",
+        "Crabapple",
+        "Durian",
+        "Fig",
+        "Kiwi",
+        "Kumquat",
+        "Mulberry",
+        "Olive",
+        "Pear",
+        "Plum",
+        "Starfruit",
+        "Strawberry"
+      ],
+      "versions": [
+        "1.3.3"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2015 Ilkka Rauta"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "bitreader",
+      "notices": [],
+      "texts": [
+        "8583712ee2b0"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.3.11"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2019 Daniel \"Lokathor\" Gee"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "Zlib OR Apache-2.0 OR MIT",
+      "name": "bytemuck",
+      "notices": [],
+      "texts": [
+        "9df9ba60a11a"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "1.25.2"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2015 Andrew Gallant"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "Unlicense OR MIT",
+      "name": "byteorder",
+      "notices": [],
+      "texts": [
+        "0f96a83840e1"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "1.5.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2018 Carl Lerche"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT",
+      "name": "bytes",
+      "notices": [],
+      "texts": [
+        "45f522cacecb"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2014 Alex Crichton"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "cfg-if",
+      "notices": [],
+      "texts": [
+        "378f5840b258"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "1.0.5"
+      ]
+    },
+    {
+      "chosen": "BSD-3-Clause",
+      "copyright": [
+        "Copyright (c) 2022 Ronny Chan"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "BSD-3-Clause",
+      "name": "chd",
+      "notices": [],
+      "texts": [
+        "5e43cc088d55"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.3.4"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: Ruud van Asseldonk"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "Apache-2.0",
+      "name": "claxon",
+      "notices": [],
+      "texts": [
+        "c71d239df917"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.4.3"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2015 Markus Westerlind"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT",
+      "name": "combine",
+      "notices": [],
+      "texts": [
+        "09f1f9643769"
+      ],
+      "usedBy": [],
+      "versions": [
+        "4.6.8"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2017 crc-rs Developers"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "crc",
+      "notices": [],
+      "texts": [
+        "3488679340a4"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "3.4.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2019 Akhil Velagapudi"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "crc-catalog",
+      "notices": [],
+      "texts": [
+        "5ef8fcfb6ccc"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "2.5.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2014-2026 Alex Crichton"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "flate2",
+      "notices": [],
+      "texts": [
+        "025436edff4c"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "1.1.10"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2016 Prevoty, Inc. and jni-rs contributors"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "jni",
+      "notices": [],
+      "texts": [
+        "fea1d5bf3dd7"
+      ],
+      "usedBy": [],
+      "versions": [
+        "0.22.4"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2015 The rust-jni-sys Developers"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "jni-sys",
+      "notices": [],
+      "texts": [
+        "1d85bd754b04"
+      ],
+      "usedBy": [],
+      "versions": [
+        "0.4.1"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) The Rust Project Developers"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "libc",
+      "notices": [],
+      "texts": [
+        "123a331b5dbf"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.2.190"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2014 The Rust Project Developers"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "log",
+      "notices": [],
+      "texts": [
+        "6485b8ed310d"
+      ],
+      "usedBy": [],
+      "versions": [
+        "0.4.34"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2017 - 2018 Guillaume Endignoux"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT",
+      "name": "lzma-rs-perf-exp",
+      "notices": [],
+      "texts": [
+        "ad9f07faa5f6"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.2.1"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2015 Andrew Gallant"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "Unlicense OR MIT",
+      "name": "memchr",
+      "notices": [],
+      "texts": [
+        "0f96a83840e1"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.8.3"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2019-2025 Frank Denis",
+        "Copyright (c) 2006-2009 Graydon Hoare",
+        "Copyright (c) 2009-2013 Mozilla Foundation"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT",
+      "name": "minisign-verify",
+      "notices": [],
+      "texts": [
+        "42c8695fbc46"
+      ],
+      "usedBy": [],
+      "versions": [
+        "0.3.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright 2013-2014 RAD Game Tools and Valve Software",
+        "Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC",
+        "Copyright (c) 2017 Frommi",
+        "Copyright (c) 2017-2024 oyvindln"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Zlib OR Apache-2.0",
+      "name": "miniz_oxide",
+      "notices": [],
+      "texts": [
+        "4108245a1f2d",
+        "799e9ca9d179"
+      ],
+      "usedBy": [
+        "Durian",
+        "Kumquat"
+      ],
+      "versions": [
+        "0.8.9",
+        "0.9.1"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2014 The Rust Project Developers"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "num-traits",
+      "notices": [],
+      "texts": [
+        "6485b8ed310d"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.2.19"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Authors: Aleksey Kladov"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "once_cell",
+      "notices": [],
+      "texts": [
+        "23f18e03dc49"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "1.21.4"
+      ]
+    },
+    {
+      "chosen": "BSD-2-Clause",
+      "copyright": [
+        "Copyright (c) 2026, Mata Network"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "BSD-2-Clause",
+      "name": "rusty_h264-common",
+      "notices": [],
+      "texts": [
+        "238db9d6a751"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.16.0"
+      ]
+    },
+    {
+      "chosen": "BSD-2-Clause",
+      "copyright": [
+        "Copyright (c) 2026, Mata Network"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "BSD-2-Clause",
+      "name": "rusty_h264-decoder",
+      "notices": [],
+      "texts": [
+        "238db9d6a751"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.16.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2019 Moritz Borcherding"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT",
+      "name": "ruzstd",
+      "notices": [],
+      "texts": [
+        "d715eb0d9cfe"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.8.3"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2023 Daniel \"Lokathor\" Gee"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "Zlib OR Apache-2.0 OR MIT",
+      "name": "safe_arch",
+      "notices": [],
+      "texts": [
+        "e57011537d23"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.7.4"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Authors: Erick Tryzelaar, David Tolnay"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "serde",
+      "notices": [],
+      "texts": [
+        "23f18e03dc49"
+      ],
+      "usedBy": [
+        "Cherry",
+        "Coconut",
+        "Crabapple",
+        "Durian",
+        "Fig",
+        "Kiwi",
+        "Kumquat",
+        "Mulberry",
+        "Olive",
+        "Pear",
+        "Plum",
+        "Starfruit",
+        "Strawberry"
+      ],
+      "versions": [
+        "1.0.229"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Authors: Erick Tryzelaar, David Tolnay"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "serde_core",
+      "notices": [],
+      "texts": [
+        "23f18e03dc49"
+      ],
+      "usedBy": [
+        "Cherry",
+        "Coconut",
+        "Crabapple",
+        "Durian",
+        "Fig",
+        "Kiwi",
+        "Kumquat",
+        "Mulberry",
+        "Olive",
+        "Pear",
+        "Plum",
+        "Starfruit",
+        "Strawberry"
+      ],
+      "versions": [
+        "1.0.229"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Authors: Sean C. Roach"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "Apache-2.0 OR MIT",
+      "name": "simd_cesu8",
+      "notices": [],
+      "texts": [
+        "23f18e03dc49"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.2.0"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Authors: Hans Kratz"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "simdutf8",
+      "notices": [],
+      "texts": [
+        "508a77d2e7b5"
+      ],
+      "usedBy": [],
+      "versions": [
+        "0.1.5"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2015-2021 Oliver Schneider"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "text_io",
+      "notices": [],
+      "texts": [
+        "1c9ebdd049d9"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.1.13"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Authors: David Tolnay"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT OR Apache-2.0",
+      "name": "thiserror",
+      "notices": [],
+      "texts": [
+        "23f18e03dc49"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.0.21"
+      ]
+    },
+    {
+      "chosen": "MIT",
+      "copyright": [
+        "Copyright (c) 2015 Jake Goulding"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "MIT",
+      "name": "twox-hash",
+      "notices": [],
+      "texts": [
+        "f59bcb1c0265"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "2.1.5"
+      ]
+    },
+    {
+      "chosen": "Zlib",
+      "copyright": [
+        "Copyright (c) 2020 Daniel \"Lokathor\" Gee"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "Zlib OR Apache-2.0 OR MIT",
+      "name": "wide",
+      "notices": [],
+      "texts": [
+        "c43b9a9b1387"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.7.33"
+      ]
+    },
+    {
+      "chosen": "Zlib",
+      "copyright": [
+        "(C) 2024 Trifecta Tech Foundation"
+      ],
+      "credit": null,
+      "kind": "crate",
+      "licence": "Zlib",
+      "name": "zlib-rs",
+      "notices": [],
+      "texts": [
+        "ae078f5c300d"
+      ],
+      "usedBy": [
+        "Kumquat"
+      ],
+      "versions": [
+        "0.6.8"
+      ]
+    },
+    {
+      "chosen": "LicenseRef-public-domain",
+      "copyright": [],
+      "credit": "Fig's BIOS character sets are built from k14, the public-domain JIS X 0208 font in X.Org's font-misc-misc 1.1.3 (\"Public domain font. Share and enjoy.\").",
+      "kind": "data",
+      "licence": "LicenseRef-public-domain",
+      "name": "k14 (X.Org font-misc-misc)",
+      "notices": [],
+      "texts": [],
+      "usedBy": [
+        "Fig"
+      ],
+      "versions": []
+    },
+    {
+      "chosen": "CC0-1.0",
+      "copyright": [],
+      "credit": "Durian's set database is generated from MAME's hash/neogeo.xml, released under CC0 1.0.",
+      "kind": "data",
+      "licence": "CC0-1.0",
+      "name": "MAME Neo Geo set list",
+      "notices": [],
+      "texts": [],
+      "usedBy": [
+        "Durian"
+      ],
+      "versions": []
+    },
+    {
+      "chosen": "OFL-1.1",
+      "copyright": [
+        "Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)"
+      ],
+      "credit": null,
+      "kind": "font",
+      "licence": "OFL-1.1",
+      "name": "Archivo",
+      "notices": [],
+      "texts": [
+        "1778201b7bd3"
+      ],
+      "usedBy": [],
+      "versions": []
+    },
+    {
+      "chosen": "OFL-1.1",
+      "copyright": [
+        "Copyright © 2017 IBM Corp. with Reserved Font Name \"Plex\""
+      ],
+      "credit": null,
+      "kind": "font",
+      "licence": "OFL-1.1",
+      "name": "IBM Plex Mono",
+      "notices": [],
+      "texts": [
+        "d741e57d5f86"
+      ],
+      "usedBy": [],
+      "versions": []
+    },
+    {
+      "chosen": "OFL-1.1",
+      "copyright": [
+        "Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen)"
+      ],
+      "credit": null,
+      "kind": "font",
+      "licence": "OFL-1.1",
+      "name": "Silkscreen",
+      "notices": [],
+      "texts": [
+        "0c0defe44c56"
+      ],
+      "usedBy": [],
+      "versions": []
+    },
+    {
+      "chosen": "OFL-1.1",
+      "copyright": [
+        "Copyright 2014 The Source Serif 4 Project Authors (https://github.com/adobe-fonts/source-serif)"
+      ],
+      "credit": null,
+      "kind": "font",
+      "licence": "OFL-1.1",
+      "name": "Source Serif 4",
+      "notices": [],
+      "texts": [
+        "0fd8b796c1c6"
+      ],
+      "usedBy": [],
+      "versions": []
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.activity:activity",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.13.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.activity:activity-compose",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.13.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.activity:activity-ktx",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.13.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.annotation:annotation",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.annotation:annotation-experimental",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.4.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.annotation:annotation-jvm",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.arch.core:core-common",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.2.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.arch.core:core-runtime",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.2.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.autofill:autofill",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.collection:collection",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.5.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.collection:collection-jvm",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.5.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.collection:collection-ktx",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.5.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.animation:animation",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.animation:animation-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.animation:animation-core",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.animation:animation-core-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.foundation:foundation",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.foundation:foundation-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.foundation:foundation-layout",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.foundation:foundation-layout-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.material3:material3",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.4.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.material3:material3-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.4.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.material:material-ripple",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.material:material-ripple-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.runtime:runtime",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.runtime:runtime-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.runtime:runtime-annotation",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.runtime:runtime-annotation-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.runtime:runtime-retain",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.runtime:runtime-retain-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.runtime:runtime-saveable",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.runtime:runtime-saveable-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui-geometry",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui-geometry-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui-graphics",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui-graphics-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui-text",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui-text-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui-tooling-preview",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui-tooling-preview-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui-unit",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui-unit-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui-util",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose.ui:ui-util-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.12.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.compose:compose-bom",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2026.09.00"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.concurrent:concurrent-futures",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.1.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.core:core",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.19.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.core:core-ktx",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.19.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.core:core-viewtree",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.customview:customview-poolingcontainer",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.emoji2:emoji2",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.4.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.graphics:graphics-path",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.0.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.interpolator:interpolator",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-common",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-common-java8",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-common-jvm",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-livedata-core",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-process",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-runtime",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-runtime-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-runtime-compose",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-runtime-compose-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-runtime-ktx",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-runtime-ktx-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-viewmodel",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-viewmodel-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-viewmodel-ktx",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-viewmodel-savedstate",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.lifecycle:lifecycle-viewmodel-savedstate-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.10.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.navigationevent:navigationevent",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.navigationevent:navigationevent-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.navigationevent:navigationevent-compose",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.navigationevent:navigationevent-compose-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.0.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.profileinstaller:profileinstaller",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.4.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.savedstate:savedstate",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.4.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.savedstate:savedstate-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.4.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.savedstate:savedstate-compose",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.4.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.savedstate:savedstate-compose-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.4.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.savedstate:savedstate-ktx",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.4.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.startup:startup-runtime",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.1.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.tracing:tracing",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.2.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.versionedparcelable:versionedparcelable",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.1.1"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.window:window",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.5.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.window:window-core",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.5.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: The Android Open Source Project"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "androidx.window:window-core-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.5.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "com.google.guava:listenablefuture",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: Kotlin Team"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "org.jetbrains.kotlin:kotlin-stdlib",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "2.4.20"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: JetBrains Team"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "org.jetbrains.kotlinx:kotlinx-coroutines-android",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.9.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: JetBrains Team"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "org.jetbrains.kotlinx:kotlinx-coroutines-bom",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.9.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: JetBrains Team"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.9.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: JetBrains Team"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.9.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: JetBrains Team"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "org.jetbrains.kotlinx:kotlinx-serialization-bom",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.11.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: JetBrains Team"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "org.jetbrains.kotlinx:kotlinx-serialization-core",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.11.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: JetBrains Team"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.11.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: JetBrains Team"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "org.jetbrains.kotlinx:kotlinx-serialization-json",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.11.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: JetBrains Team"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.11.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: JetBrains Team"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "org.jetbrains:annotations",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "23.0.0"
+      ]
+    },
+    {
+      "chosen": "Apache-2.0",
+      "copyright": [
+        "Authors: Kevin Bourrillion"
+      ],
+      "credit": null,
+      "kind": "maven",
+      "licence": "Apache-2.0",
+      "name": "org.jspecify:jspecify",
+      "notices": [],
+      "texts": [
+        "a6cba85bc92e"
+      ],
+      "usedBy": [],
+      "versions": [
+        "1.0.0"
+      ]
+    }
+  ],
+  "schema": 1,
+  "texts": {
+    "025436edff4c": "Copyright (c) 2014-2026 Alex Crichton\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.\n",
+    "09f1f9643769": "The MIT License (MIT)\n\nCopyright (c) 2015 Markus Westerlind\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n",
+    "0c0defe44c56": "Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttps://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n",
+    "0f96a83840e1": "The MIT License (MIT)\n\nCopyright (c) 2015 Andrew Gallant\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n",
+    "0fd8b796c1c6": "Copyright 2014 The Source Serif 4 Project Authors (https://github.com/adobe-fonts/source-serif)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttps://openfontlicense.org\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n",
+    "123a331b5dbf": "Copyright (c) The Rust Project Developers\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.\n",
+    "1778201b7bd3": "Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n",
+    "1c9ebdd049d9": "Copyright (c) 2015-2021 Oliver Schneider\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n",
+    "1d85bd754b04": "Copyright (c) 2015 The rust-jni-sys Developers\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "238db9d6a751": "BSD 2-Clause License\n\nCopyright (c) 2026, Mata Network\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this\n   list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n",
+    "23f18e03dc49": "Permission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.\n",
+    "3488679340a4": "MIT License\n\nCopyright (c) 2017 crc-rs Developers\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "378f5840b258": "Copyright (c) 2014 Alex Crichton\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.\n",
+    "4108245a1f2d": "MIT License\n\nCopyright 2013-2014 RAD Game Tools and Valve Software\nCopyright 2010-2014 Rich Geldreich and Tenacious Software LLC\nCopyright (c) 2017 Frommi\nCopyright (c) 2017-2024 oyvindln\n\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "42c8695fbc46": "Copyright (c) 2019-2025 Frank Denis\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.\n\n--\n\nCode in the src/crypto folder is derived from the rust-crypto project:\nhttps://github.com/DaGenix/rust-crypto\n\nOriginal ISC license follows:\n\nCopyright (c) 2006-2009 Graydon Hoare\nCopyright (c) 2009-2013 Mozilla Foundation\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.\n",
+    "45f522cacecb": "Copyright (c) 2018 Carl Lerche\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.\n",
+    "4da95ec4ecb6": "Copyright (c) Ulrik Sverdrup \"bluss\" 2015-2023\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.\n",
+    "508a77d2e7b5": "MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "5e43cc088d55": "# The BSD 3-Clause License\n\nCopyright (c) 2022 Ronny Chan\n\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n\n3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n",
+    "5ed1c9983e4b": "MIT License\n\nCopyright (c) 2026 Ethan Aldrich\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nThe bundled fonts (Archivo, Source Serif 4, IBM Plex Mono) are licensed under the\nSIL Open Font License 1.1; they ship inside the fruit-basket crate basket-ui and their licence\ntexts are in basket-ui/assets/fonts/ at https://github.com/0x000NULL/fruit-basket.\n",
+    "5ef8fcfb6ccc": "MIT License\n\nCopyright (c) 2019 Akhil Velagapudi\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "60427ca4ff67": "MIT License\n\nCopyright (c) 2026 Ethan Aldrich\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "63b7c10e80ab": "MIT License\n\nCopyright (c) 2026 Ethan Aldrich\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nThe bundled fonts (Archivo, Source Serif 4, IBM Plex Mono) are licensed under the\nSIL Open Font License 1.1; they come with the basket-ui crate (github.com/0x000NULL/fruit-basket), with their licence texts.\n",
+    "6485b8ed310d": "Copyright (c) 2014 The Rust Project Developers\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.\n",
+    "799e9ca9d179": "MIT License\n\nCopyright 2013-2014 RAD Game Tools and Valve Software\nCopyright 2010-2014 Rich Geldreich and Tenacious Software LLC\nCopyright (c) 2017 Frommi\nCopyright (c) 2017-2024 oyvindln\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "8583712ee2b0": "Copyright (c) 2015 Ilkka Rauta\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.\n",
+    "90d7e0626340": "The MIT License (MIT)\n\nCopyright (c) 2014 Ty Overby\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "9df9ba60a11a": "MIT License\n\nCopyright (c) 2019 Daniel \"Lokathor\" Gee.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice (including the next paragraph) shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n",
+    "a6cba85bc92e": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n",
+    "ad9f07faa5f6": "MIT License\n\nCopyright (c) 2017 - 2018  Guillaume Endignoux\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "ae078f5c300d": "(C) 2024 Trifecta Tech Foundation\n\nThis software is provided 'as-is', without any express or implied\nwarranty. In no event will the authors be held liable for any damages\narising from the use of this software.\n\nPermission is granted to anyone to use this software for any purpose,\nincluding commercial applications, and to alter it and redistribute it\nfreely, subject to the following restrictions:\n\n1. The origin of this software must not be misrepresented; you must not\n   claim that you wrote the original software. If you use this software\n   in a product, an acknowledgment in the product documentation would be\n   appreciated but is not required.\n\n2. Altered source versions must be plainly marked as such, and must not be\n   misrepresented as being the original software.\n\n3. This notice may not be removed or altered from any source distribution.\n",
+    "b71bd43a069c": "Copyright (c) The Rust Project Contributors\n\nPermission is hereby granted, free of charge, to any\nperson obtaining a copy of this software and associated\ndocumentation files (the \"Software\"), to deal in the\nSoftware without restriction, including without\nlimitation the rights to use, copy, modify, merge,\npublish, distribute, sublicense, and/or sell copies of\nthe Software, and to permit persons to whom the Software\nis furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice\nshall be included in all copies or substantial portions\nof the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF\nANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED\nTO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A\nPARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT\nSHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR\nIN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER\nDEALINGS IN THE SOFTWARE.\n",
+    "c43b9a9b1387": "Copyright (c) 2020 Daniel \"Lokathor\" Gee.\n\nThis software is provided 'as-is', without any express or implied warranty. In no event will the authors be held liable for any damages arising from the use of this software.\n\nPermission is granted to anyone to use this software for any purpose, including commercial applications, and to alter it and redistribute it freely, subject to the following restrictions:\n\n1. The origin of this software must not be misrepresented; you must not claim that you wrote the original software. If you use this software in a product, an acknowledgment in the product documentation would be appreciated but is not required.\n\n2. Altered source versions must be plainly marked as such, and must not be misrepresented as being the original software.\n\n3. This notice may not be removed or altered from any source distribution.\n",
+    "c71d239df917": "                                 Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      \"License\" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      \"Licensor\" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      \"Legal Entity\" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      \"control\" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      \"You\" (or \"Your\") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      \"Source\" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      \"Object\" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      \"Work\" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      \"Derivative Works\" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      \"Contribution\" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, \"submitted\"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as \"Not a Contribution.\"\n\n      \"Contributor\" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a \"NOTICE\" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an \"AS IS\" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets \"[]\"\n      replaced with your own identifying information. (Don't include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same \"printed page\" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the \"License\");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an \"AS IS\" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.\n",
+    "d715eb0d9cfe": "MIT License\n\nCopyright (c) 2019 Moritz Borcherding\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "d741e57d5f86": "Copyright © 2017 IBM Corp. with Reserved Font Name \"Plex\"\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\n\nThis license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n",
+    "dc6adc4ad589": "MIT License\n\nCopyright (c) 2026 Ethan Aldrich\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nThe bundled fonts (Archivo, Source Serif 4, IBM Plex Mono) are licensed under the\nSIL Open Font License 1.1; their licence texts are in gba-frontend/assets/fonts/.\n",
+    "e57011537d23": "MIT License\n\nCopyright (c) 2023 Daniel \"Lokathor\" Gee.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice (including the next paragraph) shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n",
+    "f59bcb1c0265": "The MIT License (MIT)\n\nCopyright (c) 2015 Jake Goulding\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "fea1d5bf3dd7": "The MIT License (MIT)\n\nCopyright (c) 2016 Prevoty, Inc. and jni-rs contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+  }
+}

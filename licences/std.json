@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "name": "Rust standard library",
+      "versions": [],
+      "licence": "MIT OR Apache-2.0",
+      "chosen": "MIT",
+      "copyright": ["Copyright (c) The Rust Project Contributors"],
+      "texts": [{"file": "extra/rust-std/LICENSE-MIT"}],
+      "kind": "std",
+      "credit": "core, alloc and std, compiled into the native library by the stable toolchain the release is built with."
+    }
+  ]
+}

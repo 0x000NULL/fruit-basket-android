@@ -2,6 +2,13 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
+## v0.8.2 (unreleased)
+
+- Settings › Licences now lists everything inside the app with its licence: the thirteen cores,
+  the Rust standard library and every Rust library the cores and the app link, the data compiled
+  into the cores, the fonts, and the Kotlin and AndroidX libraries. Tap one to read its licence
+  and notices in full.
+
 ## v0.8.1 (2026-10-16)
 
 - Long titles with hyphens now break after a hyphen ("STARFRUIT-" / "HELLO") rather than in the

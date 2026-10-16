@@ -1,3 +1,5 @@
+import java.util.zip.ZipInputStream
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -18,8 +20,8 @@ android {
         minSdk = 29
         targetSdk = 35
         // The site's update.json names this versionCode; update it with each release.
-        versionCode = 10
-        versionName = "0.8.1"
+        versionCode = 11
+        versionName = "0.8.2"
         // scripts/update-survival.sh builds a second APK one versionCode higher to install over
         // the first (-Pfb.versionCodeOffset=1). Never set for a release.
         providers.gradleProperty("fb.versionCodeOffset").orNull?.let { versionCode = versionCode!! + it.toInt() }
@@ -192,6 +194,110 @@ val copyInstallStub = tasks.register<CopyInstallStub>("copyInstallStub") {
     dependsOn(":installstub:assembleDebug")
     apk.from(rootProject.layout.projectDirectory.file("installstub/build/outputs/apk/debug/installstub-debug.apk"))
 }
+
+// The Licences screen's notices (assets/licenses/notices.json) are written by
+// scripts/gen-licences.py (shared with fruit-basket-ios) from `cargo metadata`, licences/*.json
+// and this task's list of the Maven modules in the release APK: each with the licence its POM (or
+// a parent POM) declares, the LICENSE and NOTICE files inside its AAR/JAR, and its POM's
+// developers. notices.json is committed, so a build never resolves POMs; CI's checkLicences
+// fails when it no longer matches.
+val mavenLicences = tasks.register("mavenLicences") {
+    val out = layout.buildDirectory.file("licences/maven.json")
+    outputs.file(out)
+    outputs.upToDateWhen { false }
+    notCompatibleWithConfigurationCache("resolves POMs through project.dependencies")
+    doLast {
+        // A module's POM, through a detached configuration (non-transitive, POM only).
+        fun pom(coords: String): org.w3c.dom.Element = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+            .newDocumentBuilder()
+            .parse(
+                configurations.detachedConfiguration(project.dependencies.create("$coords@pom"))
+                    .apply { isTransitive = false }.singleFile,
+            ).documentElement
+        fun children(e: org.w3c.dom.Element, name: String) =
+            (0 until e.childNodes.length).map { e.childNodes.item(it) }
+                .filterIsInstance<org.w3c.dom.Element>().filter { it.tagName == name }
+        fun text(e: org.w3c.dom.Element, name: String) = children(e, name).firstOrNull()?.textContent?.trim().orEmpty()
+        // The SPDX id of a POM <license>; any other licence stops the build until it is added here.
+        fun spdx(name: String, url: String) = when {
+            name in setOf("Apache-2.0", "The Apache Software License, Version 2.0", "The Apache License, Version 2.0",
+                "Apache License, Version 2.0") || url.contains("apache.org/licenses/LICENSE-2.0") -> "Apache-2.0"
+            name == "MIT" || name == "The MIT License" -> "MIT"
+            else -> error("mavenLicences: no SPDX id for the POM licence '$name' ($url)")
+        }
+        // A POM's licences, or its nearest parent's.
+        fun licences(doc: org.w3c.dom.Element, depth: Int = 0): List<String> {
+            val own = children(doc, "licenses").flatMap { children(it, "license") }.map { spdx(text(it, "name"), text(it, "url")) }
+            if (own.isNotEmpty() || depth > 5) return own.distinct()
+            val parent = children(doc, "parent").firstOrNull() ?: return own
+            return licences(pom("${text(parent, "groupId")}:${text(parent, "artifactId")}:${text(parent, "version")}"), depth + 1)
+        }
+        // LICENSE and NOTICE files inside an archive (and inside an AAR's classes.jar).
+        fun scan(zip: ZipInputStream, licenceFiles: MutableList<String>, noticeFiles: MutableList<String>) {
+            while (true) {
+                val e = zip.nextEntry ?: break
+                val base = e.name.substringAfterLast('/')
+                when {
+                    e.isDirectory -> {}
+                    base.startsWith("NOTICE", ignoreCase = true) -> noticeFiles += zip.readBytes().toString(Charsets.UTF_8)
+                    base.startsWith("LICENSE", ignoreCase = true) -> licenceFiles += zip.readBytes().toString(Charsets.UTF_8)
+                    e.name.endsWith(".jar") -> scan(ZipInputStream(zip.readBytes().inputStream()), licenceFiles, noticeFiles)
+                }
+            }
+        }
+        // The modules' AARs and JARs (resolving them downloads any that are not cached yet).
+        val files = configurations.getByName("releaseRuntimeClasspath").incoming.artifacts.artifacts
+            .groupBy({ it.id.componentIdentifier }, { it.file })
+        fun archives(id: ModuleComponentIdentifier) = files[id].orEmpty()
+        val ids = configurations.getByName("releaseRuntimeClasspath").incoming.resolutionResult.allComponents
+            .mapNotNull { it.id as? ModuleComponentIdentifier }
+            .sortedBy { "${it.group}:${it.module}" }
+        fun j(v: Any?) = groovy.json.JsonOutput.toJson(v)
+        val entries = ids.map { id ->
+            val doc = pom("${id.group}:${id.module}:${id.version}")
+            val ls = licences(doc)
+            if (ls.isEmpty()) error("mavenLicences: ${id.displayName} declares no licence")
+            val licenceFiles = mutableListOf<String>()
+            val noticeFiles = mutableListOf<String>()
+            for (f in archives(id)) ZipInputStream(f.inputStream()).use { scan(it, licenceFiles, noticeFiles) }
+            // Without a licence file inside, the canonical text (only Apache-2.0 so far).
+            val texts = licenceFiles.distinct().map { mapOf("text" to it) }.ifEmpty {
+                ls.map { mapOf("file" to "../../../licences/spdx/$it.txt") }
+            }
+            val developers = children(doc, "developers").flatMap { children(it, "developer") }
+                .map { text(it, "name").ifEmpty { text(it, "organization") } }.filter { it.isNotEmpty() }.distinct()
+            mapOf<String, Any>(
+                "name" to "${id.group}:${id.module}",
+                "versions" to listOf(id.version),
+                "licence" to ls.joinToString(" OR "),
+                "chosen" to ls.first(),
+                "copyright" to (if (developers.isEmpty()) emptyList() else listOf("Authors: " + developers.joinToString(", "))),
+                "texts" to texts,
+                "notices" to noticeFiles.distinct().map { mapOf("text" to it) },
+                "kind" to "maven",
+            )
+        }
+        out.get().asFile.apply { parentFile.mkdirs() }
+            .writeText(groovy.json.JsonOutput.prettyPrint(j(mapOf("entries" to entries))) + "\n")
+    }
+}
+
+fun licencesTask(name: String, vararg args: String) = tasks.register<Exec>(name) {
+    dependsOn(mavenLicences)
+    workingDir(rootProject.layout.projectDirectory)
+    environment("CARGO_NET_GIT_FETCH_WITH_CLI", "true")
+    val python = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
+    commandLine(
+        python, "scripts/gen-licences.py",
+        "--root", "fbandroid", "--target", "aarch64-linux-android", "--target", "x86_64-linux-android",
+        "--extra", "licences/std.json", "--extra", "licences/fonts.json", "--extra", "app/build/licences/maven.json",
+        "--out", "app/src/main/assets/licenses/notices.json", *args,
+    )
+}
+// Rewrites assets/licenses/notices.json after a dependency, a core pin or licences/ changes.
+licencesTask("generateLicences")
+// CI: fails when notices.json is not what generateLicences would write.
+licencesTask("checkLicences", "--check")
 
 // Generated sources: AGP wires the tasks into every consumer (merge, lint) itself.
 androidComponents {

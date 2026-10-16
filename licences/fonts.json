@@ -1,0 +1,8 @@
+{
+  "entries": [
+    {"name": "Archivo", "licence": "OFL-1.1", "kind": "font", "texts": [{"file": "../app/src/main/assets/licenses/OFL-Archivo.txt"}]},
+    {"name": "IBM Plex Mono", "licence": "OFL-1.1", "kind": "font", "texts": [{"file": "../app/src/main/assets/licenses/OFL-IBMPlexMono.txt"}]},
+    {"name": "Silkscreen", "licence": "OFL-1.1", "kind": "font", "texts": [{"file": "../app/src/main/assets/licenses/OFL-Silkscreen.txt"}]},
+    {"name": "Source Serif 4", "licence": "OFL-1.1", "kind": "font", "texts": [{"file": "../app/src/main/assets/licenses/OFL-SourceSerif4.txt"}]}
+  ]
+}

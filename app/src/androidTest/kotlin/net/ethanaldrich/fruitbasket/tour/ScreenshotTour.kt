@@ -189,6 +189,14 @@ class ScreenshotTour {
 
         tap("tab.settings", expecting = "settings.appearance")
         shot("11-settings")
+
+        // Licences: the top, a scrolled middle (the scroll puts the row at the top), one opened.
+        tap("settings.licences", expecting = "licences.back")
+        shot("11a-licences-top")
+        node("licences").performScrollToNode(hasTestTag("licences.entry.rusty_h264-decoder"))
+        shot("11b-licences-middle")
+        tap("licences.entry.rusty_h264-decoder", expecting = "licences.open.rusty_h264-decoder")
+        shot("11c-licences-open")
     }
 
     /** The largest font scale: Library, Game sheet and Pause stay usable (the sheets scroll). */
