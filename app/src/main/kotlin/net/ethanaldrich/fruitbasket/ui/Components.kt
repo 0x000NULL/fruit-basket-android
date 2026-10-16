@@ -525,7 +525,7 @@ val Fruit.spriteRes: Int
             Fruit.DURIAN -> R.drawable.sprite_durian // durian's 16 px favicon, likewise
             Fruit.PLUM -> R.drawable.sprite_plum // plum's 16 px favicon, likewise
             Fruit.KUMQUAT -> if (night) R.drawable.sprite_kumquat_night else R.drawable.sprite_kumquat
-            // starfruit's 16 px favicon; the night one derived from it as Kumquat's (scripts/night-sprite.py)
+            // both quantized from starfruit's 16 px favicon into Kumquat's palettes (scripts/night-sprite.py)
             Fruit.STARFRUIT -> if (night) R.drawable.sprite_starfruit_night else R.drawable.sprite_starfruit
         }
     }
