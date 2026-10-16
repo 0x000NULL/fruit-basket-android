@@ -2,6 +2,12 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
+## v0.8.1 (2026-10-16)
+
+- Long titles with hyphens now break after a hyphen ("STARFRUIT-" / "HELLO") rather than in the
+  middle of a word, in the Game sheet, the fruit libraries and on covers.
+- Starfruit has its own night sprite in Night.
+
 ## v0.8.0 (2026-10-15)
 
 Starfruit, No. 5: the Nintendo 64, the thirteenth fruit in the basket.

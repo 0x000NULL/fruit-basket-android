@@ -49,6 +49,7 @@ import net.ethanaldrich.fruitbasket.theme.Ink
 import net.ethanaldrich.fruitbasket.theme.Spacing
 import net.ethanaldrich.fruitbasket.theme.TypeScale
 import net.ethanaldrich.fruitbasket.theme.style
+import net.ethanaldrich.fruitbasket.ui.breakableTitle
 import net.ethanaldrich.fruitbasket.ui.CoverView
 import net.ethanaldrich.fruitbasket.ui.Eyebrow
 import net.ethanaldrich.fruitbasket.ui.FactGrid
@@ -112,7 +113,7 @@ fun GameSheet(game: Game, launcher: GameLauncher, ui: LauncherUi, close: () -> U
             )
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8.dp)) {
                 TokenText("${store.systemLabel(game)} · ${game.fruit.title}", TypeScale.eyebrow, Ink.muted)
-                TokenText(game.title, TypeScale.titleXl, Ink.ink, maxLines = 4, autoShrink = true)
+                TokenText(breakableTitle(game.title), TypeScale.titleXl, Ink.ink, maxLines = 4, autoShrink = true)
             }
         }
         launcher.durianMissingParent(game)?.let { parent ->

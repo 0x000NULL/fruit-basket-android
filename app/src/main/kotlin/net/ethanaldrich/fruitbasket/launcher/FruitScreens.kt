@@ -41,6 +41,7 @@ import net.ethanaldrich.fruitbasket.theme.Ink
 import net.ethanaldrich.fruitbasket.theme.Spacing
 import net.ethanaldrich.fruitbasket.theme.TypeScale
 import net.ethanaldrich.fruitbasket.theme.TypeScaleExtra
+import net.ethanaldrich.fruitbasket.ui.breakableTitle
 import net.ethanaldrich.fruitbasket.ui.CartridgeShape
 import net.ethanaldrich.fruitbasket.ui.ChipOption
 import net.ethanaldrich.fruitbasket.ui.ChipRow
@@ -391,7 +392,7 @@ private fun Console(game: Game, fruit: Fruit, launcher: GameLauncher) {
     val record = launcher.record(game)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s14.dp)) {
         TokenText("In the console", TypeScale.fieldLabel, Ink.shelfMuted)
-        TokenText(game.title, TypeScaleExtra.heroL, Ink.shelfInk, maxLines = 3, autoShrink = true)
+        TokenText(breakableTitle(game.title), TypeScaleExtra.heroL, Ink.shelfInk, maxLines = 3, autoShrink = true)
         FactRow("Last played", RelativeDay.string(record.lastPlayedInstant), onShelf = true)
         FactRow("Play time", RelativeDay.playTime(record.playSeconds), onShelf = true)
         if (fruit == Fruit.OLIVE) {

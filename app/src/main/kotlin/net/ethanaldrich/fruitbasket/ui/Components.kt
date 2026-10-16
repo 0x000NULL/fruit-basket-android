@@ -360,6 +360,13 @@ fun FactRow(label: String, value: String, modifier: Modifier = Modifier, onShelf
 /** A path that wraps after each "/" rather than mid-word. */
 fun breakablePath(path: String) = path.replace("/", "/​")
 
+/**
+ * A title that may wrap breaks after its hyphens, as on iOS ("STARFRUIT-" / "HELLO"), never
+ * mid-word ("STARFRUIT-HEL" / "LO"): a zero-width space after each hyphen, as [breakablePath]
+ * does after slashes. Only words longer than the whole line still break inside.
+ */
+fun breakableTitle(title: String) = title.replace("-", "-\u200B")
+
 /** Facts in a two-column grid under a hairline (Game sheet); one column at large text sizes. */
 @Composable
 fun FactGrid(facts: List<@Composable () -> Unit>, modifier: Modifier = Modifier, columns: Int = 2) {
@@ -518,7 +525,8 @@ val Fruit.spriteRes: Int
             Fruit.DURIAN -> R.drawable.sprite_durian // durian's 16 px favicon, likewise
             Fruit.PLUM -> R.drawable.sprite_plum // plum's 16 px favicon, likewise
             Fruit.KUMQUAT -> if (night) R.drawable.sprite_kumquat_night else R.drawable.sprite_kumquat
-            Fruit.STARFRUIT -> R.drawable.sprite_starfruit // starfruit's 16 px favicon
+            // starfruit's 16 px favicon; the night one derived from it as Kumquat's (scripts/night-sprite.py)
+            Fruit.STARFRUIT -> if (night) R.drawable.sprite_starfruit_night else R.drawable.sprite_starfruit
         }
     }
 
@@ -537,7 +545,7 @@ val Fruit.shelfSpriteRes: Int
         Fruit.DURIAN -> R.drawable.sprite_durian
         Fruit.PLUM -> R.drawable.sprite_plum
         Fruit.KUMQUAT -> R.drawable.sprite_kumquat_night
-        Fruit.STARFRUIT -> R.drawable.sprite_starfruit
+        Fruit.STARFRUIT -> R.drawable.sprite_starfruit_night
     }
 
 /** 256 px icon for the Basket card. */
@@ -573,7 +581,7 @@ fun CoverView(game: Game, image: ImageBitmap?, modifier: Modifier = Modifier, co
                 Column(Modifier.fillMaxSize().padding(Spacing.s10.dp)) {
                     TokenText(system ?: game.fruit.system, TypeScale.coverSystem, Ink.onCover.copy(alpha = 0.85f))
                     Spacer(Modifier.weight(1f))
-                    TokenText(game.title, TypeScale.coverTitle, Ink.onCover, maxLines = 4)
+                    TokenText(breakableTitle(game.title), TypeScale.coverTitle, Ink.onCover, maxLines = 4)
                 }
             }
         }

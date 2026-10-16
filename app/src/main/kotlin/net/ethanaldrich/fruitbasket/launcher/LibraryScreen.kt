@@ -53,6 +53,7 @@ import net.ethanaldrich.fruitbasket.theme.LocalNight
 import net.ethanaldrich.fruitbasket.theme.Spacing
 import net.ethanaldrich.fruitbasket.theme.TypeScale
 import net.ethanaldrich.fruitbasket.theme.style
+import net.ethanaldrich.fruitbasket.ui.breakableTitle
 import net.ethanaldrich.fruitbasket.ui.ChipOption
 import net.ethanaldrich.fruitbasket.ui.ChipRow
 import net.ethanaldrich.fruitbasket.ui.CoverView
@@ -299,7 +300,7 @@ private fun ContinueCard(game: Game, launcher: GameLauncher, play: () -> Unit) {
             CoverView(game, rememberPng(launcher.cover(game), launcher.indexVersion), Modifier.size(52.dp, 64.dp), compact = true)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 TokenText("Last played", TypeScale.fieldLabel, Ink.muted)
-                TokenText(game.title, TypeScale.nameS, Ink.ink, maxLines = 2)
+                TokenText(breakableTitle(game.title), TypeScale.nameS, Ink.ink, maxLines = 2)
                 TokenText("${game.fruit.title} · ${RelativeDay.string(launcher.record(game).lastPlayedInstant)}", TypeScale.dataS, Ink.muted)
             }
             Box(Modifier.size(48.dp).background(Ink.ink), contentAlignment = Alignment.Center) {
