@@ -2,7 +2,7 @@
 
 Fruit Basket for Android. Each `## vX.Y.Z` section is the GitHub release's notes for that tag.
 
-## v0.8.2 (unreleased)
+## v0.8.2 (2026-10-16)
 
 - Settings › Licences now lists everything inside the app with its licence: the thirteen cores,
   the Rust standard library and every Rust library the cores and the app link, the data compiled
