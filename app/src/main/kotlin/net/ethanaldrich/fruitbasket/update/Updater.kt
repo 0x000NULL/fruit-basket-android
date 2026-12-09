@@ -61,7 +61,7 @@ sealed interface UpdateState {
 }
 
 /**
- * In-app updates from the site's signed manifest (docs/PLAN.md, v0.2.0): check, download into
+ * In-app updates from the site's signed manifest (v0.2.0): check, download into
  * the cache, verify, and hand the APK to [Installer]. Nothing downloads or installs without a
  * tap; the only automatic step is the check, at most once a day, on launch, never during play.
  *

@@ -102,7 +102,7 @@ enum class Fruit(
         else -> "sav"
     }
 
-    /** The linked FFI crate's version, e.g. "1.7.1+064d643". */
+    /** The linked FFI crate's version, e.g. "1.7.1+d79e86a". */
     val coreVersion: String
         get() = when (this) {
             STRAWBERRY -> NativeBuild.gbaVersion()

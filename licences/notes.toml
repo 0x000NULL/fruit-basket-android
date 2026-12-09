@@ -12,7 +12,7 @@ name = "Fruit Basket for Android"
 
 # Core repos (the last path segment of the git URL) and their fruit.
 [cores]
-GBA_Emulator = "Strawberry"
+strawberry = "Strawberry"
 crabapple = "Crabapple"
 olive = "Olive"
 mulberry = "Mulberry"

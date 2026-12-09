@@ -165,7 +165,7 @@ const _: () = {
 /// fbandroid's own ABI version, the same number as fbcore's. Bumped together with CORE-ABI.
 pub const ABI_VERSION: u32 = 1;
 
-/// The linked crate versions, "1.7.1+064d643" (crate version + short git rev), without the
+/// The linked crate versions, "1.7.1+d79e86a" (crate version + short git rev), without the
 /// trailing NUL build.rs adds for the C side.
 pub fn gba_version() -> &'static str {
     versions::GBA_FFI.trim_end_matches('\0')
@@ -342,19 +342,19 @@ mod tests {
             assert!(v.contains('+'), "{v}");
             assert!(!v.contains('\0'), "{v:?}");
         }
-        assert_eq!(gba_version(), "1.7.1+064d643");
-        assert!(nes_version().ends_with("+a1e3fab"), "{}", nes_version());
-        assert!(gb_version().ends_with("+ac01397"), "{}", gb_version());
-        assert!(snes_version().ends_with("+fbb2790"), "{}", snes_version());
-        assert_eq!(pear_version(), "1.0.0+af9fb81");
-        assert_eq!(fig_version(), "1.0.1+9d0f877");
-        assert_eq!(coconut_version(), "1.0.0+52e57fb");
-        assert_eq!(kiwi_version(), "1.0.0+c5e4afd");
-        assert_eq!(cherry_version(), "1.0.0+1d5a162");
-        assert_eq!(durian_version(), "1.0.0+aba5862");
-        assert_eq!(plum_version(), "1.0.0+8731c2e");
-        assert_eq!(kumquat_version(), "1.0.0+b82dc14");
-        assert_eq!(starfruit_version(), "1.0.0+d31cb51");
+        assert_eq!(gba_version(), "1.7.1+d79e86a");
+        assert!(nes_version().ends_with("+7891421"), "{}", nes_version());
+        assert!(gb_version().ends_with("+100f8e3"), "{}", gb_version());
+        assert!(snes_version().ends_with("+53fe9bc"), "{}", snes_version());
+        assert_eq!(pear_version(), "1.0.0+da3b603");
+        assert_eq!(fig_version(), "1.0.1+cef65e1");
+        assert_eq!(coconut_version(), "1.0.0+d6f8820");
+        assert_eq!(kiwi_version(), "1.0.0+120ded9");
+        assert_eq!(cherry_version(), "1.0.0+41aa1d1");
+        assert_eq!(durian_version(), "1.0.0+3f748f2");
+        assert_eq!(plum_version(), "1.0.0+c3cdba1");
+        assert_eq!(kumquat_version(), "1.0.0+37d56d2");
+        assert_eq!(starfruit_version(), "1.0.0+8ab3a1b");
     }
 
     #[test]

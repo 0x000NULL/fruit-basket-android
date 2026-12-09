@@ -13,8 +13,8 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# Pinned by git rev, like fruit-basket-ios/rust/fbcore (all the core repos are private; fetched
-# through git and its credential helper, CARGO_NET_GIT_FETCH_WITH_CLI=true).
+# Pinned by git rev, like fruit-basket-ios/rust/fbcore (fetched with the git CLI,
+# CARGO_NET_GIT_FETCH_WITH_CLI=true).
 # Strawberry (GBA), CORE-ABI v1.0, v1.7.1.
 gba-ffi = { git = "https://github.com/0x000NULL/strawberry", rev = "d79e86a9bbc8dea5c58c637dffcef5ade5766e73" }
 # Crabapple (NES), CORE-ABI v1.0, v1.0.0.

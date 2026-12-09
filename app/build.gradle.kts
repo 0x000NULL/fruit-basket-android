@@ -32,9 +32,8 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
-    // The release key, only in CI: release.yml decodes the ANDROID_KEYSTORE secret into the
-    // runner's temp dir (deleted after the job) and passes its path and the secrets as env vars.
-    // Nothing here writes them anywhere. Without them a release build is simply unsigned.
+    // The release key comes only from the environment of a release build made by hand
+    // (CONTRIBUTING.md, Releasing). Nothing here writes it anywhere. Without them a release build is simply unsigned.
     val releaseKeystore = providers.environmentVariable("FB_RELEASE_KEYSTORE").orNull
     val releasePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
     val releaseAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
@@ -83,7 +82,7 @@ android {
     }
 
     lint {
-        // targetSdk 35 is the plan's choice (docs/PLAN.md), not an oversight.
+        // targetSdk 35 is a deliberate choice, not an oversight.
         disable += "OldTargetApi"
         // Flags local.properties, which isn't ours: AGP itself rewrites it with an unescaped
         // Windows path during the build. We have no property files that hold paths.
@@ -105,7 +104,7 @@ val cargoNdk = tasks.register<Exec>("cargoNdk") {
     inputs.dir(rustDir.dir("fbandroid"))
     outputs.dir(outDir)
     doFirst { environment("ANDROID_NDK_HOME", ndkDir.get().asFile.path) }
-    // The four core repos are private; fetch them with git and its credential helper.
+    // Fetch the core repos with the git CLI (its proxy and credential settings apply).
     environment("CARGO_NET_GIT_FETCH_WITH_CLI", "true")
     commandLine(
         "cargo", "ndk",

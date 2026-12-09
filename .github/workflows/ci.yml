@@ -1,0 +1,162 @@
+# Host Rust goldens, the cargo-ndk build, Gradle lint + unit tests + debug APK, then the
+# instrumented tests (JNI goldens), the screenshot tour and update-survival.sh on an x86_64 AVD.
+# GitHub-hosted only: this repository is public and never uses self-hosted runners or secrets.
+# Manual runs only until the workflow has been proven on GitHub-hosted runners.
+name: ci
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # In step with gradle/libs.versions.toml.
+  NDK_VERSION: "27.3.13750724"
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      # Golden ROMs, fetched and sha256-checked by scripts/fetch-test-roms.sh (never committed).
+      - name: Test ROM folder
+        run: echo "FB_TEST_ROMS=$RUNNER_TEMP/fb-test-roms" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android SDK packages (platforms 35 and 37.2, NDK, emulator, system image)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-35" "platforms;android-37.2" "build-tools;35.0.1" \
+            "ndk;$NDK_VERSION" "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
+      - name: Rust (rust/rust-toolchain.toml) and cargo-ndk
+        run: |
+          cd rust && rustup show
+          cargo install cargo-ndk --version "^4" --locked
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Theme tokens up to date
+        # Without the fruit-basket-ios checkout this checks Tokens.kt against theme/tokens.json.
+        run: python3 scripts/gen-theme.py --check
+
+      - name: Cache the golden test ROMs
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/fb-test-roms
+          key: fb-test-roms-${{ hashFiles('scripts/fetch-test-roms.sh') }}
+
+      - name: Golden test ROMs
+        run: scripts/fetch-test-roms.sh "$FB_TEST_ROMS"
+
+      - name: Rust tests (host, incl. golden framebuffer hashes)
+        run: cd rust && cargo test --locked
+
+      - name: Licence notices up to date
+        # scripts/gen-licences.py --check through Gradle: fails on a linked crate or Maven module
+        # without a licence text, on unacknowledged data compiled into a core, or when
+        # assets/licenses/notices.json differs from a regeneration (run ./gradlew generateLicences).
+        run: |
+          # The generator is fruit-basket-ios's, byte for byte; the hash pins this copy.
+          sha256sum -c scripts/gen-licences.sha256
+          ./gradlew --console=plain checkLicences
+
+      - name: Lint, unit tests, debug APK (cargo-ndk for arm64-v8a + x86_64)
+        run: ./gradlew --console=plain lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest
+
+      # For sideloading onto a phone: one APK with both ABIs (arm64-v8a for phones), signed with
+      # the committed debug key so it installs over the previous one.
+      - name: Name the debug APK
+        run: |
+          sha7="${GITHUB_SHA::7}"
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/fruit-basket-android-debug-$sha7.apk"
+          echo "APK_NAME=fruit-basket-android-debug-$sha7.apk" >> "$GITHUB_ENV"
+
+      - name: Upload the debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.APK_NAME }}
+          path: ${{ runner.temp }}/apk/${{ env.APK_NAME }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Boot the AVD
+        run: |
+          echo no | avdmanager create avd --force -n fb35 -k "system-images;android-35;google_apis;x86_64" -d pixel_7
+          nohup emulator -avd fb35 -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -accel on > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 300 adb wait-for-device
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell getprop ro.build.version.sdk
+
+      - name: Instrumented tests (JNI goldens on the AVD)
+        run: ./gradlew --console=plain connectedDebugAndroidTest
+
+      # The ScreenshotTour (UI-SPEC flows, named like the iOS tour) for review against the mocks.
+      - name: Screenshot tour
+        run: |
+          # Named first, so a failing tour still uploads what it took.
+          echo "TOUR_NAME=fruit-basket-android-tour-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          scripts/screenshot-tour.sh "$RUNNER_TEMP/tour"
+
+      - name: Upload the screenshot tour
+        if: always() && env.TOUR_NAME != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.TOUR_NAME }}
+          path: ${{ runner.temp }}/tour/
+          if-no-files-found: warn
+          retention-days: 30
+
+      # In-app updates must keep games, saves and states: install this build, play, then install a
+      # build one versionCode higher over it and compare every file (scripts/update-survival.sh).
+      - name: Saves survive an update
+        run: scripts/update-survival.sh
+
+      - name: Stop the AVD
+        if: always()
+        run: |
+          adb emu kill || true
+          pkill -f qemu-system || true
+
+      # Gradle only says "There were failing tests": name them, with their message or, when the
+      # test process died, the logcat lines that say how. Also in the run summary.
+      - name: Failed instrumented tests
+        if: failure()
+        run: python3 scripts/test-failures.py
+
+      - name: Reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            app/build/outputs/androidTest-results/
+            ${{ runner.temp }}/emulator.log
+          if-no-files-found: ignore
