@@ -1,5 +1,13 @@
 # Fruit Basket for Android
 
+Fruit Basket for Android is one app for Android 10 or newer with 13 of the emulators built in, part of Fruit Basket: 14 console emulators and one launcher; no BIOS files needed.
+
+<img src="docs/screenshots/a4-basket.png" alt="Fruit Basket for Android, the Basket tab" width="270">
+
+[![Download Fruit Basket for Android](https://img.shields.io/badge/download-Fruit%20Basket%20for%20Android-c0392b)](https://projects.ethanaldrich.net/fruit-basket/android/)
+
+A signed APK, not on Google Play. On a desktop, the Fruit Basket launcher: https://projects.ethanaldrich.net/fruit-basket/launcher/
+
 One Android app with thirteen Fruit Basket emulators built in:
 
 | No. | Fruit | Plays |
@@ -22,7 +30,7 @@ It is the Android twin of Fruit Basket for iOS, ported from it file for file: th
 cores, linked in-process through one JNI library (`libfbandroid.so`), under a Kotlin + Jetpack
 Compose app. It ships no games: you add your own.
 
-**Status (2026-10-16):** **v0.8.2** is live on projects.ethanaldrich.net as a signed APK
+**Status:** **v0.8.2**, released 2026-10-16, is the current release, live on projects.ethanaldrich.net as a signed APK
 (Android 10 or newer, arm64 phones; x86_64 for emulators), offered to earlier installs through
 the in-app updater. No Play Store. v0.8.2 lists every component and its licence in Settings › Licences; v0.8.1 polished titles and Starfruit's sprites; v0.8.0 added Starfruit (N64); v0.7.0 added Kumquat (PSP) on
 the new frame queue and Fig v1.0.1. Releases: v0.1.0 (`03e5c57`), v0.2.0 (`b15e32e`), v0.2.1 (`4fd1f1f`), v0.3.0
