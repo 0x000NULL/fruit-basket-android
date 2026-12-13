@@ -1,6 +1,6 @@
 # Fruit Basket for Android
 
-Fruit Basket for Android is one app for Android 10 or newer with 13 of the emulators built in, part of Fruit Basket: 14 console emulators and one launcher; no BIOS files needed.
+Fruit Basket for Android is one app for Android 10 or newer with 13 of the emulators built in, part of Fruit Basket: 15 console emulators and one launcher; no BIOS files needed.
 
 <img src="docs/screenshots/a4-basket.png" alt="Fruit Basket for Android, the Basket tab" width="270">
 
