@@ -1,10 +1,12 @@
 # Host Rust goldens, the cargo-ndk build, Gradle lint + unit tests + debug APK, then the
 # instrumented tests (JNI goldens), the screenshot tour and update-survival.sh on an x86_64 AVD.
 # GitHub-hosted only: this repository is public and never uses self-hosted runners or secrets.
-# Manual runs only until the workflow has been proven on GitHub-hosted runners.
 name: ci
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
