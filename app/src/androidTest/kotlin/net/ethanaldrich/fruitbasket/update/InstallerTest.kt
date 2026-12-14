@@ -121,7 +121,19 @@ class InstallerTest {
             if (button != null && button.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return
             Thread.sleep(250)
         }
-        error("no ${labels.joinToString("/")} button appeared")
+        error("no ${labels.joinToString("/")} button appeared; on screen: ${screenText()}")
+    }
+
+    /** Each window's title and the text of its clickable nodes, for a failure message. */
+    private fun screenText(): String = automation.windows.joinToString(" | ") { w ->
+        val texts = mutableListOf<String>()
+        fun walk(n: AccessibilityNodeInfo?, depth: Int) {
+            if (n == null || depth > 30) return
+            if (n.isClickable) n.text?.let { texts += it.toString() }
+            for (i in 0 until n.childCount) walk(n.getChild(i), depth + 1)
+        }
+        walk(w.root, 0)
+        "${w.title ?: w.type}: ${texts.joinToString(", ")}"
     }
 
     // Through the shell: package visibility (targetSdk 30+) hides the stub from the app's own
