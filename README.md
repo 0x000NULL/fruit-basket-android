@@ -26,37 +26,44 @@ One Android app with thirteen Fruit Basket emulators built in:
 | 21 | **Durian** | Neo Geo (MVS / AES) |
 | 22 | **Coconut** | Atari 2600 |
 
-It is the Android twin of Fruit Basket for iOS, ported from it file for file: the same Rust
-cores, linked in-process through one JNI library (`libfbandroid.so`), under a Kotlin + Jetpack
-Compose app. It ships no games: you add your own.
+It's the Android version of Fruit Basket for iOS, ported from it file for file. It uses the same Rust cores,
+linked in-process through one JNI library (`libfbandroid.so`), under a Kotlin + Jetpack Compose app. It doesn't come
+with any games, so you add your own.
 
-**Status:** **v0.8.2**, released 2026-10-16, is the current release, live on projects.ethanaldrich.net as a signed APK
-(Android 10 or newer, arm64 phones; x86_64 for emulators), offered to earlier installs through
-the in-app updater. No Play Store. v0.8.2 lists every component and its licence in Settings › Licences; v0.8.1 polished titles and Starfruit's sprites; v0.8.0 added Starfruit (N64); v0.7.0 added Kumquat (PSP) on
-the new frame queue and Fig v1.0.1. Releases: v0.1.0 (`03e5c57`), v0.2.0 (`b15e32e`), v0.2.1 (`4fd1f1f`), v0.3.0
-(`f8df65b`), v0.4.0 (`7f69afb`), v0.5.0 (`8d6be95`), v0.6.0 (`fe4cd08`), v0.7.0 (`6533630`), v0.8.0 (`3863e94`), v0.8.1 (`fff8c71`), v0.8.2 (`2dcdc2c`); notes in
-[CHANGELOG.md](CHANGELOG.md).
-How to build, test and release: [CONTRIBUTING.md](CONTRIBUTING.md).
+The current release is v0.8.2, from 2026-10-16. It's on projects.ethanaldrich.net as a signed APK (Android 10 or
+newer, arm64 phones, and x86_64 for emulators), and earlier installs get it through the in-app updater. It isn't on
+the Play Store.
+
+What the recent versions added:
+
+- v0.8.2 lists every component and its licence in Settings › Licences
+- v0.8.1 polished titles and Starfruit's sprites
+- v0.8.0 added Starfruit (N64)
+- v0.7.0 added Kumquat (PSP) on the new frame queue, and Fig v1.0.1
+
+Releases: v0.1.0 (`03e5c57`), v0.2.0 (`b15e32e`), v0.2.1 (`4fd1f1f`), v0.3.0
+(`f8df65b`), v0.4.0 (`7f69afb`), v0.5.0 (`8d6be95`), v0.6.0 (`fe4cd08`), v0.7.0 (`6533630`), v0.8.0 (`3863e94`), v0.8.1 (`fff8c71`), v0.8.2 (`2dcdc2c`). The notes are in [CHANGELOG.md](CHANGELOG.md), and [CONTRIBUTING.md](CONTRIBUTING.md) has how
+to build, test and release.
 
 ## What it does
 
-- **Library:** your games as covers or a list, with filter chips per fruit, Find, sort (Recent,
+- Library: your games as covers or a list, with filter chips per fruit, Find, sort (Recent,
   A–Z, Most played) and a Continue card. Play time and last played are kept per game.
-- **Add your games:** the system file picker takes any number of game files (`.gba`, `.nes`,
+- Add your games: the system file picker takes any number of game files (`.gba`, `.nes`,
   `.gb`, `.gbc`, `.sfc`, `.smc`, `.nds`, `.md`, `.gen`, `.smd`, `.sms`, `.gg`, `.pce`, `.a26`,
   `.neo`) or zips holding them, and sorts each into its fruit. PS1 games are a disc's files or a
   game's folder; Neo Geo games are MAME-style zip sets, kept whole (a clone also needs its
   parent's zip). Games, battery saves and save states live in the app's own storage and are
   never backed up.
-- **Play:** portrait and landscape at integer scale (or Fill), a multi-touch overlay laid out per
+- Play: portrait and landscape at integer scale (or Fill), a multi-touch overlay laid out per
   fruit with haptics, and game controllers (the overlay hides while one is connected). NES rewind
   and Turbo, fast-forward, Game Boy palettes, the SNES and PC Engine TV aspect, NES cheats, the
   DS's two screens and stylus, PS1 disc swaps and DualShock sticks, the 2600's console switches
   and paddles, the PC Engine's 6-button pad, the Neo Geo's MVS / AES, region and free play.
-- **Pause:** four save-state slots with thumbnails and Undo; the battery save and an auto-save
+- Pause: four save-state slots with thumbnails and Undo; the battery save and an auto-save
   state are written whenever the app leaves the foreground, and Continue picks up from there.
-- **Basket and Settings:** the fruits and the still-growing ones, Paper and Night, and About.
-- **Updates (v0.2.0+):** once a day on launch (never during a game; switch it off in Settings ›
+- Basket and Settings: the fruits and the still-growing ones, Paper and Night, and About.
+- Updates (v0.2.0+): once a day on launch (never during a game; switch it off in Settings ›
   About) the app reads the site's signed `update.json`. A newer version shows as a card at the
   top of the Basket; Update downloads it, checks the signature, size, sha256, package and signing
   key, and hands it to Android to install. Games and saves are kept. The first in-app update
