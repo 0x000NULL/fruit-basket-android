@@ -20,23 +20,23 @@ fruit-basket-ios and is ported from it file for file. `CHANGELOG.md` has every r
 
 ## Ground rules
 
-- **Never commit ROMs, saves or states.** Use only free test ROMs or your own carts, referenced
-  through environment variables. Debug builds can boot a file you pushed to `/data/local/tmp`;
-  delete it from there afterwards.
-- **Never put tokens or keystore passwords in files, commits or messages.** The release keystore
-  never enters the repository. `app/debug.keystore` is the exception: it uses Android's standard
-  public debug credentials (android / androiddebugkey), so debug APKs from any machine install
-  over each other and keep their saves.
-- **Rust goldens stay equal to the iOS ones** (fruit-basket-ios's `rust/fbcore/tests/golden.rs`).
+- Never commit ROMs, saves or states. Use only free test ROMs or your own carts, referenced through
+  environment variables. Debug builds can boot a file you pushed to `/data/local/tmp`; delete it from
+  there afterwards.
+- Never put tokens or keystore passwords in files, commits or messages. The release keystore never
+  enters the repository. `app/debug.keystore` is the exception: it uses Android's standard public
+  debug credentials (android / androiddebugkey), so debug APKs from any machine install over each
+  other and keep their saves.
+- Rust goldens stay equal to the iOS ones (fruit-basket-ios's `rust/fbcore/tests/golden.rs`).
 - `fbandroid` keeps `panic = unwind` (the ffi crates rely on `catch_unwind`) and `lto = false`.
-- **Generated files are never edited by hand:** `Tokens.kt`, `notices.json`, the `lockup*.xml`
-  drawables and the launcher icon layers (see Layout).
-- **Branding.** The Fruit Basket and fruit names, marks and icons are not MIT-licensed (see
-  `NOTICE`); follow the mobile mocks and UI-SPEC.
+- Generated files are never edited by hand: `Tokens.kt`, `notices.json`, the `lockup*.xml` drawables
+  and the launcher icon layers (see Layout).
+- The Fruit Basket and fruit names, marks and icons are not MIT-licensed (see `NOTICE`); follow the
+  mobile mocks and UI-SPEC.
 - Instrumented tests never revoke REQUEST_INSTALL_PACKAGES (`appops set ... default`/`deny`):
   Android kills the app's process, and the test with it. The tour fakes it with
   `Updater.canInstall`.
-- **Commits** are signed. Regressions block.
+- Commits are signed. A change that causes a regression doesn't go in.
 
 ## Layout
 
