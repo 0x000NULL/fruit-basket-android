@@ -89,6 +89,12 @@ test and release.
 Host goldens: `cd rust && cargo test`. Toolchain, tests, CI and
 the release process are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## How it's built
+
+Most of this code is written by an AI coding agent. I set the rules it works under and the
+documents it can use. I write some of the code myself and review the rest. I test the builds by
+hand and decide what ships.
+
 ## Licences
 
 MIT licensed (see `LICENSE`). The Fruit Basket and fruit names, marks and icons are not covered
